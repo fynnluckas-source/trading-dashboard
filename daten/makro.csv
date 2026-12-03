@@ -350,7 +350,6 @@ AU,inflation,2026-06-30,3.7523
 AU,inflation,2026-07-31,3.4528
 AU,inflation,2026-08-31,3.9679
 AU,inflation,2026-09-30,4.3400
-AU,inflation,2026-10-31,4.9205
 CA,arbeitslos,1999-01-31,7.9000
 CA,arbeitslos,1999-02-28,7.9000
 CA,arbeitslos,1999-03-31,7.9000
@@ -3812,7 +3811,7 @@ XM,arbeitslos,2013-04-30,12.3000
 XM,arbeitslos,2013-05-31,12.3000
 XM,arbeitslos,2013-06-30,12.2000
 XM,arbeitslos,2013-07-31,12.2000
-XM,arbeitslos,2013-08-31,12.1000
+XM,arbeitslos,2013-08-31,12.2000
 XM,arbeitslos,2013-09-30,12.2000
 XM,arbeitslos,2013-10-31,12.1000
 XM,arbeitslos,2013-11-30,12.1000
@@ -3907,7 +3906,7 @@ XM,arbeitslos,2021-03-31,8.2000
 XM,arbeitslos,2021-04-30,8.3000
 XM,arbeitslos,2021-05-31,8.1000
 XM,arbeitslos,2021-06-30,7.9000
-XM,arbeitslos,2021-07-31,7.7000
+XM,arbeitslos,2021-07-31,7.6000
 XM,arbeitslos,2021-08-31,7.5000
 XM,arbeitslos,2021-09-30,7.4000
 XM,arbeitslos,2021-10-31,7.2000
@@ -3943,7 +3942,7 @@ XM,arbeitslos,2024-03-31,6.4000
 XM,arbeitslos,2024-04-30,6.4000
 XM,arbeitslos,2024-05-31,6.4000
 XM,arbeitslos,2024-06-30,6.4000
-XM,arbeitslos,2024-07-31,6.4000
+XM,arbeitslos,2024-07-31,6.3000
 XM,arbeitslos,2024-08-31,6.3000
 XM,arbeitslos,2024-09-30,6.3000
 XM,arbeitslos,2024-10-31,6.2000
@@ -3970,6 +3969,7 @@ XM,arbeitslos,2026-06-30,6.4000
 XM,arbeitslos,2026-07-31,6.5000
 XM,arbeitslos,2026-08-31,6.5000
 XM,arbeitslos,2026-09-30,6.5000
+XM,arbeitslos,2026-10-31,6.6000
 XM,inflation,1999-01-31,0.8000
 XM,inflation,1999-02-28,0.7000
 XM,inflation,1999-03-31,0.9000
