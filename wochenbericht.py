@@ -129,11 +129,12 @@ def verlauf_zeilen(vault):
 
 
 COT_REGEL_AB = "2026-10-18"      # ab diesem Bericht zählt bei COT der 4-Wochen-Trend (vorher 1 Woche)
-KURZNAME = {"technik": "Technik", "zb": "Zentralbank-Bias", "immo": "Immobilien/Kredit", "inflation": "Inflation", "bip": "BIP/Wachstum"}
+KURZNAME = {"technik": "Technik", "zb": "Zentralbank-Bias", "immo": "Immobilien/Kredit", "politik": "Politische Stabilität", "inflation": "Inflation", "bip": "BIP/Wachstum"}
+NEU_AUTOMATISCH = ("zb", "bip", "handel", "dxy")      # bis 04.12.2026 Handeingaben, seit modell.AUTO_AB aus Daten
 
 
 def _name(key):
-    return KURZNAME.get(key, modell.NAME[key])
+    return KURZNAME.get(key) or modell.NAME.get(key) or modell.ENTFERNT.get(key, key)
 
 
 def _lesung_kurz(auto, key, m):
@@ -189,6 +190,8 @@ def erklaerung_zeilen(g, auto, vw, vw_tag):
                 continue
             if herkunft in ("manuell", "ueberschrieben", "fehlt"):
                 grund = "deine Eingabe geändert" if herkunft != "fehlt" else "Eingabe fehlt jetzt"
+            elif key in NEU_AUTOMATISCH and vw_tag < modell.AUTO_AB:
+                grund = f"jetzt automatisch aus Daten: {_lesung_kurz(auto, key, m)}"
             elif key == "saison":
                 grund = f"neuer Zeitraum ab {datum(auto['saison_fenster'][0])}: {_lesung_kurz(auto, key, m)}"
             else:
@@ -196,6 +199,9 @@ def erklaerung_zeilen(g, auto, vw, vw_tag):
                 if key == "cot" and vw_tag < COT_REGEL_AB:
                     grund += ", teils durch die neue 4-Wochen-Regel"
             aenderungen.append(f"{_name(key)} {punkt(alt[key])} → {punkt(jetzt)} ({grund})")
+        for key in modell.ENTFERNT:
+            if alt.get(key):
+                aenderungen.append(f"{_name(key)} {punkt(alt[key])} → entfällt (seit {datum(modell.AUTO_AB)} nicht mehr im Modell)")
         if aenderungen:
             text = "  Zur Vorwoche: " + "; ".join(aenderungen) + "."
         else:
@@ -219,7 +225,8 @@ def modell_zeilen(heute, eingaben_pfad=None, daten=None, vault=None):
     g = modell.gesamt(auto, ein)
     start, ende = auto["saison_fenster"]
     p("## Dein Modell (Ansicht, nicht durch Tests belegt)")
-    p("Dein 12-Faktoren-Scoring mit denselben Gewichten und derselben Bias-Skala wie in der Notion-Tabelle. **Das ist eine Zusammenfassung der Lage, kein geprüftes Signal.** "
+    p("Dein Scoring mit denselben Gewichten und derselben Bias-Skala wie in der Notion-Tabelle. Seit 05.12.2026 hat es 10 Faktoren: 9 rechnet das Dashboard selbst aus Daten, "
+      "nur die Technik trägst du ein. **Das ist eine Zusammenfassung der Lage, kein geprüftes Signal.** "
       "Die einzelnen Datenfaktoren haben in den Prüfungen keine Vorhersagekraft für 1 bis 4 Wochen gezeigt. Ob die Summe besser ist als die Teile, ist offen.")
     p("")
     p(f"Saisonalität gilt für **{datum(start)} bis {datum(ende)}** (Standard: ab Berichtstag, 3 Wochen, 15 Jahre, Kassakurse). "
@@ -234,7 +241,7 @@ def modell_zeilen(heute, eingaben_pfad=None, daten=None, vault=None):
             p("> **Hinweis:** In der Eingabedatei fehlt „Stand der Eingaben: JJJJ-MM-TT“.")
         elif alter > modell.ALTER_WARNUNG_TAGE:
             p("")
-            p(f"> **Hinweis:** Die manuellen Eingaben (Technik, Zentralbank und so weiter) stammen vom {datum(ein['stand'])}, sind also {alter} Tage alt. Bitte in der Datei [[Scoring-Eingaben]] aktualisieren.")
+            p(f"> **Hinweis:** Deine Technik-Eingabe stammt vom {datum(ein['stand'])}, ist also {alter} Tage alt. Bitte in der Datei [[Scoring-Eingaben]] aktualisieren.")
     p("")
     kopf = "| Faktor | Gewicht | " + " | ".join(modell.ANZEIGE[m] for m in modell.REIHE) + " |"
     p(kopf)
@@ -251,11 +258,20 @@ def modell_zeilen(heute, eingaben_pfad=None, daten=None, vault=None):
     p("| **GESAMT** | | " + " | ".join(f"**{punkt(g['gesamt'][m])}**" for m in modell.REIHE) + " |")
     p("| **Bias** | | " + " | ".join(g["bias"][m] for m in modell.REIHE) + " |")
     vw, vw_tag = modell_verlauf.vorwoche(vault, heute) if vault else (None, None)
+    if vw_tag and vw_tag < modell.AUTO_AB:
+        umstellung = True
+    else:
+        umstellung = False
     if vw:
         p("| **vs. Vorwoche** | | " + " | ".join(punkt(g["gesamt"][m] - vw[m]) if m in vw else "–" for m in modell.REIHE) + " |")
     p("")
     p("(ü) = von dir überschrieben, (fehlt) = Eingabe fehlt und zählt 0. Bias-Skala: ab +10 stark bullish, +5 bis +9 bullish, −4 bis +4 neutral, −5 bis −9 bearish, ab −10 stark bearish. Vorwoche = Bericht vom " + (datum(vw_tag) if vw_tag else "–") + (", die Spalte „vs. Vorwoche“ erscheint, sobald es einen früheren Bericht mit Modell gibt." if not vw else "."))
     p("")
+    if umstellung:
+        p(f"> **Umstellung ab diesem Bericht:** Zentralbank-Bias, BIP, Handelsbilanz und DXY-Stärke rechnet das Dashboard jetzt selbst aus Daten (vorher deine Eingaben, seit KW 42 unverändert). "
+          "Politische Stabilität und Immobilien/Kredit sind entfernt. Der Vergleich zur Vorwoche zeigt deshalb diesmal größere Sprünge, die nicht vom Markt kommen. "
+          "Höchstmöglicher Score jetzt ±24 statt ±28, die Bias-Stufen bleiben gleich.")
+        p("")
     vw_detail, vw_detail_tag = modell_verlauf.vorwoche_detail(vault, heute) if vault else (None, None)
     z += erklaerung_zeilen(g, auto, vw_detail, vw_detail_tag)
     p("**Trade-Ideen nach Punktunterschied** (größte Differenz zwischen zwei Währungen, keine Handelsempfehlung):")
@@ -272,7 +288,7 @@ def modell_zeilen(heute, eingaben_pfad=None, daten=None, vault=None):
         p(f"| {modell.NAME[f]} | " + " | ".join(auto["lesung"][f][m] for m in modell.REIHE) + " |")
     p("")
     if g["fehlend"]:
-        p(f"Fehlende manuelle Eingaben: {len(g['fehlend'])} Felder (zählen 0).")
+        p(f"Fehlende Technik-Eingaben: {len(g['fehlend'])} Felder (zählen 0).")
         p("")
     return z
 

@@ -155,7 +155,7 @@ def baue(quellen=None):
         kal = None
     try:
         a = modell.automatik(datetime.now().date())
-        fk = ("zins", "cot", "inflation", "arbeit")      # Saisonalität rechnet die Seite im Browser (Zeitraum frei wählbar)
+        fk = [k for k in modell.AUTOMATISCH if k != "saison"]      # Saisonalität rechnet die Seite im Browser (Zeitraum frei wählbar)
         mod = {"faktoren": [{"key": k, "name": modell.NAME[k], "gewicht": modell.GEWICHT[k]} for k in fk],
                "punkte": {k: a["punkte"][k] for k in fk}, "lesung": {k: a["lesung"][k] for k in fk}}
     except Exception as e:

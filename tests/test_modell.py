@@ -66,7 +66,7 @@ def test_bias_skala_wie_im_vault(score, name):
 
 def test_automatik_laeuft_mit_den_echten_daten_und_nur_erlaubte_punkte():
     a = m.automatik("2026-10-12")
-    assert set(a["punkte"]) == {"zins", "cot", "inflation", "arbeit", "saison"}
+    assert set(a["punkte"]) == {"zins", "cot", "inflation", "arbeit", "saison", "zb", "bip", "handel", "dxy"} == set(m.AUTOMATISCH)
     for f, je_markt in a["punkte"].items():
         assert set(je_markt) == {"DX", "6A", "6B", "6S", "6N", "6J", "6E", "6C"}
         assert all(-2 <= p <= 2 for p in je_markt.values()), f
@@ -89,25 +89,74 @@ def test_lesung_ohne_stoerende_zeichen():
             assert ". Δ" not in t and "nan" not in t.lower(), (f, mk, t)
 
 
-def test_gesamt_reproduziert_fynns_kw42_summen():
-    """Mit Fynns eigenen KW-42-Werten für alle Faktoren muss genau seine Tabelle herauskommen (Summen JPY -3, EUR +3, GBP +3, CHF -1, AUD +11, CAD -9, NZD +5, USD +7)."""
+def test_gesamt_reproduziert_fynns_kw42_summen_ohne_politik_und_immobilien():
+    """Mit Fynns eigenen KW-42-Werten muss seine Tabelle herauskommen, nur ohne die seit 05.12.2026 entfernten Faktoren
+    Politische Stabilität und Immobilien/Kredit (KW 42 mit ihnen: JPY -3, EUR +3, GBP +3, CHF -1, AUD +11, CAD -9, NZD +5, USD +7)."""
     auto = {"punkte": {f: dict(w) for f, w in m.KW42_FYNN.items()}}
-    ein = {"manuell": {
-        "zb": dict(zip(m._KW42_REIHE, [0, 0, 1, -1, 2, -1, 1, 1])),
-        "bip": dict(zip(m._KW42_REIHE, [1, 2, 0, 2, 0, -1, 0, 1])),
-        "handel": dict(zip(m._KW42_REIHE, [2, 1, -1, 2, -1, 1, -1, -2])),
-        "politik": dict(zip(m._KW42_REIHE, [1, 1, 1, 2, 1, 1, 1, -1])),
-        "dxy": dict(zip(m._KW42_REIHE, [-1, -1, -1, -1, -1, -2, -1, 2])),
-        "immo": dict(zip(m._KW42_REIHE, [1, 0, -1, 1, -2, -1, -1, 0])),
-        "technik": dict(zip(m._KW42_REIHE, [-2, -2, -2, -2, 1, -2, 1, 2])),
-    }, "ueberschreiben": {}}
+    ein = {"manuell": {"technik": dict(zip(m._KW42_REIHE, [-2, -2, -2, -2, 1, -2, 1, 2]))}, "ueberschreiben": {}}
     g = m.gesamt(auto, ein)
-    assert g["gesamt"] == {"6J": -3, "6E": 3, "6B": 3, "6S": -1, "6A": 11, "6C": -9, "6N": 5, "DX": 7}
-    assert g["fundamental"]["6A"] == 10 and g["fundamental"]["6C"] == -7
-    assert [g["bias"][k] for k in ("6A", "6C", "6N", "DX", "6J")] == ["Stark Bullish", "Bearish", "Bullish", "Bullish", "Neutral"]
-    assert g["fehlend"] == []
-    # seine Trade-Ideen aus KW 42: AUD/CAD Δ20, USD/CAD Δ16, dann NZD/CAD und AUD/JPY mit Δ14
-    assert [(x["delta"], x["long"], x["short"]) for x in g["ideen"]][:2] == [(20, "6A", "6C"), (16, "DX", "6C")]
+    politik = dict(zip(m._KW42_REIHE, [1, 1, 1, 2, 1, 1, 1, -1]))
+    immo = dict(zip(m._KW42_REIHE, [1, 0, -1, 1, -2, -1, -1, 0]))
+    alt = {"6J": -3, "6E": 3, "6B": 3, "6S": -1, "6A": 11, "6C": -9, "6N": 5, "DX": 7}
+    assert g["gesamt"] == {k: alt[k] - politik[k] - immo[k] for k in alt}
+    assert len(g["zeilen"]) == 10 and g["fehlend"] == []
+    assert all(z["herkunft"]["6A"] == "automatisch" for z in g["zeilen"] if z["key"] != "technik")
+
+
+def test_alte_handzeilen_in_der_eingabedatei_zaehlen_nicht_mehr(tmp_path):
+    """Steht in der Datei noch eine alte Zeile wie Zentralbank-Bias oder Immobilien, wird sie ignoriert. Ändern geht nur über Überschreiben."""
+    datei = tmp_path / "e.md"
+    datei.write_text("""**Stand der Eingaben: 2026-12-05**
+
+## Manuelle Faktoren
+| Faktor | JPY | EUR | GBP | CHF | AUD | CAD | NZD | DXY |
+|---|---|---|---|---|---|---|---|---|
+| Zentralbank-Bias | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
+| Immobilien / Kredit | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
+| Technik | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+
+## Überschreiben (leer = automatisch)
+| Faktor | JPY | EUR | GBP | CHF | AUD | CAD | NZD | DXY |
+|---|---|---|---|---|---|---|---|---|
+| Zentralbank-Bias | | | | | -2 | | | |
+""", encoding="utf-8")
+    e = m.lese_eingaben(datei)
+    auto = {"punkte": {f: {k: 0 for k in m.REIHE} for f in m.AUTOMATISCH}}
+    g = m.gesamt(auto, e)
+    assert g["gesamt"]["6J"] == 1                                              # nur die Technik zählt
+    assert g["gesamt"]["6A"] == 1 - 4                                          # überschrieben: -2 mal Gewicht 2
+    assert not any(z["key"] == "immo" for z in g["zeilen"])
+
+
+@pytest.mark.parametrize("d3,davor,hoch,tief,erwartet", [
+    (0.25, 0.25, 5, 0, 2), (0.25, 0, 5, 0, 1), (0.5, 0, 2, 0, 2), (-0.25, 0, 0, 5, -1), (-0.25, -0.25, 0, 5, -2), (-0.5, 0, 0, 0, -2),
+    (0, 0.25, 5, 0, -1), (0, 0, 4, 0, 0), (0, 0, 0, 5, 1), (None, None, 5, 0, 0),
+])
+def test_zentralbank_regel(d3, davor, hoch, tief, erwartet):
+    assert m.punkte_zb(d3, davor, hoch, tief) == erwartet
+
+
+@pytest.mark.parametrize("abstand,beschl,erwartet", [(0.6, 0.6, 2), (0.6, 0, 1), (0, 0, 0), (-0.5, 0.2, -1), (-1, -1, -2), (None, 0.7, 1)])
+def test_bip_regel(abstand, beschl, erwartet):
+    assert m.punkte_bip(abstand, beschl) == erwartet
+
+
+@pytest.mark.parametrize("lb,erwartet", [(5.9, 2), (4, 2), (1.7, 1), (-0.2, 0), (-1, -1), (-3.3, -1), (-4, -2), (None, 0)])
+def test_handel_regel(lb, erwartet):
+    assert m.punkte_handel(lb) == erwartet
+
+
+@pytest.mark.parametrize("ma,w4,erwartet", [(2.1, 3.1, (2, -1)), (0.5, 0.2, (1, -1)), (0.5, -1.5, (0, 0)), (-0.3, 0, (-1, 1)), (-2, -2, (-2, 1)), (None, 1, (0, 0))])
+def test_dxy_regel(ma, w4, erwartet):
+    assert m.punkte_dxy(ma, w4) == erwartet
+
+
+def test_neue_regeln_gegen_fynns_kw42():
+    """Abgleich mit Fynns Handeingaben aus KW 42 (Stand 12.10.2026, nur damals veröffentlichte Quartale).
+    DXY-Stärke 7 von 8 (CAD: Fynn -2), Handelsbilanz 6 von 8, Zentralbank-Bias 4 von 8 (Ton und Abstimmungen erfasst die Regel nicht),
+    BIP nur 1 von 8 (Fynns Werte passen nicht zu den Daten, z. B. EUR +2 bei Wachstum unter dem eigenen Trend)."""
+    _, treffer = m.abgleich_kw42("2026-10-12")
+    assert treffer["dxy"] == 7 and treffer["handel"] == 6 and treffer["zb"] == 4 and treffer["bip"] >= 1
 
 
 def test_ueberschreiben_gewinnt_und_fehlende_manuelle_zaehlen_null(tmp_path):
@@ -146,8 +195,8 @@ def test_eingabedatei_im_vault_ist_lesbar():
     if not e["vorhanden"]:
         pytest.skip("Vault nicht erreichbar")
     assert e["stand"] is not None
-    assert set(e["manuell"]) == set(m.MANUELL)
-    assert all(len(v) == 8 for v in e["manuell"].values())
+    assert m.MANUELL == ["technik"] and "technik" in e["manuell"]
+    assert len(e["manuell"]["technik"]) == 8
 
 
 def test_veraenderung_ueber_wochen_und_luecken():

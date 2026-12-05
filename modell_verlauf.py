@@ -11,6 +11,8 @@ Regeln (vor dem ersten Lauf festgelegt, 12.10.2026):
 - Rendite einer Idee = Kursänderung der Long-Währung minus Kursänderung der Short-Währung (Kassakurse in US-Dollar). Beim DXY: Long DXY gegen eine
   Währung = Minus ihrer Kursänderung, Short DXY = ihre Kursänderung. Das ist eine Näherung für das Kreuzpaar, kein exakter Handelskurs, ohne Kosten und Swap.
 - Regeländerung 17.10.2026: Die COT-Punkte nutzen ab dem nächsten Bericht den Trend über 4 Wochen statt nur der letzten Woche (Bericht vom 17.10. noch mit 1 Woche).
+- Regeländerung 05.12.2026 (Etappe 8): Zentralbank-Bias, BIP, Handelsbilanz und DXY-Stärke rechnet das Dashboard selbst (vorher Handeingaben, seit KW 42
+  unverändert). Politische Stabilität und Immobilien/Kredit sind entfernt, ihre Spalten bleiben in der Datei und sind ab dann leer.
 - Ein Urteil gibt es frühestens nach 26 Berichtswochen mit mindestens 52 ausgewerteten Ideen (2 Wochen Haltedauer). Bestanden nur, wenn die
   Durchschnittsrendite über 0 liegt und die Trefferquote über 55 % (Zufall wäre 50 %). Bis dahin gibt es nur einen Zwischenstand.
 """
@@ -27,7 +29,9 @@ IDEEN = "Modell-Ideen.csv"
 HORIZONTE = (1, 2, 4)                    # Wochen
 URTEIL_WOCHEN, URTEIL_IDEEN, URTEIL_TREFFER = 26, 52, 55.0
 
-VERLAUF_SPALTEN = ["datum", "eingaben_stand", "saison_start", "saison_ende", "markt"] + [k for k, *_ in modell.FAKTOREN] + ["fundamental", "gesamt", "bias"]
+# Feste Spaltenfolge (auch entfernte Faktoren bleiben als Spalte, damit alte und neue Zeilen in einer Datei zusammenpassen)
+FAKTOR_SPALTEN = ["zb", "zins", "cot", "inflation", "arbeit", "bip", "saison", "handel", "politik", "dxy", "immo", "technik"]
+VERLAUF_SPALTEN = ["datum", "eingaben_stand", "saison_start", "saison_ende", "markt"] + FAKTOR_SPALTEN + ["fundamental", "gesamt", "bias"]
 IDEEN_SPALTEN = ["datum", "rang", "long", "short", "delta", "start_handelstag"] + [f"r{w}w" for w in HORIZONTE]
 
 
@@ -62,7 +66,7 @@ def erfassen(vault, heute, auto, eingaben, g):
         start, ende = auto["saison_fenster"]
         for m in modell.REIHE:
             zeile = {z["key"]: z["punkte"][m] for z in g["zeilen"]}
-            w.writerow([heute, eingaben.get("stand") or "", start, ende, m] + [f"{zeile[k]:g}" for k, *_ in modell.FAKTOREN]
+            w.writerow([heute, eingaben.get("stand") or "", start, ende, m] + [f"{zeile[k]:g}" if k in zeile else "" for k in FAKTOR_SPALTEN]
                        + [f"{g['fundamental'][m]:g}", f"{g['gesamt'][m]:g}", g["bias"][m]])
     neu_i = not pi.exists()
     with pi.open("a", encoding="utf-8", newline="") as f:
@@ -100,7 +104,7 @@ def vorwoche_detail(vault, heute):
     tag = frueher["datum"].max()
     aus = {}
     for _, r in frueher[frueher["datum"] == tag].iterrows():
-        werte = {k: float(r[k]) for k, *_ in modell.FAKTOREN if r.get(k, "") != ""}
+        werte = {k: float(r[k]) for k in FAKTOR_SPALTEN if r.get(k, "") != ""}
         werte["gesamt"] = float(r["gesamt"])
         werte["bias"] = r["bias"]
         aus[r["markt"]] = werte

@@ -6,10 +6,13 @@ Endet mit Fehlercode 1, wenn etwas kaputt ist, damit GitHub eine Mail schickt.
 """
 import sys
 
+import pandas as pd
+
 import build_seite
 import check_quellen
 import config
 import cot
+import fundamental
 import kurse
 import makro
 import vorwaerts
@@ -56,6 +59,16 @@ def main():
             print(f"::warning::{fehler[-1]}")
     except Exception as e:
         fehler.append(f"Makrodaten konnten nicht geladen werden (alte Datei bleibt): {e}")
+        print(f"::error::{fehler[-1]}")
+
+    try:
+        fdf = fundamental.lade(neu=True)  # BIP und Leistungsbilanz (OECD), eine ausgefallene Reihe behält ihre alten Werte
+        print(f"Fundamental: {len(fdf)} Zeilen, neuestes Quartal {pd.Timestamp(fdf['periode'].max()).date()}")
+        for schluessel, grund in fundamental.LETZTE_FEHLER:
+            fehler.append(f"OECD-Reihe {schluessel[0]} {schluessel[1]} ausgefallen (alte Werte bleiben): {grund}")
+            print(f"::warning::{fehler[-1]}")
+    except Exception as e:
+        fehler.append(f"BIP/Leistungsbilanz konnten nicht geladen werden (alte Datei bleibt): {e}")
         print(f"::error::{fehler[-1]}")
 
     try:
