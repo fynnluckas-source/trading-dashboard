@@ -1,0 +1,425 @@
+{
+ "protokoll": "PRUEFPROTOKOLL.md",
+ "zeitraum": [
+  "2011-01-01",
+  "2025-12-31"
+ ],
+ "freitage": 782,
+ "haupt": {
+  "jahresrendite_pct": 0.613,
+  "schwankung_pct": 4.851,
+  "sharpe": 0.126,
+  "untergrenze_pct": -1.108,
+  "p_einseitig": 0.2798,
+  "max_rueckgang_pct": -11.76,
+  "tage": 3833,
+  "brutto_jahresrendite_pct": 1.697,
+  "kosten_pro_jahr_pct": 1.083,
+  "bestanden": false,
+  "jahre_pct": {
+   "2011": -3.56,
+   "2012": -1.58,
+   "2013": -1.46,
+   "2014": 4.27,
+   "2015": 0.75,
+   "2016": 7.78,
+   "2017": 2.43,
+   "2018": -0.67,
+   "2019": -0.94,
+   "2020": 5.05,
+   "2021": -0.51,
+   "2022": 2.24,
+   "2023": 0.79,
+   "2024": -3.59,
+   "2025": -1.68
+  }
+ },
+ "neben": {
+  "rangkorrelation": {
+   "mittel": 0.0318,
+   "anteil_positiv": 0.517,
+   "untergrenze": -0.0047599999999999995,
+   "p_einseitig": 0.078,
+   "wochen": 782
+  },
+  "horizonte": {
+   "5": {
+    "jahresrendite_pct": 0.484,
+    "schwankung_pct": 5.753,
+    "sharpe": 0.084,
+    "untergrenze_pct": -1.786,
+    "p_einseitig": 0.3679,
+    "max_rueckgang_pct": -18.98,
+    "tage": 3833
+   },
+   "10": {
+    "jahresrendite_pct": 0.426,
+    "schwankung_pct": 5.302,
+    "sharpe": 0.08,
+    "untergrenze_pct": -1.616,
+    "p_einseitig": 0.3647,
+    "max_rueckgang_pct": -15.08,
+    "tage": 3833
+   }
+  },
+  "doppelte_kosten": {
+   "jahresrendite_pct": -0.47,
+   "schwankung_pct": 4.853,
+   "sharpe": -0.097,
+   "untergrenze_pct": -2.199,
+   "p_einseitig": 0.6715,
+   "max_rueckgang_pct": -15.62,
+   "tage": 3833
+  },
+  "teilzeitraeume": {
+   "2011-2017": {
+    "jahresrendite_pct": 1.217,
+    "schwankung_pct": 5.237,
+    "sharpe": 0.232,
+    "untergrenze_pct": -1.273,
+    "p_einseitig": 0.2084,
+    "max_rueckgang_pct": -11.76,
+    "tage": 1785
+   },
+   "2018-2025": {
+    "jahresrendite_pct": 0.087,
+    "schwankung_pct": 4.488,
+    "sharpe": 0.019,
+    "untergrenze_pct": -2.327,
+    "p_einseitig": 0.4778,
+    "max_rueckgang_pct": -11.28,
+    "tage": 2048
+   }
+  },
+  "einzelfaktoren": {
+   "carry": {
+    "jahresrendite_pct": 1.322,
+    "schwankung_pct": 7.342,
+    "sharpe": 0.18,
+    "untergrenze_pct": -1.205,
+    "p_einseitig": 0.1905,
+    "max_rueckgang_pct": -20.33,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "zb": {
+    "jahresrendite_pct": -3.292,
+    "schwankung_pct": 5.532,
+    "sharpe": -0.595,
+    "untergrenze_pct": -5.182,
+    "p_einseitig": 0.9984,
+    "max_rueckgang_pct": -51.27,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "zinsrichtung": {
+    "jahresrendite_pct": -2.229,
+    "schwankung_pct": 5.26,
+    "sharpe": -0.424,
+    "untergrenze_pct": -4.3,
+    "p_einseitig": 0.9624,
+    "max_rueckgang_pct": -39.35,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "momentum": {
+    "jahresrendite_pct": -2.207,
+    "schwankung_pct": 5.744,
+    "sharpe": -0.384,
+    "untergrenze_pct": -4.561,
+    "p_einseitig": 0.9361,
+    "max_rueckgang_pct": -47.53,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "bewertung": {
+    "jahresrendite_pct": -0.549,
+    "schwankung_pct": 5.673,
+    "sharpe": -0.097,
+    "untergrenze_pct": -3.068,
+    "p_einseitig": 0.6489,
+    "max_rueckgang_pct": -25.2,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "inflation": {
+    "jahresrendite_pct": 1.444,
+    "schwankung_pct": 5.762,
+    "sharpe": 0.251,
+    "untergrenze_pct": -0.551,
+    "p_einseitig": 0.113,
+    "max_rueckgang_pct": -12.26,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "arbeit": {
+    "jahresrendite_pct": 0.016,
+    "schwankung_pct": 5.437,
+    "sharpe": 0.003,
+    "untergrenze_pct": -2.149,
+    "p_einseitig": 0.4888,
+    "max_rueckgang_pct": -20.91,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "bip": {
+    "jahresrendite_pct": 0.097,
+    "schwankung_pct": 5.437,
+    "sharpe": 0.018,
+    "untergrenze_pct": -2.209,
+    "p_einseitig": 0.4778,
+    "max_rueckgang_pct": -23.68,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "leistungsbilanz": {
+    "jahresrendite_pct": -1.947,
+    "schwankung_pct": 6.941,
+    "sharpe": -0.281,
+    "untergrenze_pct": -4.614,
+    "p_einseitig": 0.8832,
+    "max_rueckgang_pct": -45.27,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "cot": {
+    "jahresrendite_pct": 0.514,
+    "schwankung_pct": 5.767,
+    "sharpe": 0.089,
+    "untergrenze_pct": -1.602,
+    "p_einseitig": 0.349,
+    "max_rueckgang_pct": -18.2,
+    "tage": 3833,
+    "p_holm": 1.0
+   },
+   "saison": {
+    "jahresrendite_pct": -0.559,
+    "schwankung_pct": 4.33,
+    "sharpe": -0.129,
+    "untergrenze_pct": -2.081,
+    "p_einseitig": 0.7258,
+    "max_rueckgang_pct": -16.37,
+    "tage": 3833,
+    "p_holm": 1.0
+   }
+  }
+ },
+ "ml": {
+  "ridge": {
+   "jahresrendite_pct": -0.095,
+   "schwankung_pct": 5.284,
+   "sharpe": -0.018,
+   "untergrenze_pct": -2.174,
+   "p_einseitig": 0.5223,
+   "max_rueckgang_pct": -27.09,
+   "tage": 3833
+  },
+  "unterschied_zu_gleich": {
+   "jahresrendite_pct": -0.708,
+   "schwankung_pct": 5.77,
+   "sharpe": -0.123,
+   "untergrenze_pct": -3.039,
+   "p_einseitig": 0.6875,
+   "max_rueckgang_pct": -39.78,
+   "tage": 3833
+  },
+  "gewichte_promille_je_jahr": {
+   "2011": {
+    "carry": 1.401,
+    "zb": -3.911,
+    "zinsrichtung": 0.421,
+    "momentum": 3.474,
+    "bewertung": -1.904,
+    "inflation": 3.688,
+    "arbeit": 3.025,
+    "bip": 2.106,
+    "leistungsbilanz": 0.966,
+    "cot": 2.399,
+    "saison": -0.511
+   },
+   "2012": {
+    "carry": 1.343,
+    "zb": -1.056,
+    "zinsrichtung": 0.006,
+    "momentum": 2.983,
+    "bewertung": -0.138,
+    "inflation": 2.194,
+    "arbeit": 2.325,
+    "bip": -0.156,
+    "leistungsbilanz": 1.454,
+    "cot": 0.246,
+    "saison": -1.017
+   },
+   "2013": {
+    "carry": 2.002,
+    "zb": -1.83,
+    "zinsrichtung": -0.742,
+    "momentum": 0.734,
+    "bewertung": -0.939,
+    "inflation": 2.401,
+    "arbeit": 1.559,
+    "bip": -0.225,
+    "leistungsbilanz": 0.947,
+    "cot": 0.984,
+    "saison": -0.561
+   },
+   "2014": {
+    "carry": 0.996,
+    "zb": -0.845,
+    "zinsrichtung": -0.989,
+    "momentum": 0.91,
+    "bewertung": -1.122,
+    "inflation": 2.61,
+    "arbeit": 0.645,
+    "bip": 0.06,
+    "leistungsbilanz": 0.747,
+    "cot": 0.048,
+    "saison": -0.097
+   },
+   "2015": {
+    "carry": 1.05,
+    "zb": -1.058,
+    "zinsrichtung": -0.739,
+    "momentum": 0.918,
+    "bewertung": -1.326,
+    "inflation": 2.496,
+    "arbeit": 0.907,
+    "bip": 0.039,
+    "leistungsbilanz": 0.506,
+    "cot": -0.271,
+    "saison": -0.173
+   },
+   "2016": {
+    "carry": 0.554,
+    "zb": -1.161,
+    "zinsrichtung": -1.111,
+    "momentum": 0.993,
+    "bewertung": -1.57,
+    "inflation": 2.468,
+    "arbeit": 1.202,
+    "bip": 0.508,
+    "leistungsbilanz": 0.782,
+    "cot": 0.049,
+    "saison": 0.116
+   },
+   "2017": {
+    "carry": 1.185,
+    "zb": -1.102,
+    "zinsrichtung": -1.163,
+    "momentum": 0.885,
+    "bewertung": -0.474,
+    "inflation": 2.264,
+    "arbeit": 1.271,
+    "bip": 0.801,
+    "leistungsbilanz": 1.273,
+    "cot": -0.409,
+    "saison": 0.062
+   },
+   "2018": {
+    "carry": 0.88,
+    "zb": -1.25,
+    "zinsrichtung": -0.941,
+    "momentum": 0.73,
+    "bewertung": 0.059,
+    "inflation": 1.937,
+    "arbeit": 1.382,
+    "bip": 0.726,
+    "leistungsbilanz": 0.936,
+    "cot": 0.041,
+    "saison": 0.221
+   },
+   "2019": {
+    "carry": 0.979,
+    "zb": -0.953,
+    "zinsrichtung": -0.93,
+    "momentum": 0.417,
+    "bewertung": -0.048,
+    "inflation": 1.779,
+    "arbeit": 1.208,
+    "bip": 0.833,
+    "leistungsbilanz": 0.956,
+    "cot": 0.249,
+    "saison": 0.059
+   },
+   "2020": {
+    "carry": 0.933,
+    "zb": -0.689,
+    "zinsrichtung": -0.742,
+    "momentum": 0.334,
+    "bewertung": -0.061,
+    "inflation": 1.585,
+    "arbeit": 0.782,
+    "bip": 0.591,
+    "leistungsbilanz": 0.946,
+    "cot": 0.455,
+    "saison": 0.059
+   },
+   "2021": {
+    "carry": 1.143,
+    "zb": -0.938,
+    "zinsrichtung": -0.548,
+    "momentum": 0.085,
+    "bewertung": 0.157,
+    "inflation": 1.476,
+    "arbeit": 0.987,
+    "bip": 0.895,
+    "leistungsbilanz": 1.329,
+    "cot": 0.379,
+    "saison": 0.172
+   },
+   "2022": {
+    "carry": 1.08,
+    "zb": -1.042,
+    "zinsrichtung": -0.612,
+    "momentum": 0.106,
+    "bewertung": 0.273,
+    "inflation": 1.504,
+    "arbeit": 0.892,
+    "bip": 0.633,
+    "leistungsbilanz": 1.078,
+    "cot": 0.349,
+    "saison": 0.073
+   },
+   "2023": {
+    "carry": 0.891,
+    "zb": -0.927,
+    "zinsrichtung": -0.418,
+    "momentum": 0.102,
+    "bewertung": 0.157,
+    "inflation": 1.664,
+    "arbeit": 1.086,
+    "bip": 0.441,
+    "leistungsbilanz": 0.832,
+    "cot": 0.4,
+    "saison": 0.295
+   },
+   "2024": {
+    "carry": 0.931,
+    "zb": -0.75,
+    "zinsrichtung": -0.445,
+    "momentum": 0.167,
+    "bewertung": 0.101,
+    "inflation": 1.652,
+    "arbeit": 1.097,
+    "bip": 0.227,
+    "leistungsbilanz": 0.761,
+    "cot": 0.423,
+    "saison": 0.302
+   },
+   "2025": {
+    "carry": 0.966,
+    "zb": -0.972,
+    "zinsrichtung": -0.425,
+    "momentum": 0.126,
+    "bewertung": -0.047,
+    "inflation": 1.61,
+    "arbeit": 1.024,
+    "bip": 0.197,
+    "leistungsbilanz": 0.652,
+    "cot": 0.608,
+    "saison": 0.14
+   }
+  },
+  "schlaegt_gleichgewichtung": false
+ }
+}

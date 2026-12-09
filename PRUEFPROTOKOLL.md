@@ -108,6 +108,18 @@ Ergänzung der Leitzinsen nach Ende der BIS-Reihen (Fed, Bank of Canada, RBA), Z
 Nicht übernommen: Streamlit-Oberfläche, Drei-Klassen-Modelle (Random Forest, XGBoost), Schattenprüfung und
 Windows-Aufgabe. Das Forex-Tool läuft bis Etappe Z5 unverändert weiter.
 
+## Ergebnis (09.12.2026, Claude, `pruefung_score.py`, Details in `daten/pruefung_score.json`)
+
+**Haupthypothese nicht bestanden.** Gleichgewichteter Score 2011 bis 2025 (782 Freitage): +0,61 % pro Jahr nach Kosten
+(brutto +1,70 %, Kosten 1,08 %), Sharpe 0,13, einseitige Untergrenze −1,11 %, p = 0,28. Der Score bleibt auf der Seite als
+Ordnungshilfe, markiert „keine Vorhersagekraft belegt“ (Abschnitt 8).
+
+ML-Herausforderer (Ridge): −0,10 % pro Jahr, schlägt die Gleichgewichtung nicht. Kein Einzelfaktor nach Holm signifikant positiv.
+
+Nur zur Einordnung, nicht als Nachweis (nach dem Blick auf die Ergebnisse, deshalb Forschung): Zentralbank-Bias (−3,3 % p. a.),
+Zinsrichtung (−2,2 %) und Momentum (−2,2 %) liefen in die Gegenrichtung des vorab festgelegten Vorzeichens. Diese Beobachtung darf
+nur mit Daten geprüft werden, die hier nicht verwendet wurden (z. B. 1999 bis 2010), und nur mit vorher festgelegtem Protokoll.
+
 ## Änderungsprotokoll
 
 - 09.12.2026: Erste Fassung (Claude), von Fynn am 09.12.2026 ohne Änderungen freigegeben. Gilt ab diesem Commit als festgelegt.
