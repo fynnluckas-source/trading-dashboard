@@ -111,3 +111,7 @@ Windows-Aufgabe. Das Forex-Tool läuft bis Etappe Z5 unverändert weiter.
 ## Änderungsprotokoll
 
 - 09.12.2026: Erste Fassung (Claude), von Fynn am 09.12.2026 ohne Änderungen freigegeben. Gilt ab diesem Commit als festgelegt.
+- 09.12.2026 (Claude, von Fynn freigegeben, vor jeder Auswertung): Faktor Zinsrichtung bei NZD mit dem 3-Monats-Zins
+  (OECD, monatlich) statt der 2-jährigen Rendite. Grund: Die RBNZ sperrt automatische Abrufe, eine andere freie Quelle für
+  die 2-jährige NZD-Rendite gibt es nicht. Reine Datenfrage, keine Ergebnisse gesehen. Außerdem gilt beim Euro als Leitzins
+  der EZB-Einlagesatz (der seit Jahren maßgebliche Geldmarktzins), sonst überall der BIS-Leitzins.

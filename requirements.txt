@@ -5,3 +5,5 @@ requests
 yfinance
 plotly
 pytest
+openpyxl
+xlrd

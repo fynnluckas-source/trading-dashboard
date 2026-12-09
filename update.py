@@ -13,6 +13,7 @@ import check_quellen
 import config
 import cot
 import fundamental
+import fx_daten
 import kurse
 import makro
 import vorwaerts
@@ -69,6 +70,16 @@ def main():
             print(f"::warning::{fehler[-1]}")
     except Exception as e:
         fehler.append(f"BIP/Leistungsbilanz konnten nicht geladen werden (alte Datei bleibt): {e}")
+        print(f"::error::{fehler[-1]}")
+
+    try:
+        erg = fx_daten.lade()  # Etappe Z1: EZB-Kurse, Leitzinsen, Renditen, reale Kurse mit Zeitstempel, ein Ausfall behält die alte Datei
+        print("FX-Daten: " + ", ".join(f"{name} {len(df)} Zeilen" for name, df in erg.items()))
+        for teil, grund in fx_daten.LETZTE_FEHLER:
+            fehler.append(f"FX-Daten {teil} ausgefallen (alte Werte bleiben): {grund}")
+            print(f"::warning::{fehler[-1]}")
+    except Exception as e:
+        fehler.append(f"FX-Daten konnten nicht geladen werden (alte Dateien bleiben): {e}")
         print(f"::error::{fehler[-1]}")
 
     try:
