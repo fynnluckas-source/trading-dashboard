@@ -115,3 +115,15 @@ Windows-Aufgabe. Das Forex-Tool läuft bis Etappe Z5 unverändert weiter.
   (OECD, monatlich) statt der 2-jährigen Rendite. Grund: Die RBNZ sperrt automatische Abrufe, eine andere freie Quelle für
   die 2-jährige NZD-Rendite gibt es nicht. Reine Datenfrage, keine Ergebnisse gesehen. Außerdem gilt beim Euro als Leitzins
   der EZB-Einlagesatz (der seit Jahren maßgebliche Geldmarktzins), sonst überall der BIS-Leitzins.
+- 09.12.2026 (Claude, Etappe Z3, vor jeder Renditeauswertung, keine Ergebnisse gesehen): Präzisierungen der Umsetzung,
+  festgeschrieben im Code `pruefung_score.py` desselben Commits.
+  - Rendite: Summe der Log-Tagesrenditen gegen USD plus Leitzinsdifferenz des Vortags × Kalendertage / 360.
+  - Kosten: 0,03 % auf jede gehandelte Währungsseite, gerechnet auf die Gewichtsänderung beim Tranchenwechsel (Öffnen,
+    Schließen, Drehen). Swap-Abschlag 0,5 % pro Jahr auf das gehaltene Volumen einer Seite (entspricht den gehaltenen Paaren).
+  - Test: Kreis-Block-Bootstrap des Tagesmittels nach Kosten, Blocklänge 63 Kurstage, 9.999 Ziehungen, Startwert 20261209.
+    Bestanden, wenn das 5-%-Quantil über 0 liegt. Rangkorrelation: Wochenwerte, Blocklänge 13 Wochen.
+  - Fehlender Faktorwert einer Währung zählt als 0 (Mitte). Bei Gleichstand im Score entscheidet die feste Reihenfolge der Währungen.
+  - ML-Herausforderer: Ridge ohne Achsenabschnitt auf den 11 skalierten Rängen, Strafe 0,1 × Zahl der Trainingszeilen (keine
+    Abstimmung), Zielgröße die bereinigte 20-Tage-Rendite. Training ab Juli 2009 nur mit Wochen, deren Ausstieg vor dem 1. Januar
+    des Testjahres lag. „Schlägt die Gleichgewichtung“ heißt: einseitige 95-%-Untergrenze der täglichen Renditedifferenz
+    (Ridge minus Gleichgewichtung, beide nach Kosten) über 0.
