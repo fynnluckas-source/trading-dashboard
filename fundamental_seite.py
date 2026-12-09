@@ -1,0 +1,124 @@
+"""Etappe Z4: Daten für die Startansicht "Übersicht" der Seite (und die Reiter "Paare" und "Termine").
+
+Grundlage ist daten/fx_faktoren.csv (Stand: letzter Freitag). Je Währung und Faktor gilt:
+  long     die Währung steht bei diesem Faktor unter den 3 stärksten der 8 (skalierter Rang ab +0,43)
+  short    unter den 3 schwächsten (bis -0,43)
+  neutral  auf Platz 4 oder 5
+Die Prozente sind Anteile der Faktoren mit Wert, keine Gewinnwahrscheinlichkeiten. Der Score hat die Prüfung in
+Etappe Z3 nicht bestanden (PRUEFPROTOKOLL.md, Abschnitt 8), die Seite sagt das dazu.
+
+Ampel je Währung: Long, wenn mindestens 2 Faktoren mehr long als short sind, Short umgekehrt, sonst Neutral.
+Ampel je Paar: aus den Ampeln der beiden Währungen (Long gegen Short = klares Paar, eine Seite neutral = "eher").
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import faktoren as fk
+import fx_daten as fx
+import kalender
+
+HIER = Path(__file__).parent
+W = fx.WAEHRUNGEN
+NAME = {"USD": "US-Dollar", "EUR": "Euro", "GBP": "Britisches Pfund", "JPY": "Japanischer Yen", "CHF": "Schweizer Franken",
+        "AUD": "Australischer Dollar", "NZD": "Neuseeland-Dollar", "CAD": "Kanadischer Dollar"}
+GRENZE_RANG = 0.4          # skalierte Ränge: ±1, ±0,71, ±0,43 = Platz 1 bis 3 bzw. 6 bis 8; ±0,14 = Platz 4 und 5
+MEHRHEIT = 2               # so viele Faktoren mehr long als short (oder umgekehrt) braucht die Ampel
+TOP_PAARE = 3
+HALTEZEIT_TAGE = 28
+
+
+def wochen(fak):
+    """Die beiden jüngsten Freitage (aktuell, Vorwoche) als Tabellen mit Währung als Index."""
+    tage = sorted(fak["freitag"].unique())
+    jetzt = fak[fak["freitag"] == tage[-1]].set_index("waehrung").reindex(W)
+    vorher = fak[fak["freitag"] == tage[-2]].set_index("waehrung").reindex(W) if len(tage) > 1 else None
+    return pd.Timestamp(tage[-1]), jetzt, vorher
+
+
+def stimmung(zeile):
+    """Eine Währung: Zahl der Faktoren long/neutral/short, Prozente und Ampel."""
+    r = zeile[fk.KEYS].astype(float).dropna()
+    lang, kurz = int((r >= GRENZE_RANG).sum()), int((r <= -GRENZE_RANG).sum())
+    n = len(r)
+    neutral = n - lang - kurz
+    ampel = "long" if lang - kurz >= MEHRHEIT else "short" if kurz - lang >= MEHRHEIT else "neutral"
+    pz = (lambda x: round(100 * x / n)) if n else (lambda x: 0)
+    p_lang, p_kurz = pz(lang), pz(kurz)
+    return {"long": lang, "neutral": neutral, "short": kurz, "faktoren": n,
+            "pct_long": p_lang, "pct_short": p_kurz, "pct_neutral": 100 - p_lang - p_kurz if n else 0,
+            "netto": lang - kurz, "ampel": ampel,
+            "faktoren_long": [k for k in fk.KEYS if zeile[k] >= GRENZE_RANG],
+            "faktoren_short": [k for k in fk.KEYS if zeile[k] <= -GRENZE_RANG]}
+
+
+def waehrungen(jetzt, vorher=None):
+    """Alle 8 Währungen, sortiert von der stärksten zur schwächsten (Netto, bei Gleichstand der Score)."""
+    aus = []
+    for w in W:
+        s = stimmung(jetzt.loc[w])
+        s.update({"waehrung": w, "name": NAME[w], "score": round(float(jetzt.loc[w, "score"]), 3)})
+        s["ampel_vorwoche"] = stimmung(vorher.loc[w])["ampel"] if vorher is not None else None
+        aus.append(s)
+    return sorted(aus, key=lambda x: (-x["netto"], -x["score"]))
+
+
+STUFE = {"long": 1, "neutral": 0, "short": -1}
+
+
+def paar(name, st):
+    """Ein Paar "A/B" aus den Ampeln der beiden Währungen. st: {Währung: stimmung}."""
+    a, b = name.split("/")
+    d = STUFE[st[a]["ampel"]] - STUFE[st[b]["ampel"]]
+    netto = st[a]["netto"] - st[b]["netto"]
+    richtung = "long" if d > 0 else "short" if d < 0 else "neutral"
+    klar = abs(d) == 2
+    stark, schwach = (a, b) if netto > 0 or (netto == 0 and d >= 0) else (b, a)
+    return {"paar": name, "richtung": richtung, "klar": klar, "abstand": abs(netto),
+            "stark": stark, "schwach": schwach,
+            "text": "neutral" if richtung == "neutral" else (richtung if klar else f"eher {richtung}")}
+
+
+def paare(liste):
+    st = {x["waehrung"]: x for x in liste}
+    alle = [paar(p, st) for p in fx.PAARE]
+    return sorted(alle, key=lambda x: (x["richtung"] == "neutral", not x["klar"], -x["abstand"], x["paar"]))
+
+
+def einstieg(freitag, heute):
+    """Einstieg am Montag nach dem Signal-Freitag, frühestens heute."""
+    return max(pd.Timestamp(freitag) + pd.Timedelta(days=3), pd.Timestamp(heute).normalize())
+
+
+def termine_fuer(name, ereignisse, von, tage=HALTEZEIT_TAGE):
+    a, b = name.split("/")
+    maerkte = {fk.MARKT[a]: a, fk.MARKT[b]: b}
+    bis = von + pd.Timedelta(days=tage - 1)
+    return [{"datum": e["datum"], "waehrung": maerkte[e["markt"]], "typ": e["typ"]}
+            for e in ereignisse if e["markt"] in maerkte and von <= pd.Timestamp(e["datum"]) <= bis]
+
+
+def pruefung():
+    p = HIER / "daten" / "pruefung_score.json"
+    if not p.exists():
+        return None
+    e = json.loads(p.read_text(encoding="utf-8"))
+    return {"bestanden": e["haupt"]["bestanden"], "von": e["zeitraum"][0][:4], "bis": e["zeitraum"][1][:4]}
+
+
+def berechne(heute, fak=None, termine=None, daten=None):
+    fak = fk.lies() if fak is None else fak
+    freitag, jetzt, vorher = wochen(fak)
+    liste = waehrungen(jetzt, vorher)
+    alle = paare(liste)
+    von = einstieg(freitag, heute)
+    ereignisse = kalender.ereignisse(von, HALTEZEIT_TAGE + 7, termine, daten)
+    top = [dict(p, termine=termine_fuer(p["paar"], ereignisse, von)) for p in alle[:TOP_PAARE] if p["richtung"] != "neutral"]
+    return {
+        "freitag": freitag.strftime("%Y-%m-%d"), "einstieg": von.strftime("%Y-%m-%d"),
+        "haltezeit_bis": (von + pd.Timedelta(days=HALTEZEIT_TAGE - 1)).strftime("%Y-%m-%d"),
+        "faktoren": {k: n for k, n in fk.FAKTOREN},
+        "waehrungen": liste, "top_paare": top, "paare": alle, "pruefung": pruefung(),
+    }

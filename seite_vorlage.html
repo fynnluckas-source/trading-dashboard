@@ -66,19 +66,39 @@
   td.sz { min-width: 58px; font-size: 13px; padding: 6px 4px; } td.sz.rand { box-shadow: inset 0 0 0 2px rgba(var(--hoch), .9); } td.sz.rand.minus { box-shadow: inset 0 0 0 2px rgba(var(--tief), .95); }
   .grosszahl { font-size: 19px; font-weight: 600; }
   .warn { border-left: 4px solid var(--gelb); }
+  .reiter { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; }
+  .reiter button[aria-selected="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+  .wl { display: grid; grid-template-columns: 120px minmax(0, 1fr) 86px; gap: 12px; align-items: center; padding: 11px 0; }
+  .wl + .wl, .wdetail + .wl { border-top: 1px solid var(--linie); }
+  .balken { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--linie); }
+  .ampel { display: inline-block; min-width: 72px; text-align: center; padding: 3px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+  .ampel.long { background: rgba(26, 138, 74, .15); color: var(--gruen); }
+  .ampel.short { background: rgba(197, 48, 48, .15); color: var(--rot); }
+  .ampel.neutral { background: var(--linie); color: var(--leise); }
+  .ampel.eher { font-weight: 500; }
+  @media (max-width: 600px) { .wl { grid-template-columns: 70px minmax(0, 1fr) 78px; gap: 8px; } .wl .name { display: none; } }
 </style>
 </head>
 <body>
 <main>
   <h1>Trading Dashboard</h1>
-  <div class="leise">COT-Positionierung der 8 Währungsfutures (CFTC). Etappe 1b: Kennzahlen, noch ohne Bewertung.</div>
-
-  <div class="karte status" id="status"></div>
+  <div class="leise" id="kopfzeile"></div>
   <div id="hinweise"></div>
 
-  <div id="gesamt"></div>
+  <nav class="reiter" role="tablist" aria-label="Ansicht">
+    <button data-reiter="uebersicht" role="tab">Übersicht</button>
+    <button data-reiter="paare" role="tab">Paare</button>
+    <button data-reiter="termine" role="tab">Termine</button>
+    <button data-reiter="details" role="tab">Details und Prüfungen</button>
+  </nav>
 
-  <div id="kalender"></div>
+  <section data-panel="uebersicht"><div id="fundamental"></div></section>
+  <section data-panel="paare" hidden><div id="paareListe"></div></section>
+  <section data-panel="termine" hidden><div id="kalender"></div></section>
+  <section data-panel="details" hidden>
+  <div class="karte status" id="status"></div>
+
+  <div id="gesamt"></div>
 
   <h2>Übersicht: COT-Index</h2>
   <div class="leise">Der Index zeigt, wo die Netto-Position der Gruppe im Bereich der letzten Wochen steht: 0 = tiefster Wert, 100 = höchster Wert. Darunter stehen die Netto-Position (Long minus Short, in Kontrakten) und die Veränderung zur Vorwoche.</div>
@@ -141,6 +161,7 @@
       <tr><td style="text-align:left"><b>Kleinanleger</b> (Small Traders)</td><td style="text-align:left">Kleinanleger (dieselben)</td></tr></tbody></table></div>
     <p class="leise kurz">Die Zuordnung ist nicht exakt: Legacy sortiert danach, ob jemand bei der CFTC eine Absicherungsausnahme hat, TFF nach der Art des Unternehmens. Ein Vermögensverwalter kann deshalb in Legacy bei den Commercials und in TFF bei den Asset Managern stehen. Wenn du bisher auf Commercials und Großspekulanten geschaut hast, hast du das Wesentliche im Blick. TFF ist ein Zusatzdetail.</p>
     <dl id="gruppen" style="margin-bottom:0"></dl></div>
+  </section>
 </main>
 
 <script>
@@ -836,7 +857,7 @@ function kalenderAnzeige() {
       `<td class="sz" style="text-align:left"><span class="leise">${K.abdeckung[m] ? "Erfasst: " + K.abdeckung[m] : "Erfasst: Zinsentscheide bis März 2027, Daten fehlen"}${b.anmerkung ? ". " + b.anmerkung : ""}</span></td></tr>`;
   }).join("");
   const legende = Object.keys(K.typen).map(t => `<span>${chip(t)} ${K.typen[t].text}</span>`).join("");
-  el.innerHTML = `<h2>Termine: Zinsentscheide und Datenveröffentlichungen (Etappe 5)</h2>
+  el.innerHTML = `<h2>Termine der nächsten 60 Tage</h2>
     ${K.warnung ? `<div class="karte warn"><b>Hinweis:</b> ${K.warnung}</div>` : ""}
     <div class="legende" style="margin:6px 0">${legende}</div>
     ${teile}
@@ -860,11 +881,64 @@ function vorwaertsRealzins() {
       <div class="scroll"><table style="min-width:520px"><thead><tr><th class="markt">Signal vom</th><th>Long</th><th>Short</th><th>Ergebnis (2 Wochen)</th></tr></thead><tbody>${zeilen || '<tr><td colspan="4" class="leise">Noch kein Signal.</td></tr>'}</tbody></table></div></div>`;
 }
 
+function fundamentalAnzeige() {
+  const F = DATA.fundamental, el = document.getElementById("fundamental");
+  const d = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.${j}`; };
+  document.getElementById("kopfzeile").textContent = (F ? `Fundamentale Lage der 8 Währungen, Stand Freitag ${d(F.freitag)}. ` : "") + `Seite aktualisiert am ${DATA.gebaut}.`;
+  if (!F) { el.innerHTML = `<div class="karte warn" style="margin-top:12px">Die Übersicht konnte heute nicht berechnet werden. Details unter „Details und Prüfungen“.</div>`; return; }
+  const dk = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.`; };
+  const wt = s => ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(s + "T12:00:00").getDay()];
+  const typ = {zins: "Zinsentscheid", inflation: "Inflation", arbeit: "Arbeitsmarkt"};
+  const ampel = a => `<span class="ampel ${a}">${a === "long" ? "Long" : a === "short" ? "Short" : "Neutral"}</span>`;
+  const fn = ks => ks.map(k => F.faktoren[k].split(" (")[0]).join(", ") || "keiner";
+  const zeilen = F.waehrungen.map(w => `<div class="wl" data-w="${w.waehrung}" style="cursor:pointer">
+      <div><b style="font-size:16px">${w.waehrung}</b><div class="leise name" style="font-size:12px">${w.name}</div></div>
+      <div><div class="balken"><div style="width:${w.pct_long}%;background:var(--gruen)"></div><div style="width:${w.pct_neutral}%;background:var(--leise);opacity:.45"></div><div style="width:${w.pct_short}%;background:var(--rot)"></div></div>
+        <div class="leise" style="font-size:12px;margin-top:4px">${w.pct_long} % long · ${w.pct_neutral} % neutral · ${w.pct_short} % short</div></div>
+      <div style="text-align:right">${ampel(w.ampel)}${w.ampel_vorwoche && w.ampel_vorwoche !== w.ampel ? `<div class="leise" style="font-size:11px;margin-top:3px">Vorwoche ${w.ampel_vorwoche === "long" ? "Long" : w.ampel_vorwoche === "short" ? "Short" : "Neutral"}</div>` : ""}</div></div><div class="wdetail leise" data-wd="${w.waehrung}" hidden style="font-size:13px;padding:0 0 10px"><span style="color:var(--gruen)">Long:</span> ${fn(w.faktoren_long)}<br><span style="color:var(--rot)">Short:</span> ${fn(w.faktoren_short)}<br>Neutral: der Rest</div>`).join("");
+  const karten = F.top_paare.map(p => `<div class="karte" style="padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${p.paar}</b><span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div>
+      <div class="leise" style="font-size:13px;margin-top:6px">stark: <b style="color:var(--text)">${p.stark}</b> · schwach: <b style="color:var(--text)">${p.schwach}</b></div>
+      ${p.termine.length ? `<div style="font-size:12px;margin-top:8px;padding-top:6px;border-top:1px solid var(--linie)"><span class="leise">Termine in den nächsten 4 Wochen:</span><br>${p.termine.map(t => `${wt(t.datum)} ${dk(t.datum)} ${t.waehrung} ${typ[t.typ]}`).join("<br>")}</div>` : ""}</div>`).join("");
+  const P = F.pruefung;
+  el.innerHTML = `<div class="karte" style="margin-top:10px;padding:4px 16px">${zeilen}</div>
+    <div class="leise kurz" style="margin-top:6px">Anteil der 11 Faktoren, bei denen die Währung zu den 3 stärksten (long) oder 3 schwächsten (short) gehört. Ampel Long oder Short ab 2 Faktoren Mehrheit. Tippe auf eine Währung, dann siehst du, welche Faktoren es sind.</div>
+    <h2>Stärkste Paare der Woche</h2>
+    ${karten ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">${karten}</div>` : `<div class="karte leise">Diese Woche ist keine Währung klar long oder short, deshalb gibt es kein starkes Paar.</div>`}
+    <div class="leise kurz" style="margin-top:14px">Die Prozente zählen Faktoren, sie sind keine Gewinnwahrscheinlichkeit. ${P ? `Im Test ${P.von} bis ${P.bis} hatte die Auswahl ${P.bestanden ? "einen belegten Vorsprung" : "keinen belegten Vorsprung"}.` : ""} Nutze sie zum Sortieren, das letzte Wort hat deine Technik.</div>`;
+  paareAnzeige();
+}
+
+function paareAnzeige() {
+  const F = DATA.fundamental, el = document.getElementById("paareListe");
+  if (!F) return;
+  const zeile = p => `<div class="wl" style="grid-template-columns:minmax(0,1fr) 110px"><div><b>${p.paar}</b><div class="leise" style="font-size:12px">${p.richtung === "neutral" ? "beide Seiten gleich eingestuft" : `stark: ${p.stark} · schwach: ${p.schwach}`}</div></div>` +
+    `<div style="text-align:right"><span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div></div>`;
+  const gruppe = (titel, liste, leer) => `<h2>${titel}</h2>` + (liste.length ? `<div class="karte" style="padding:4px 16px">${liste.map(zeile).join("")}</div>` : `<div class="karte leise">${leer}</div>`);
+  const klar = F.paare.filter(p => p.klar), eher = F.paare.filter(p => !p.klar && p.richtung !== "neutral"), neutral = F.paare.filter(p => p.richtung === "neutral");
+  el.innerHTML = gruppe("Klar: starke gegen schwache Währung", klar, "Diese Woche keine.") +
+    gruppe("Eher: eine Seite neutral", eher, "Diese Woche keine.") +
+    gruppe("Neutral: beide Seiten gleich", neutral, "Keine.") +
+    `<div class="leise kurz" style="margin-top:8px">Die Einstufung kommt aus den Ampeln der beiden Währungen in der Übersicht. Long heißt: das Paar kaufen, also die erste Währung stärker als die zweite.</div>`;
+}
+
+function reiterZeigen(name, scrollen) {
+  if (!document.querySelector(`[data-panel="${name}"]`)) name = "uebersicht";
+  document.querySelectorAll("[data-panel]").forEach(s => s.hidden = s.dataset.panel !== name);
+  document.querySelectorAll("[data-reiter]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.reiter === name)));
+  if (name === "details") setTimeout(() => window.dispatchEvent(new Event("resize")), 30);
+  if (history.replaceState) history.replaceState(null, "", "#" + name);
+  if (scrollen) window.scrollTo(0, 0);
+}
+
 function aufbau() {
   document.getElementById("marktwahl").innerHTML = DATA.maerkte.map(m => `<button data-markt="${m}">${m}</button>`).join("");
   document.getElementById("gruppen").innerHTML = ALLE.map(g => `<dt>${DATA.gruppen[g].name}</dt><dd>${DATA.gruppen[g].text}</dd>`).join("");
   document.addEventListener("click", e => {
+    const z = e.target.closest(".wl[data-w]");
+    if (z) { const x = document.querySelector(`[data-wd="${z.dataset.w}"]`); x.hidden = !x.hidden; return; }
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.reiter) { reiterZeigen(b.dataset.reiter, false); return; }
     if (b.dataset.fenster) { fenster = +b.dataset.fenster; tabelle(); }
     if (b.dataset.markt) { markt = b.dataset.markt; markte(); chart(); }
     if (b.dataset.bericht) { bericht = b.dataset.bericht; berichte(); chart(); }
@@ -875,7 +949,8 @@ function aufbau() {
     if (b.dataset.zrquelle) { ZR.quelle = b.dataset.zrquelle; zeitraum(); }
     if (b.dataset.zrwochen) { ZR.ende = zrPlusTage(ZR.start, 7 * +b.dataset.zrwochen); zeitraum(); }
   });
-  markte(); berichte(); status(); tabelle(); chart(); pruefung(); saison(); zeitraum(); pruefungSaison(); zinsen(); makroAnzeige(); pruefungMakro(); vorwaertstest(); vorwaertsRealzins(); pruefungenVerlauf(); gesamtbewertung(); kalenderAnzeige();
+  markte(); berichte(); status(); tabelle(); chart(); pruefung(); saison(); zeitraum(); pruefungSaison(); zinsen(); makroAnzeige(); pruefungMakro(); vorwaertstest(); vorwaertsRealzins(); pruefungenVerlauf(); gesamtbewertung(); kalenderAnzeige(); fundamentalAnzeige();
+  reiterZeigen(location.hash.slice(1) || "uebersicht", false);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(() => { chart(); saisonChart(); zeitraum(); zinsen(); makroAnzeige(); }, 50));
 }
 function markte() { document.querySelectorAll("[data-markt]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.markt === markt))); }

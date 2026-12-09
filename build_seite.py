@@ -18,6 +18,7 @@ import config
 import kennzahlen as kz
 import kurse as kurse_modul
 import makro
+import fundamental_seite
 import pruefungen_jaehrlich
 import kalender
 import modell
@@ -174,7 +175,13 @@ def baue(quellen=None):
     except Exception as e:
         print(f"::warning::Saisonalität konnte nicht berechnet werden: {e}")
         saison = None
+    try:
+        fund = fundamental_seite.berechne(datetime.now().date())
+    except Exception as e:
+        print(f"::warning::Fundamental-Überblick konnte nicht berechnet werden: {e}")
+        fund = None
     daten = {
+        "fundamental": fund,
         "saison": saison,
         "pruefung_saison": pruefung_saison,
         "vorwaerts": vorwaerts,
