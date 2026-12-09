@@ -80,6 +80,13 @@ def jahresrate(index):
     return ((index / vor - 1) * 100).dropna()
 
 
+def vor_monatsreihe(quartal, monat):
+    """Quartalswerte nur bis vor den ersten Monatswert, danach die Monatsreihe."""
+    if monat.empty:
+        return quartal
+    return pd.concat([quartal[quartal.index < monat.index.min()], monat]).sort_index()
+
+
 def _get(url, **kw):
     r = requests.get(url, timeout=120, **kw)
     r.raise_for_status()
@@ -179,8 +186,12 @@ def lade_alle():
     versuche(("JP", "inflation"), lambda: jahresrate(parse_imf(_get("https://api.imf.org/external/sdmx/2.1/data/CPI/JPN.CPI._T.IX.M?startPeriod=1998").text)))
     versuche(("CH", "inflation"), lambda: parse_snb(_get("https://data.snb.ch/api/cube/plkoprinfla/data/csv/en").text, "TLK"))
     oecd = ("https://sdmx.oecd.org/public/rest/data/OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0/{g}.{f}.N.CPI.PA._T.N.GY?startPeriod=1999&dimensionAtObservation=AllDimensions&format=csvfilewithlabels")
-    for land, gebiet, freq in (("AU", "AUS", "M"), ("CA", "CAN", "M"), ("NZ", "NZL", "Q")):
-        versuche((land, "inflation"), lambda g=gebiet, f=freq: parse_oecd(_get(oecd.format(g=g, f=f), headers={"Accept": "application/vnd.sdmx.data+csv"}).text, g))
+    def oecd_reihe(g, f):
+        return parse_oecd(_get(oecd.format(g=g, f=f), headers={"Accept": "application/vnd.sdmx.data+csv"}).text, g)
+    for land, gebiet, freq in (("CA", "CAN", "M"), ("NZ", "NZL", "Q")):
+        versuche((land, "inflation"), lambda g=gebiet, f=freq: oecd_reihe(g, f))
+    # Australien veröffentlicht die Inflation erst seit April 2025 monatlich. Davor gilt die Quartalsreihe (Etappe Z2, 09.12.2026).
+    versuche(("AU", "inflation"), lambda: vor_monatsreihe(oecd_reihe("AUS", "Q"), oecd_reihe("AUS", "M")))
     for land, serie, quartal in (("JP", "LRHUTTTTJPM156S", False), ("CH", "LRHUTTTTCHQ156S", True), ("AU", "LRHUTTTTAUM156S", False),
                                  ("CA", "LRHUTTTTCAM156S", False), ("NZ", "LRHUTTTTNZQ156S", True)):
         versuche((land, "arbeitslos"), lambda s=serie, q=quartal: parse_fred(fred_text(s), quartal=q))

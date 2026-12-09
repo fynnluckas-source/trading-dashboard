@@ -12,6 +12,7 @@ import build_seite
 import check_quellen
 import config
 import cot
+import faktoren
 import fundamental
 import fx_daten
 import kurse
@@ -80,6 +81,13 @@ def main():
             print(f"::warning::{fehler[-1]}")
     except Exception as e:
         fehler.append(f"FX-Daten konnten nicht geladen werden (alte Dateien bleiben): {e}")
+        print(f"::error::{fehler[-1]}")
+
+    try:
+        fdf = faktoren.lade()  # Etappe Z2: 11 Faktoren als Wochenrang je Währung, alle Freitage neu
+        print(f"Faktoren: {fdf['freitag'].nunique()} Freitage bis {fdf['freitag'].max().date()}")
+    except Exception as e:
+        fehler.append(f"Faktoren konnten nicht gerechnet werden (alte Datei bleibt): {e}")
         print(f"::error::{fehler[-1]}")
 
     try:
