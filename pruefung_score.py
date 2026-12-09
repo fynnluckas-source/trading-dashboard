@@ -56,7 +56,10 @@ def tagesrenditen(kurse, leitzins):
     zins = leitzins[W].reindex(leitzins.index.union(usd_wert.index)).ffill().reindex(usd_wert.index)
     diff = zins.sub(zins["USD"], axis=0).shift(1)                 # Zins vom Vortag gilt für die Tage bis heute
     carry = diff.mul(tage, axis=0) / 100 / 360
-    return (spot + carry).iloc[1:], spot.iloc[1:], carry.iloc[1:]
+    gesamt = (spot + carry).iloc[1:]
+    gueltig = gesamt.notna().all(axis=1)              # erst ab dem ersten Tag mit allen Leitzinsen (2009)
+    erster = gueltig.idxmax()
+    return gesamt[erster:], spot.iloc[1:][erster:], carry.iloc[1:][erster:]
 
 
 def einstiege(freitage, renditetage):
