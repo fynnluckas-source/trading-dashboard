@@ -1,0 +1,113 @@
+# Prüfprotokoll Fundamental-Score (Etappe Z0, festgelegt 09.12.2026)
+
+Dieses Protokoll wird **vor** jeder Auswertung festgelegt und mit Git-Zeitstempel gespeichert. Was nach dem Blick auf Ergebnisse
+geändert wird, zählt als Forschung, nicht als Nachweis, und wird unten im Änderungsprotokoll mit Datum und Grund vermerkt.
+
+## 1. Frage
+
+Hilft der Fundamental-Score, unter den 8 Währungen (USD, EUR, GBP, JPY, CHF, AUD, NZD, CAD) die in den nächsten Wochen
+stärkeren von den schwächeren zu trennen? Gemessen wird das, was Fynn tatsächlich handeln würde: stark gegen schwach,
+Haltedauer 1 bis 4 Wochen, Vorbereitung am Wochenende.
+
+## 2. Zielgröße
+
+- **Rendite je Währung gegen USD inklusive Carry:** Kursveränderung plus Zinsdifferenz zum USD × Tage / 360.
+  Carry aus den Leitzinsen (später, falls verlässlich verfügbar, aus 3-Monats-Sätzen). Von der Carry werden 0,5 % pro Jahr
+  als Abschlag für Broker-Swaps abgezogen. USD selbst hat Rendite 0.
+- **Querschnitt:** Von jeder Währungsrendite wird der Durchschnitt aller 8 abgezogen. Damit zählt nur, ob eine Währung
+  besser oder schlechter als die anderen lief, nicht ob „der Markt“ steigt.
+- **Haupthorizont 20 Handelstage (4 Wochen).** 5 und 10 Handelstage nur als Nebenauswertung.
+- **Kurse:** EZB-Referenzkurse (aus dem Forex-Tool übernommen). Alle 28 Paare lassen sich daraus synchron rechnen.
+
+## 3. Zeitpunkte
+
+- **Signal:** Freitag, mit allen Daten, die bis Freitag 23:59 UTC veröffentlicht waren.
+- **Einstieg:** EZB-Referenzkurs am folgenden Montag (bei Feiertag nächster Kurstag). Damit liegt zwischen Signal und
+  Einstieg immer ein echter Abstand, wie im echten Handel.
+- **Ausstieg:** 20 Handelstage nach dem Einstieg.
+- **Veröffentlichungszeitpunkte:** Jeder Wert gilt erst ab seiner Veröffentlichung. Wo das genaue Datum fehlt, gilt die
+  übliche Verzögerung plus 7 Tage Sicherheitsabstand (Regel aus `pruefung_makro.py`). COT gilt ab dem Montag nach der
+  Freitags-Veröffentlichung. Leitzinsen ab Wirksamkeit + 2 Tage (Regel aus dem Forex-Tool).
+
+## 4. Faktoren
+
+Alle Faktoren werden je Woche als **Rang 1 bis 8** über die 8 Währungen gerechnet und auf −1 bis +1 skaliert. Ränge statt
+Rohwerte, damit Nullzins-Jahre und Hochzins-Jahre vergleichbar sind.
+
+| Faktor | Vorzeichen vorab | Herkunft |
+|---|---|---|
+| Carry (Leitzinsdifferenz) | hoch = stark | Dein Modell „Zinsdifferenz“ |
+| Zentralbank-Bias (Zinspfad 3 und 6 Monate) | straffend = stark | Dein Modell |
+| Zinsrichtung (Änderung 2-jährige Rendite über 3 Monate) | steigend = stark | neu, Forex-Tool-Daten |
+| Momentum 3 und 12 Monate (ohne letzten Monat) | gestiegen = stark | neu |
+| Bewertung (Abweichung vom 5-Jahres-Schnitt des realen Kurses) | unterbewertet = stark | neu |
+| Inflation zum Ziel | hoch = stark | Dein Modell |
+| Arbeitsmarkt (Änderung 6 Monate) | sinkend = stark | Dein Modell |
+| BIP (zum Trend und Richtung) | stark = stark | Dein Modell |
+| Leistungsbilanz | Überschuss = stark | Dein Modell |
+| COT Commercials (Index und 4-Wochen-Trend) | wie Dein Modell | Dein Modell |
+| Saisonalität (Fynns Regel) | wie Dein Modell | Dein Modell |
+
+DXY-Stärke entfällt als eigener Faktor: Im Querschnitt ist sie dasselbe wie das USD-Momentum.
+Die Technik-Eingabe entfällt (Fynns Entscheidung 09.12.2026).
+
+## 5. Haupthypothese (genau eine)
+
+**Der gleichgewichtete Score (Durchschnitt aller Faktoren aus Abschnitt 4) bringt nach Kosten eine positive Rendite.**
+
+- **Portfolio:** Jede Woche die 3 stärksten Währungen long, die 3 schwächsten short, gleich gewichtet. Vier überlappende
+  Tranchen (jede Woche wird ein Viertel neu gesetzt und 4 Wochen gehalten).
+- **Kosten:** 0,03 % je Währungsseite und Umschichtung (grob 3 Pips bei EUR/USD, für Nebenwährungen vorsichtig).
+- **Zeitraum:** 2011 bis 2025, Woche für Woche nur mit Daten, die damals bekannt waren. Der gleichgewichtete Score
+  braucht kein Training, also gibt es nichts, was auf die Testjahre angepasst werden kann.
+- **Test:** Block-Bootstrap mit 3-Monats-Blöcken (überlappende Haltezeiten und gemeinsame Bewegungen bleiben erhalten),
+  einseitig, 5 %. Bestanden, wenn die Untergrenze der Rendite nach Kosten über 0 liegt.
+
+**Nebenauswertungen** (entscheiden nicht über „bestanden“): Rangkorrelation zwischen Score und späterer Rendite,
+Horizonte 5 und 10 Tage, jeder Faktor einzeln (Holm-korrigiert, nur zur Einordnung), Teilzeiträume 2011 bis 2017 und 2018 bis 2025.
+
+## 6. Rolle von Machine Learning
+
+Ein ML-Herausforderer (gewichtete Kombination der Faktor-Ränge, Gewichte jedes Jahr neu nur aus den Jahren davor,
+Ridge-Regression, Training ab dem ersten Jahr mit vollständigen Faktordaten, Auswertung wie oben 2011 bis 2025) muss den gleichgewichteten Score auf denselben Wochen schlagen.
+Erst dann ersetzen seine Gewichte die Gleichgewichtung auf der Seite. Sonst bleibt die Gleichgewichtung vorne.
+
+## 7. Trennschärfe: Was lässt sich überhaupt nachweisen?
+
+Mindest-Sharpe-Ratio (Rendite pro Risiko, pro Jahr), die nötig ist, um einen Effekt mit 80 % Wahrscheinlichkeit zu
+erkennen (einseitig 5 %):
+
+| Datenlänge | nötige Sharpe (80 %) | nötige Sharpe (50 %) |
+|---:|---:|---:|
+| 1,5 Jahre | 2,03 | 1,34 |
+| 3 Jahre | 1,44 | 0,95 |
+| 5 Jahre | 1,11 | 0,74 |
+| 10 Jahre | 0,79 | 0,52 |
+| 15 Jahre | 0,64 | 0,42 |
+
+Realistische Devisen-Faktoren liegen laut Forschung eher bei 0,3 bis 0,6, kombiniert etwas darüber. Folgen:
+
+- **Nur die lange Historie kann einen Effekt belegen.** Eine Vorwärtsphase von 1 bis 2 Jahren kann das nie, auch wenn
+  der Effekt echt ist. Das gilt auch für die bisherigen Vorwärtstests im Dashboard und für den Termin 01.07.2027 im Forex-Tool.
+- **Vorwärtsphase ab 2026 dient als Funktionsprüfung:** Läuft der Score ohne Datenfehler, verhält er sich wie im Test,
+  bricht er nicht völlig ein (Rendite nicht unter der 5-%-Spanne der historischen Verteilung für denselben Zeitraum).
+- Auch „nicht bestanden“ heißt nur: kein Nachweis, nicht „wirkt sicher nicht“.
+
+## 8. Was das Ergebnis auf der Seite bedeutet
+
+- **Bestanden:** Score und Shortlist erscheinen als „historisch geprüft“, mit der gemessenen Rendite und Spanne.
+- **Nicht bestanden:** Score und Shortlist bleiben als Ordnungshilfe sichtbar, klar markiert „keine Vorhersagekraft
+  belegt“. Es werden nie Wahrscheinlichkeiten oder Prozentzahlen gezeigt, die mehr Sicherheit vortäuschen.
+
+## 9. Was aus dem Forex-ML-Tool übernommen wird
+
+Übernommen: EZB-Kurse für 28 Paare (`connectors.py`), 2- und 10-jährige Renditen aus Originalquellen (`extended_data.py`),
+Ergänzung der Leitzinsen nach Ende der BIS-Reihen (Fed, Bank of Canada, RBA), Zeitstempel-Logik `asof_rows`
+(`features.py`), Block-Bootstrap (`validation.py`). Datenquellen wie im Forex-Tool aus Originalquellen statt FRED, wo möglich.
+
+Nicht übernommen: Streamlit-Oberfläche, Drei-Klassen-Modelle (Random Forest, XGBoost), Schattenprüfung und
+Windows-Aufgabe. Das Forex-Tool läuft bis Etappe Z5 unverändert weiter.
+
+## Änderungsprotokoll
+
+- 09.12.2026: Erste Fassung (Claude), von Fynn am 09.12.2026 ohne Änderungen freigegeben. Gilt ab diesem Commit als festgelegt.
