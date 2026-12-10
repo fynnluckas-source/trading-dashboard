@@ -1,14 +1,14 @@
 """Etappe 5: Termine der Zinsentscheide der 8 Notenbanken (nur Anzeige, kein Teil des Punktesystems).
 
 Die Termine stehen fest in dieser Datei, weil die Notenbanken sie ein Jahr im Voraus veröffentlichen.
-Abgelesen am 11.10.2026 von den Webseiten der Notenbanken (Fed, EZB, BoE, BoJ, SNB, RBA, RBNZ, BoC).
-Aufgenommen sind nur Termine bis 31.03.2027, die ich bestätigt gefunden habe. Spätere Termine fehlen bewusst
-(SNB und RBNZ hatten sie noch nicht vollständig veröffentlicht). Wird die Liste knapp, zeigt die Seite einen Hinweis.
-Zeiten sind je Notenbank unterschiedlich (Ortszeit), deshalb steht hier nur der Tag der Entscheidung.
+Erstmals abgelesen am 11.10.2026, am 10.12.2026 für ganz 2027 ergänzt (Webseiten von Fed, EZB, BoE, BoJ, SNB, RBA, BoC;
+die RBNZ-Seite sperrt automatische Abrufe, ihre Termine stammen aus der Suche auf dieser Seite und den Ereignisseiten der RBNZ).
+Die Fed nennt für 2027 nur 8 Sitzungen bis November, alle "vorläufig bis zur Sitzung davor". Wird die Liste knapp,
+zeigt die Seite einen Hinweis. Zeiten sind je Notenbank unterschiedlich (Ortszeit), deshalb steht hier nur der Tag.
 """
 import pandas as pd
 
-STAND = "2026-10-11"
+STAND = "2026-12-10"
 WARN_TAGE = 45        # läuft der letzte Termin in weniger als so vielen Tagen aus, gibt es einen Hinweis
 
 NOTENBANKEN = {
@@ -23,19 +23,26 @@ NOTENBANKEN = {
 }
 
 TERMINE = {
-    "DX": ["2026-10-28", "2026-12-09", "2027-01-27", "2027-03-17"],
-    "6E": ["2026-10-29", "2026-12-17", "2027-02-04", "2027-03-18"],
-    "6B": ["2026-11-05", "2026-12-17", "2027-02-04", "2027-03-18"],
-    "6J": ["2026-10-30", "2026-12-18", "2027-01-22", "2027-03-18"],
-    "6S": ["2026-12-10", "2027-03-18"],
-    "6A": ["2026-11-03", "2026-12-08", "2027-02-09", "2027-03-23"],
-    "6N": ["2026-10-28", "2026-12-09"],
-    "6C": ["2026-10-28", "2026-12-09", "2027-01-27", "2027-03-03"],
+    "DX": ["2026-10-28", "2026-12-09", "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28",
+           "2027-09-15", "2027-10-27", "2027-11-17"],
+    "6E": ["2026-10-29", "2026-12-17", "2027-02-04", "2027-03-18", "2027-04-29", "2027-06-10", "2027-07-22",
+           "2027-09-09", "2027-10-28", "2027-12-16"],
+    "6B": ["2026-11-05", "2026-12-17", "2027-02-04", "2027-03-18", "2027-04-29", "2027-06-17", "2027-07-29",
+           "2027-09-16", "2027-11-04", "2027-12-16"],
+    "6J": ["2026-10-30", "2026-12-18", "2027-01-22", "2027-03-18", "2027-04-28", "2027-06-11", "2027-07-22",
+           "2027-09-22", "2027-10-29", "2027-12-17"],
+    "6S": ["2026-12-10", "2027-03-18", "2027-06-24", "2027-09-23", "2027-12-16"],
+    "6A": ["2026-11-03", "2026-12-08", "2027-02-09", "2027-03-23", "2027-05-04", "2027-06-22", "2027-08-10",
+           "2027-09-28", "2027-11-02", "2027-12-14"],
+    "6N": ["2026-10-28", "2026-12-09", "2027-02-10", "2027-03-17", "2027-05-05", "2027-06-16", "2027-08-04",
+           "2027-09-15", "2027-10-27", "2027-12-08"],
+    "6C": ["2026-10-28", "2026-12-09", "2027-01-27", "2027-03-03", "2027-04-28", "2027-06-02", "2027-07-21",
+           "2027-09-08", "2027-10-27", "2027-12-08"],
 }
-# Die SNB hat im Oktober 2026 keinen Termin (nur März, Juni, September, Dezember).
+# Die SNB entscheidet nur viermal im Jahr (März, Juni, September, Dezember).
 ANMERKUNG = {
-    "DX": "Fed-Termine 2027 sind laut Fed noch vorläufig.",
-    "6N": "Termine 2027 noch nicht bestätigt, deshalb nicht aufgeführt.",
+    "DX": "Fed-Termine 2027 laut Fed vorläufig, für Dezember 2027 nennt sie noch keinen.",
+    "6N": "Ab 2027 entscheidet die RBNZ achtmal im Jahr.",
     "6S": "Die SNB entscheidet nur viermal im Jahr (März, Juni, September, Dezember).",
 }
 
@@ -96,7 +103,7 @@ def berechne(heute, termine=None):
 # USA: US-Arbeitsmarktbehörde BLS (Termine bis April 2027). Australien (ABS) und Kanada (StatCan) zeigen auf ihren Seiten
 # nur die nächsten Wochen, deshalb stehen dort nur einzelne Termine. Für EU, GB, Japan, Schweiz, Neuseeland fehlen sie noch.
 # Format: (Datum, Markt, Typ, Kurztext). Typ: "inflation" oder "arbeit".
-DATEN_STAND = "2026-10-11"
+DATEN_STAND = "2026-12-10"
 DATEN_TERMINE = [
     ("2026-11-06", "DX", "arbeit", "US-Arbeitsmarktbericht Oktober (Arbeitslosenquote, neue Stellen)"),
     ("2026-12-04", "DX", "arbeit", "US-Arbeitsmarktbericht November"),
@@ -119,9 +126,9 @@ TYPEN = {
     "arbeit": ("Arbeitsmarkt", "Veröffentlichung der Arbeitsmarktzahlen (Arbeitslosenquote, Beschäftigung)."),
 }
 ABDECKUNG = {
-    "DX": "Zinsen, Inflation und Arbeitsmarkt bis März 2027",
-    "6A": "Zinsen bis März 2027, Inflation und Arbeitsmarkt nur der nächste Termin",
-    "6C": "Zinsen bis März 2027, Inflation nur der nächste Termin, Arbeitsmarkt fehlt",
+    "DX": "Zinsen bis November 2027, Inflation und Arbeitsmarkt bis März 2027",
+    "6A": "Zinsen bis Dezember 2027, Inflation und Arbeitsmarkt nur der nächste Termin",
+    "6C": "Zinsen bis Dezember 2027, Inflation nur der nächste Termin, Arbeitsmarkt fehlt",
 }
 
 

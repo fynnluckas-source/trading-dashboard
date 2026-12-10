@@ -33,13 +33,15 @@ def test_naechste_am_11_10_2026():
 
 
 def test_leere_liste_gibt_none_und_warnung():
-    r = k.berechne("2027-04-01")
+    r = k.berechne("2028-01-01")
     assert all(v["datum"] is None for v in r["naechste"].values()) and r["warnung"]
 
 
 def test_warnung_wenn_liste_knapp():
     assert k.berechne("2026-10-11")["warnung"] is None
-    assert "endet in" in k.berechne("2027-02-20")["warnung"] or "keinen kommenden" in k.berechne("2027-02-20")["warnung"]
+    assert k.berechne("2027-06-01")["warnung"] is None
+    assert "keinen kommenden" in k.berechne("2027-11-20")["warnung"]          # Fed hat nach dem 17.11.2027 keinen Termin mehr
+    assert "endet in" in k.berechne("2027-11-10")["warnung"]                  # alle haben noch einen, Liste endet am 17.12.2027
 
 
 def test_liste_ab_sortiert_und_begrenzt():
