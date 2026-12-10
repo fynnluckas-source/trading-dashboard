@@ -76,6 +76,18 @@
   .ampel.neutral { background: var(--linie); color: var(--leise); }
   .ampel.eher { font-weight: 500; }
   @media (max-width: 600px) { .wl { grid-template-columns: 70px minmax(0, 1fr) 78px; gap: 8px; } .wl .name { display: none; } }
+  table.kal { min-width: 680px; }
+  table.kal td { padding: 7px 8px; font-size: 14px; }
+  table.kal th { font-size: 12px; color: var(--leise); }
+  tr.ktag td { text-align: left; background: var(--bg); font-size: 13px; padding: 6px 8px; }
+  tr.kvorbei td { color: var(--leise); opacity: .75; }
+  .kheute { color: var(--akzent); font-weight: 600; margin-left: 6px; }
+  .kzeit { white-space: nowrap; min-width: 70px; }
+  .knext { color: var(--gruen); margin-right: 4px; }
+  .kimp { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; }
+  .kwert { white-space: nowrap; min-width: 70px; }
+  a.kname { color: inherit; text-decoration: none; } a.kname:hover { text-decoration: underline; }
+  td.kwert a { color: var(--akzent); text-decoration: none; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -108,37 +120,109 @@ function hinweise() {
 }
 
 function kalenderAnzeige() {
-  const K = DATA.kalender, el = document.getElementById("kalender");
-  if (!K) return;
-  const W = {DX: "DXY", "6E": "EUR", "6B": "GBP", "6J": "JPY", "6S": "CHF", "6A": "AUD", "6N": "NZD", "6C": "CAD"};
-  const d = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.${j}`; };
-  const wt = s => ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(s + "T12:00:00").getDay()];
-  const in_ = n => n === 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`;
-  const farbe = {zins: "#60a5fa", inflation: "var(--gelb)", arbeit: "var(--gruen)"};
-  const chip = t => `<span style="display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid ${farbe[t]};color:${farbe[t]};font-size:12px;font-weight:600;white-space:nowrap">${K.typen[t].name}</span>`;
-  const gruppen = [["In den nächsten 7 Tagen", 0, 7], ["In 8 bis 30 Tagen", 8, 30], ["In 31 bis 60 Tagen", 31, 60]];
-  const teile = gruppen.map(([titel, von, bis]) => {
-    const e = K.ereignisse.filter(x => x.tage >= von && x.tage <= bis);
-    const z = e.map(x => `<tr><td class="markt"><b>${wt(x.datum)} ${d(x.datum)}</b><span class="leise">${in_(x.tage)}</span></td>` +
-      `<td class="sz" style="text-align:left">${chip(x.typ)}</td><td class="sz"><b>${W[x.markt]}</b></td><td class="sz" style="text-align:left">${x.text}</td></tr>`).join("");
-    return `<h3 style="font-size:15px;margin:16px 0 6px">${titel}</h3>` +
-      `<div class="karte scroll"><table style="min-width:620px"><thead><tr><th class="markt">Datum</th><th style="text-align:left">Was passiert</th><th>Währung</th><th style="text-align:left">Einzelheiten</th></tr></thead><tbody>${z || '<tr><td colspan="4" class="leise">Keine Termine in dieser Zeit.</td></tr>'}</tbody></table></div>`;
-  }).join("");
-  const kurz = DATA.maerkte.map(m => {
-    const n = K.naechste[m], b = K.banken[m];
-    return `<tr><td class="markt"><b>${W[m]}</b><span class="leise">${b.kurz}</span></td>` +
-      `<td class="sz">${n.datum ? `<b>${wt(n.datum)} ${d(n.datum)}</b><small style="display:block">${in_(n.tage)}</small>` : "–"}</td>` +
-      `<td class="sz">${n.danach ? d(n.danach) : "–"}</td>` +
-      `<td class="sz" style="text-align:left"><span class="leise">${K.abdeckung[m] ? "Erfasst: " + K.abdeckung[m] : "Erfasst: Zinsentscheide bis März 2027, Daten fehlen"}${b.anmerkung ? ". " + b.anmerkung : ""}</span></td></tr>`;
-  }).join("");
-  const legende = Object.keys(K.typen).map(t => `<span>${chip(t)} ${K.typen[t].text}</span>`).join("");
-  el.innerHTML = `<h2>Termine der nächsten 60 Tage</h2>
-    ${K.warnung ? `<div class="karte warn"><b>Hinweis:</b> ${K.warnung}</div>` : ""}
-    <div class="legende" style="margin:6px 0">${legende}</div>
-    ${teile}
-    <h3 style="font-size:15px;margin:16px 0 6px">Nächster Zinsentscheid je Währung</h3>
-    <div class="karte scroll"><table style="min-width:640px"><thead><tr><th class="markt">Währung</th><th>Nächster Zinsentscheid</th><th>Danach</th><th style="text-align:left">Was ich erfasst habe</th></tr></thead><tbody>${kurz}</tbody></table></div>
-    <div class="leise kurz" style="margin-top:6px">Nur Anzeige, kein Teil der Bewertung. Rund um einen Zinsentscheid oder einen Arbeitsmarkt- und Inflationsbericht schwanken die Kurse oft stärker, das ist ein Grund zur Vorsicht, kein Signal. Zinsentscheide: von den Webseiten der Notenbanken am ${d(K.stand_liste)} abgelesen, Liste reicht bis ${d(K.letzter_termin)}. Datenveröffentlichungen: abgelesen am ${d(K.daten_stand)}, <b>bisher nur für die USA vollständig</b> (Arbeitsmarkt und Inflation bis März 2027), für Australien und Kanada nur der jeweils nächste Termin. Für Euroraum, Großbritannien, Japan, Schweiz und Neuseeland fehlen sie noch, weil die Statistikämter ihre Termine nur kurzfristig oder schwer lesbar zeigen. Die Uhrzeit ist überall Ortszeit, hier steht nur der Tag. Termine können sich ändern, im Zweifel zählt die Webseite der Stelle. Prognosewerte (erwartet gegen tatsächlich) sind nicht enthalten, dafür bräuchte es eine bezahlte Quelle.</div>`;
+  const K = DATA.kalender, F = DATA.ff, el = document.getElementById("kalender");
+  const W = {DX: "USD", "6E": "EUR", "6B": "GBP", "6J": "JPY", "6S": "CHF", "6A": "AUD", "6N": "NZD", "6C": "CAD"};
+  const WL = ["USD", "EUR", "GBP", "JPY", "CHF", "AUD", "NZD", "CAD"];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const TZ = "Europe/Berlin";
+  const tagVon = d => d.toLocaleDateString("sv-SE", {timeZone: TZ});            // JJJJ-MM-TT in deutscher Zeit
+  const uhr = d => d.toLocaleTimeString("de-DE", {timeZone: TZ, hour: "2-digit", minute: "2-digit"});
+  const plus = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const wnr = s => new Date(s + "T12:00:00Z").getUTCDay();
+  const WT = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+  const dat = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.`; };
+  const datj = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.${j}`; };
+  const montag = s => plus(s, -((wnr(s) + 6) % 7));
+  const jetzt = new Date(), heute = tagVon(jetzt);
+  const hole = (k, v) => { try { const x = JSON.parse(localStorage.getItem("kal_" + k)); return x === null ? v : x; } catch (e) { return v; } };
+  const merke = (k, v) => { try { localStorage.setItem("kal_" + k, JSON.stringify(v)); } catch (e) {} };
+  const S = {ansicht: [0, 6].includes(wnr(heute)) ? "naechste" : "heute", wichtig: hole("wichtig", "hm"), aus: hole("aus", [])};
+  const alle = F ? F.termine.map(z => Object.fromEntries(F.felder.map((f, i) => [f, z[i]]))).map(t => {
+    const d = new Date(t.zeit_utc); return Object.assign(t, {d, tag: tagVon(d)}); }) : [];
+  const IMP = {hoch: ["var(--rot)", "Hohe Wirkung erwartet"], mittel: ["#f97316", "Mittlere Wirkung erwartet"],
+               niedrig: ["#eab308", "Geringe Wirkung erwartet"], feiertag: ["var(--leise)", "Feiertag (wenig Handel)"]};
+  const ZT = {"All Day": "ganztägig", "Tentative": "vorläufig", "Day 1": "Tag 1", "Day 2": "Tag 2", "Day 3": "Tag 3"};
+  const zeitText = t => t.zeit_text ? (ZT[t.zeit_text] || t.zeit_text) : t.impact === "feiertag" ? "ganztägig"
+    : t.d.getUTCMinutes() % 5 ? `<span title="Uhrzeit noch nicht genau bekannt">≈ ${uhr(t.d)}</span>` : uhr(t.d);
+  const passt = t => !S.aus.includes(t.waehrung) &&
+    (S.wichtig === "alle" || t.impact === "hoch" || t.impact === "feiertag" || (S.wichtig === "hm" && t.impact === "mittel"));
+  const knopf = (gruppe, wert, text, an) => `<button data-k="${gruppe}" data-w="${wert}" aria-pressed="${an}">${text}</button>`;
+
+  function zeitraum() {
+    if (S.ansicht === "heute") return [heute, heute];
+    const m = montag(heute);
+    return S.ansicht === "diese" ? [m, plus(m, 6)] : [plus(m, 7), plus(m, 13)];
+  }
+
+  function tabelle(von, bis) {
+    const imZeitraum = alle.filter(t => t.tag >= von && t.tag <= bis);
+    const zeigen = imZeitraum.filter(passt);
+    if (!imZeitraum.length) {
+      const eigene = (K ? K.ereignisse : []).filter(e => e.datum >= von && e.datum <= bis);
+      const liste = eigene.map(e => `<tr><td class="markt"><b>${WT[wnr(e.datum)]} ${dat(e.datum)}</b></td><td><b>${W[e.markt]}</b></td><td style="text-align:left">${esc(e.text)}</td></tr>`).join("");
+      return `<div class="karte warn">${von > heute ? "Forex Factory stellt die Termine einer Woche erst ab Sonntag bereit. Das Dashboard holt sie dann beim nächsten täglichen Lauf." : "Für diesen Zeitraum liegen keine Termine von Forex Factory vor."}
+        ${liste ? `Bis dahin die Termine aus der eigenen Liste (Zinsentscheide und US-Daten, ohne Forecast):` : ""}</div>
+        ${liste ? `<div class="karte scroll" style="margin-top:8px"><table style="min-width:480px"><tbody>${liste}</tbody></table></div>` : ""}`;
+    }
+    if (!zeigen.length) return `<div class="karte leise">Keine Termine mit dieser Auswahl. Unter „Wichtigkeit“ oder bei den Währungen mehr einblenden.</div>`;
+    const naechster = zeigen.find(t => t.d > jetzt && !t.zeit_text && t.impact !== "feiertag");
+    let tagVorher = "", zeitVorher = "";
+    const zeilen = zeigen.map(t => {
+      let kopf = "";
+      if (t.tag !== tagVorher) {
+        tagVorher = t.tag; zeitVorher = "";
+        kopf = `<tr class="ktag"><td colspan="7"><b>${WT[wnr(t.tag)]} ${dat(t.tag)}</b>${t.tag === heute ? ' <span class="kheute">heute</span>' : ""}</td></tr>`;
+      }
+      const z = zeitText(t), vorbei = t.d <= jetzt && !(t.zeit_text && t.tag === heute);
+      const zeit = z === zeitVorher ? "" : z; zeitVorher = z;
+      const pfeil = t === naechster ? '<span class="knext" title="Nächster Termin">▶</span>' : "";
+      const [farbe, titel] = IMP[t.impact] || IMP.niedrig;
+      const actual = vorbei && t.url && (t.forecast || t.previous) ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" title="Actual auf Forex Factory ansehen">auf FF ↗</a>` : "";
+      const name = t.url ? `<a class="kname" href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.titel)}</a>` : esc(t.titel);
+      return kopf + `<tr class="${vorbei ? "kvorbei" : ""}"><td class="kzeit">${pfeil}${zeit}</td><td><b>${t.waehrung}</b></td>` +
+        `<td><span class="kimp" style="background:${farbe}" title="${titel}"></span></td><td style="text-align:left">${name}</td>` +
+        `<td class="kwert">${actual}</td><td class="kwert">${esc(t.forecast)}</td><td class="kwert">${esc(t.previous)}</td></tr>`;
+    }).join("");
+    return `<div class="karte scroll" style="padding:4px 6px"><table class="kal"><thead><tr><th>Zeit</th><th>Währung</th><th>Wirkung</th><th style="text-align:left">Termin</th><th>Actual</th><th>Forecast</th><th>Previous</th></tr></thead><tbody>${zeilen}</tbody></table></div>`;
+  }
+
+  function zinsTabelle() {
+    if (!K) return "";
+    const kurz = DATA.maerkte.map(m => {
+      const n = K.naechste[m], b = K.banken[m];
+      return `<tr><td class="markt"><b>${W[m]}</b><span class="leise">${b.kurz}</span></td>` +
+        `<td>${n.datum ? `<b>${WT[wnr(n.datum)].slice(0, 2)} ${datj(n.datum)}</b>` : "–"}</td><td>${n.danach ? datj(n.danach) : "–"}</td>` +
+        `<td style="text-align:left"><span class="leise kurz">${b.anmerkung || ""}</span></td></tr>`;
+    }).join("");
+    return `<h3 style="font-size:15px;margin:22px 0 6px">Nächster Zinsentscheid je Währung</h3>
+      ${K.warnung ? `<div class="karte warn"><b>Hinweis:</b> ${K.warnung}</div>` : ""}
+      <div class="karte scroll"><table style="min-width:560px"><thead><tr><th class="markt">Währung</th><th>Nächster Zinsentscheid</th><th>Danach</th><th style="text-align:left">Anmerkung</th></tr></thead><tbody>${kurz}</tbody></table></div>`;
+  }
+
+  function zeichne() {
+    const [von, bis] = zeitraum();
+    const titel = von === bis ? `${WT[wnr(von)]}, ${datj(von)}` : `${WT[wnr(von)].slice(0, 2)} ${dat(von)} bis ${WT[wnr(bis)].slice(0, 2)} ${datj(bis)}`;
+    el.innerHTML = `<h2>Wirtschaftskalender <span class="leise" style="font-weight:400;font-size:15px">${titel}</span></h2>
+      ${F && F.quelle === "alt" ? `<div class="karte warn">Der Kalender von Forex Factory konnte beim letzten Lauf nicht geladen werden. Gezeigt wird der zuletzt gespeicherte Stand.</div>` : ""}
+      ${!F ? `<div class="karte warn">Noch keine Termine von Forex Factory gespeichert.</div>` : ""}
+      <div class="reihe">${knopf("ansicht", "heute", "Heute", S.ansicht === "heute")}${knopf("ansicht", "diese", "Diese Woche", S.ansicht === "diese")}${knopf("ansicht", "naechste", "Nächste Woche", S.ansicht === "naechste")}</div>
+      <div class="reihe kurz"><span class="leise" style="min-width:86px">Wichtigkeit</span>${knopf("wichtig", "h", '<span class="kimp" style="background:var(--rot)"></span> Hoch', S.wichtig === "h")}${knopf("wichtig", "hm", '<span class="kimp" style="background:var(--rot)"></span><span class="kimp" style="background:#f97316"></span> Hoch und mittel', S.wichtig === "hm")}${knopf("wichtig", "alle", "Alle", S.wichtig === "alle")}</div>
+      <div class="reihe kurz"><span class="leise" style="min-width:86px">Währungen</span>${WL.map(w => knopf("waehrung", w, w, !S.aus.includes(w))).join("")}</div>
+      ${tabelle(von, bis)}
+      ${zinsTabelle()}
+      <div class="leise kurz" style="margin-top:10px">Termine, Forecast und Previous kommen aus dem offiziellen Wochen-Export von Forex Factory und werden jeden Tag neu geholt. Alle Zeiten in deutscher Zeit. <b>Das Actual ist nicht im Export enthalten</b>, und die Kalenderseite von Forex Factory erlaubt keinen automatischen Abruf. Ein Klick auf „auf FF ↗“ oder den Namen des Termins öffnet ihn bei Forex Factory, dort steht das Actual. Forecast ist die Prognose von Analysten, nicht die Erwartung des Marktes. „≈“ heißt, die Uhrzeit steht noch nicht genau fest. Die nächste Woche gibt es erst ab Sonntag. Der nächste Zinsentscheid je Währung stammt aus der eigenen Liste (von den Webseiten der Notenbanken, Stand ${K ? datj(K.stand_liste) : "–"}, reicht bis ${K ? datj(K.letzter_termin) : "–"}). Nur Anzeige, kein Teil der Bewertung.</div>`;
+  }
+
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button[data-k]");
+    if (!b) return;
+    const {k, w} = b.dataset;
+    if (k === "ansicht") S.ansicht = w;
+    if (k === "wichtig") { S.wichtig = w; merke("wichtig", w); }
+    if (k === "waehrung") { S.aus = S.aus.includes(w) ? S.aus.filter(x => x !== w) : S.aus.concat(w); merke("aus", S.aus); }
+    zeichne();
+  });
+  zeichne();
 }
 
 function fundamentalAnzeige() {

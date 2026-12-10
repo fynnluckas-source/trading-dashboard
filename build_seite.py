@@ -1,4 +1,5 @@
 """Baut die Webseite docs/index.html: Übersicht (8 Währungen), Paare und Termine.
+Seit 10.12.2026 zeigt der Reiter Termine den Wirtschaftskalender von Forex Factory (ff_kalender.py).
 
 Seit 10.12.2026 ohne den Reiter "Details und Prüfungen" (Wunsch von Fynn). COT-Verlauf, Saisonalität, Zeitraum-Rechner
 und die alten Prüfungen werden nicht mehr angezeigt. Die Daten dafür laufen weiter mit (update.py, pruefungen.yml),
@@ -18,6 +19,7 @@ import pandas as pd
 
 import check_quellen
 import config
+import ff_kalender
 import fundamental_seite
 import kalender
 
@@ -25,7 +27,7 @@ HIER = Path(__file__).parent
 DOCS = HIER / "docs"
 
 
-def baue(quellen=None):
+def baue(quellen=None, ff_status=None):
     legacy = pd.read_csv(HIER / "daten" / "cot_legacy.csv", usecols=["datum"], parse_dates=["datum"])
     stand = legacy["datum"].max()
     alter = (pd.Timestamp(datetime.now(timezone.utc).date()) - stand).days
@@ -43,6 +45,11 @@ def baue(quellen=None):
         print(f"::warning::Kalender konnte nicht berechnet werden: {e}")
         kal = None
     try:
+        ff = ff_kalender.fuer_seite(datetime.now().date(), status=ff_status)
+    except Exception as e:
+        print(f"::warning::Kalender von Forex Factory konnte nicht aufbereitet werden: {e}")
+        ff = None
+    try:
         fund = fundamental_seite.berechne(datetime.now().date())
     except Exception as e:
         print(f"::warning::Fundamental-Überblick konnte nicht berechnet werden: {e}")
@@ -50,6 +57,7 @@ def baue(quellen=None):
     daten = {
         "fundamental": fund,
         "kalender": kal,
+        "ff": ff,
         "quellen": quellen,
         "maerkte": list(config.MAERKTE),
         "gebaut_iso": jetzt.strftime("%Y-%m-%dT%H:%M:%SZ"),

@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import ff_kalender
 import fundamental_seite
 import kalender
 
@@ -54,7 +55,21 @@ def aktualisieren():
         return "Aktualisierung von GitHub nicht möglich (kein Internet?), die Notiz nutzt die zuletzt gespeicherten Daten auf diesem PC."
 
 
-def bericht(heute, hinweis_pull="", fund=None):
+def ff_termine(heute, df=None, tage=7):
+    """Rote Termine (hohe Wirkung) von Forex Factory ab heute für `tage` Tage, in deutscher Zeit."""
+    df = ff_kalender.lies() if df is None else df
+    if df.empty:
+        return []
+    z = pd.to_datetime(df["zeit_utc"], utc=True).dt.tz_convert("Europe/Berlin")
+    tag = z.dt.tz_localize(None).dt.normalize()
+    h = pd.Timestamp(heute).normalize()
+    t = df.assign(z_de=z, tag_de=tag)
+    t = t[(t["impact"] == "hoch") & (t["tag_de"] >= h) & (t["tag_de"] < h + pd.Timedelta(days=tage))]
+    return [{"tag": r.tag_de, "zeit": r.z_de.strftime("%H:%M") if not r.zeit_text else r.zeit_text, "waehrung": r.waehrung,
+             "titel": r.titel, "forecast": r.forecast, "previous": r.previous} for r in t.itertuples()]
+
+
+def bericht(heute, hinweis_pull="", fund=None, ff=None):
     """Der Text der Notiz. `heute` ist ein Datum, `fund` das Ergebnis von fundamental_seite.berechne (sonst wird es gerechnet)."""
     heute = pd.Timestamp(heute).normalize()
     F = fundamental_seite.berechne(heute.date()) if fund is None else fund
@@ -144,6 +159,18 @@ def bericht(heute, hinweis_pull="", fund=None):
             p(f"| {tag(e['datum'])} | {TYP[e['typ']]} | {NAMEN.get(e['markt'], e['markt'])} | {e['text']} |")
     else:
         p("Keine erfassten Zinsentscheide oder Datentermine in den nächsten 4 Wochen.")
+    p("")
+    p("## Wichtige Termine der nächsten 7 Tage (Forex Factory)")
+    ff = ff_termine(heute) if ff is None else ff
+    if ff:
+        p("| Tag | Zeit | Währung | Termin | Forecast | Previous |")
+        p("|---|---|---|---|---|---|")
+        for e in ff:
+            p(f"| {tag(e['tag'])} | {e['zeit']} | {e['waehrung']} | {e['titel']} | {e['forecast'] or '–'} | {e['previous'] or '–'} |")
+        p("")
+        p("Nur Termine mit hoher Wirkung (rot), deutsche Zeit. Forex Factory stellt eine Woche erst ab Sonntag bereit, samstags fehlt die neue Woche deshalb noch.")
+    else:
+        p("Noch keine Termine von Forex Factory für diesen Zeitraum. Die neue Woche gibt es erst ab Sonntag.")
     k = kalender.berechne(heute)
     if k.get("warnung"):
         p("")

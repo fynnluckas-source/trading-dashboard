@@ -13,6 +13,7 @@ import check_quellen
 import config
 import cot
 import faktoren
+import ff_kalender
 import fundamental
 import fx_daten
 import kurse
@@ -104,13 +105,20 @@ def main():
         fehler.append(f"Vorwärtstest Realzins fehlgeschlagen: {e}")
         print(f"::error::{fehler[-1]}")
 
+    ff_status = ff_kalender.lade()   # Wirtschaftskalender von Forex Factory (laufende Woche), wirft nie
+    if ff_status["fehler"]:
+        fehler.append(f"Kalender Forex Factory: {ff_status['fehler']}")
+        print(f"::warning::{fehler[-1]}")
+    else:
+        print(f"Kalender Forex Factory: geladen ({ff_status['quelle']})")
+
     quellen = check_quellen.alle()
     for q in quellen:
         if q["status"] == "ROT":
             fehler.append(f"Quelle {q['quelle']} ROT: {q['text']}")
             print(f"::warning::{fehler[-1]}")
 
-    ziel, daten = build_seite.baue(quellen)
+    ziel, daten = build_seite.baue(quellen, ff_status)
     print(f"Seite gebaut: {ziel}, COT-Stand {daten['stand']} (Alter {daten['alter']} Tage)")
     if fehler:
         print("\nProbleme:\n- " + "\n- ".join(fehler))
