@@ -19,28 +19,28 @@ Schlüssel nötig sind. Die Schlüssel tippst du immer selbst ein. Schick sie ni
 2. Mehr ist dort nicht nötig, der Rest läuft über die Befehle unten.
 
 ## 4. Helfer hochladen (5 Minuten, in PowerShell)
-Im Projektordner nacheinander (jede Zeile einzeln):
+Im Projektordner nacheinander (jede Zeile einzeln). Wichtig: `npx.cmd` statt `npx`, sonst blockiert PowerShell das Skript.
 
 ```powershell
 cd "C:\Users\fynnl\Projekte\Trading-Dashboard\worker"
 ```
 ```powershell
-npx wrangler login
+npx.cmd wrangler login
 ```
 Es öffnet sich der Browser, dort **Allow** klicken. Dann:
 ```powershell
-npx wrangler deploy
+npx.cmd wrangler deploy
 ```
 Beim ersten Mal fragt Cloudflare nach einem Namen für deine `workers.dev`-Adresse, nimm z. B. `fynn`.
 Am Ende steht eine Adresse wie `https://trading-journal.fynn.workers.dev`. **Diese Adresse schickst du mir**, sie ist kein Geheimnis.
 
 Jetzt die beiden Schlüssel. Bei jedem Befehl fragt PowerShell nach dem Wert, du fügst ihn dort ein (er wird nicht angezeigt) und drückst Enter:
 ```powershell
-npx wrangler secret put NOTION_TOKEN
+npx.cmd wrangler secret put NOTION_TOKEN
 ```
 Hier den Integrations-Secret aus Schritt 1 einfügen.
 ```powershell
-npx wrangler secret put JOURNAL_SCHLUESSEL
+npx.cmd wrangler secret put JOURNAL_SCHLUESSEL
 ```
 Hier einen **eigenen Schlüssel** eingeben, den du dir selbst ausdenkst (mindestens 20 Zeichen, z. B. vier zufällige Wörter).
 Speicher ihn in deinem Passwort-Manager, du gibst ihn auf jedem Gerät einmal im Dashboard ein.
@@ -60,4 +60,4 @@ Ich setze die Adresse in `config.py` (`JOURNAL_URL`), committe und stelle die Se
 - Bilder über 4,5 MB verkleinert das Dashboard vor dem Hochladen (Notion kostenlos nimmt höchstens 5 MB je Datei).
 - Ein neues Gerät (iPhone, iPad): einmal den Journal-Schlüssel eingeben. „Schlüssel auf diesem Gerät vergessen“ steht unten im Reiter.
 - Kostenlos bei Cloudflare sind 100.000 Aufrufe am Tag, du brauchst ein paar Dutzend.
-- Schlüssel ändern: `npx wrangler secret put JOURNAL_SCHLUESSEL` erneut ausführen, danach auf den Geräten neu eingeben.
+- Schlüssel ändern: `npx.cmd wrangler secret put JOURNAL_SCHLUESSEL` erneut ausführen, danach auf den Geräten neu eingeben.

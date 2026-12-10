@@ -27,4 +27,4 @@ FRISCHE = {
 
 # Reiter "Journal": Adresse des Helfers bei Cloudflare (worker/journal.js). Leer = Reiter zeigt den Einrichtungshinweis.
 # Die Adresse ist kein Geheimnis, der Helfer prüft den Journal-Schlüssel. Einrichtung: JOURNAL_EINRICHTEN.md
-JOURNAL_URL = ""
+JOURNAL_URL = "https://trading-journal.fynn-trading.workers.dev"
