@@ -72,7 +72,8 @@ export function installiere({ dateiBasis = "https://dateien.test/", echtesFetch 
         if (b.parent?.data_source_id !== DATENQUELLE) return fehler(400, "falsche Datenquelle");
         const id = neueId();
         const jetzt = new Date(Date.now() + zustand.nr).toISOString();
-        const seite = { object: "page", id, url: `https://www.notion.so/${id.replaceAll("-", "")}`, created_time: jetzt, last_edited_time: jetzt, in_trash: false, properties: {} };
+        const seite = { object: "page", id, url: `https://www.notion.so/${id.replaceAll("-", "")}`, created_time: jetzt, last_edited_time: jetzt, in_trash: false, properties: {},
+                        parent: { type: "data_source_id", data_source_id: DATENQUELLE, database_id: "db-test" } };
         speichern(seite, b.properties);
         zustand.seiten.set(id, seite);
         return json(seite);
@@ -81,7 +82,11 @@ export function installiere({ dateiBasis = "https://dateien.test/", echtesFetch 
       if (m) {
         const seite = zustand.seiten.get(m[1]);
         if (!seite) return fehler(404, "Seite fehlt");
-        if (methode === "PATCH") speichern(seite, JSON.parse(opt.body).properties || {});
+        if (methode === "PATCH") {
+          const b = JSON.parse(opt.body);
+          speichern(seite, b.properties || {});
+          if (typeof b.in_trash === "boolean") seite.in_trash = b.in_trash;
+        }
         return json(seite);
       }
       if (methode === "POST" && pfad === "/file_uploads") {

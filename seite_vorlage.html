@@ -482,7 +482,7 @@ function journalAnzeige() {
           ${S.form.bilderAlt.map((b, i) => `<span class="jbildrahmen${S.form.behalten.includes(i) ? "" : " weg"}"><img src="${esc(b.url)}" alt="${esc(b.name)}" class="jbild"><button type="button" data-jbildalt="${i}" title="${S.form.behalten.includes(i) ? "entfernen" : "wieder behalten"}">${S.form.behalten.includes(i) ? "×" : "↺"}</button></span>`).join("")}
           ${S.form.neu.map((f, i) => `<span class="jbildrahmen"><img src="${f.vorschau}" alt="${esc(f.datei.name)}" class="jbild"><button type="button" data-jbildneu="${i}" title="entfernen">×</button></span>`).join("")}
         </div><input type="file" accept="image/*" multiple data-jdateien>`)}
-      <div class="reihe" style="margin-top:12px"><button type="button" data-jaktion="speichern" style="background:var(--akzent);border-color:var(--akzent);color:#fff" ${S.speichert ? "disabled" : ""}>${S.speichert ? "Speichert …" : S.form.id ? "Änderungen speichern" : "Speichern"}</button><button type="button" data-jaktion="abbrechen" ${S.speichert ? "disabled" : ""}>Abbrechen</button></div>
+      <div class="reihe" style="margin-top:12px"><button type="button" data-jaktion="speichern" style="background:var(--akzent);border-color:var(--akzent);color:#fff" ${S.speichert ? "disabled" : ""}>${S.speichert ? "Speichert …" : S.form.id ? "Änderungen speichern" : "Speichern"}</button><button type="button" data-jaktion="abbrechen" ${S.speichert ? "disabled" : ""}>Abbrechen</button>${S.form.id ? `<button type="button" data-jaktion="loeschen" style="margin-left:auto;color:var(--rot);border-color:var(--rot)" ${S.speichert ? "disabled" : ""}>Löschen</button>` : ""}</div>
       <div class="leise kurz">Gespeichert wird direkt in deiner Notion-Datenbank „Forward/Live Testing“${S.form.id ? " (dieselbe Seite)" : " als neue Seite"}.</div></div>`;
   }
 
@@ -525,6 +525,23 @@ function journalAnzeige() {
       S.meldung = {art: "ok", text: `${t.pair} gespeichert und in Notion ${F.id ? "geändert" : "angelegt"}.`};
     } catch (e) {
       S.meldung = {art: "fehler", text: `Nicht gespeichert: ${e.message} Deine Eingaben bleiben stehen, versuch es nochmal.`};
+    }
+    S.speichert = false; zeichne();
+  }
+
+  async function loeschen() {
+    const F = S.form, t = S.trades.find(x => x.id === F.id);
+    const name = t?.pair || "Diesen Trade";
+    if (!confirm(`${name} wirklich löschen?\n\nDer Trade landet im Papierkorb von Notion und lässt sich dort 30 Tage lang wiederherstellen.`)) return;
+    S.speichert = true; S.meldung = null; zeichne();
+    try {
+      await rufe("DELETE", `/trades/${F.id}`);
+      S.trades = S.trades.filter(x => x.id !== F.id);
+      F.neu.forEach(n => URL.revokeObjectURL(n.vorschau));
+      S.form = null;
+      S.meldung = {art: "ok", text: `${name} gelöscht. Er liegt 30 Tage im Notion-Papierkorb, falls du ihn zurückholen willst.`};
+    } catch (e) {
+      S.meldung = {art: "fehler", text: `Nicht gelöscht: ${e.message}`};
     }
     S.speichert = false; zeichne();
   }
@@ -583,6 +600,7 @@ function journalAnzeige() {
       if (a === "abbrechen") { S.form = null; zeichne(); return; }
       if (a === "entwurf-weg") { schreib("journal_entwurf", null); oeffnen("neu"); return; }
       if (a === "speichern") { speichern(); return; }
+      if (a === "loeschen") { loeschen(); return; }
     }
     if (F && !F.id && (b.dataset.jfeld || b.dataset.jconf)) schreib("journal_entwurf", JSON.stringify(F.werte));
     zeichne();

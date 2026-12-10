@@ -4,15 +4,15 @@ Der Reiter **Journal** schreibt deine Trades direkt in deine Notion-Datenbank **
 Helfer bei Cloudflare (kostenlos, Code in `worker/journal.js`). Den Helfer musst du einmal einrichten, weil dafür deine Konten und
 Schlüssel nötig sind. Die Schlüssel tippst du immer selbst ein. Schick sie nie in den Chat und schreib sie in keine Datei im Projekt.
 
-## 1. Notion: Integration anlegen (5 Minuten)
-1. Öffne https://www.notion.so/profile/integrations und klicke auf **Neue Integration**.
-2. Name: `Trading Dashboard`. Workspace: deiner. Typ: **Intern**. Speichern.
-3. Bei **Funktionen** müssen angehakt sein: Inhalte lesen, Inhalte aktualisieren, Inhalte einfügen. Speichern.
-4. Unter **Konfiguration** steht der **Interne Integrations-Secret**. Lass die Seite offen, du brauchst ihn in Schritt 4.
+## 1. Notion: Verbindung anlegen (5 Minuten)
+1. Öffne https://app.notion.com/developers/connections und klicke auf **New connection**.
+2. Name: `Trading Dashboard`. **Authentication method**: **API token**. Dann **Create connection**.
+3. Im Reiter **Configuration** müssen angehakt sein: **Read content**, **Update content**, **Insert content**.
+4. Dort steht auch der **API token**. Lass die Seite offen, du brauchst ihn in Schritt 4.
 
-## 2. Notion: Datenbank für die Integration freigeben (1 Minute)
-1. Öffne in Notion die Datenbank **Forward/Live Testing** (die ganze Seite, nicht eine einzelne Zeile).
-2. Oben rechts auf **•••**, dann **Verbindungen** (oder „Verbindung hinzufügen“), dann **Trading Dashboard** auswählen und bestätigen.
+## 2. Notion: Datenbank für die Verbindung freigeben (1 Minute)
+1. Bei derselben Verbindung in den Reiter **Content access**.
+2. **Edit access**, die Datenbank **Forward/Live Testing** auswählen und speichern.
 
 ## 3. Cloudflare: Konto anlegen (5 Minuten)
 1. Öffne https://dash.cloudflare.com/sign-up und leg ein kostenloses Konto an (E-Mail bestätigen).
@@ -31,14 +31,14 @@ Es öffnet sich der Browser, dort **Allow** klicken. Dann:
 ```powershell
 npx.cmd wrangler deploy
 ```
-Beim ersten Mal fragt Cloudflare nach einem Namen für deine `workers.dev`-Adresse, nimm z. B. `fynn`.
+Beim ersten Mal fragt Cloudflare nach einem Namen für deine `workers.dev`-Adresse, nimm z. B. `fynn-trading`.
 Am Ende steht eine Adresse wie `https://trading-journal.fynn.workers.dev`. **Diese Adresse schickst du mir**, sie ist kein Geheimnis.
 
 Jetzt die beiden Schlüssel. Bei jedem Befehl fragt PowerShell nach dem Wert, du fügst ihn dort ein (er wird nicht angezeigt) und drückst Enter:
 ```powershell
 npx.cmd wrangler secret put NOTION_TOKEN
 ```
-Hier den Integrations-Secret aus Schritt 1 einfügen.
+Erst wenn nach dem Wert gefragt wird, den **API token** aus Schritt 1 kopieren (sonst überschreibt das Kopieren des Befehls den Token in der Zwischenablage) und mit der rechten Maustaste einfügen.
 ```powershell
 npx.cmd wrangler secret put JOURNAL_SCHLUESSEL
 ```

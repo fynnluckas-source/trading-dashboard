@@ -13,6 +13,7 @@
 //   GET   /trades        alle Trades
 //   POST  /trades        neuer Trade (neue Notion-Seite)
 //   PATCH /trades/<id>   Trade ändern (dieselbe Notion-Seite)
+//   DELETE /trades/<id>  Trade löschen: Seite in den Notion-Papierkorb (30 Tage wiederherstellbar), nur Seiten dieser Datenbank
 //   POST  /upload        ein Bild hochladen, gibt die Upload-ID für POST/PATCH zurück
 
 export const NOTION_VERSION = "2025-09-03";
@@ -141,7 +142,7 @@ async function bilder_liste(env, seite_id, behalten, neu) {
 // ------------------------------------------------------------ Anfragen
 
 function cors(origin) {
-  const h = { "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Schluessel, X-Dateiname",
+  const h = { "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Schluessel, X-Dateiname",
               "Access-Control-Max-Age": "86400", Vary: "Origin" };
   if (ERLAUBT.includes(origin)) h["Access-Control-Allow-Origin"] = origin;
   return h;
@@ -183,6 +184,13 @@ export default {
         if (t.bilder) props[F.bilder] = { files: await bilder_liste(env, m[1], t.bilder.behalten, t.bilder.neu) };
         const s = await notion(env, `/pages/${m[1]}`, { methode: "PATCH", json: { properties: props } });
         return antwort(aus_notion(s));
+      }
+      if (req.method === "DELETE" && m) {
+        const seite = await notion(env, `/pages/${m[1]}`);
+        const quelle = (seite.parent?.data_source_id || "").replaceAll("-", "");
+        if (quelle !== DATENQUELLE.replaceAll("-", "")) throw new Fehler(403, "Diese Seite gehört nicht zum Journal");
+        await notion(env, `/pages/${m[1]}`, { methode: "PATCH", json: { in_trash: true } });
+        return antwort({ id: seite.id, geloescht: true });
       }
       throw new Fehler(404, "Unbekannter Weg");
     } catch (e) {

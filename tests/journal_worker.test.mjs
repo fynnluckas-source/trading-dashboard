@@ -117,6 +117,29 @@ test("mehr als 100 Trades: alle Seiten werden geholt", async () => {
   assert.equal((await rufe("GET", "/trades")).daten.length, 105);
 });
 
+test("Löschen legt die Seite in den Papierkorb, sie fehlt danach in der Liste", async () => {
+  const a = (await rufe("POST", "/trades", { body: TRADE })).daten;
+  const b = (await rufe("POST", "/trades", { body: { ...TRADE, pair: "EUR/USD" } })).daten;
+  const r = await rufe("DELETE", `/trades/${a.id}`);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.daten, { id: a.id, geloescht: true });
+  assert.equal(notion.seiten.get(a.id).in_trash, true);
+  assert.equal(notion.seiten.has(a.id), true);
+  const alle = (await rufe("GET", "/trades")).daten;
+  assert.deepEqual(alle.map(t => t.id), [b.id]);
+});
+
+test("Löschen: falscher Schlüssel 401, fremde Seite 403, beides ohne Änderung", async () => {
+  const a = (await rufe("POST", "/trades", { body: TRADE })).daten;
+  assert.equal((await rufe("DELETE", `/trades/${a.id}`, { schluessel: "falsch-schluessel-123" })).status, 401);
+  notion.seiten.get(a.id).parent = { type: "data_source_id", data_source_id: "11111111-2222-3333-4444-555555555555" };
+  const r = await rufe("DELETE", `/trades/${a.id}`);
+  assert.equal(r.status, 403);
+  assert.equal(notion.seiten.get(a.id).in_trash, false);
+  const ok = await worker.fetch(new Request(`https://helfer.test/trades/${a.id}`, { method: "OPTIONS", headers: { Origin: SEITE } }), ENV);
+  assert.match(ok.headers.get("Access-Control-Allow-Methods"), /DELETE/);
+});
+
 test("unbekannter Weg: 404", async () => {
   assert.equal((await rufe("DELETE", "/trades/abc")).status, 404);
 });
