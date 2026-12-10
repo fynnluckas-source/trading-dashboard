@@ -88,6 +88,9 @@
   .kwert { white-space: nowrap; min-width: 70px; }
   a.kname { color: inherit; text-decoration: none; } a.kname:hover { text-decoration: underline; }
   td.kwert a { color: var(--akzent); text-decoration: none; font-size: 13px; }
+  table.vt td { padding: 7px 8px; font-size: 14px; } table.vt th { font-size: 12px; color: var(--leise); }
+  table.vt td small { display: block; color: var(--leise); font-size: 12px; white-space: nowrap; }
+  .plus { color: var(--gruen); font-weight: 600; } .minus { color: var(--rot); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -100,11 +103,13 @@
     <button data-reiter="uebersicht" role="tab">Übersicht</button>
     <button data-reiter="paare" role="tab">Paare</button>
     <button data-reiter="termine" role="tab">Termine</button>
+    <button data-reiter="vorwaerts" role="tab">Vorwärtstest</button>
   </nav>
 
   <section data-panel="uebersicht"><div id="fundamental"></div></section>
   <section data-panel="paare" hidden><div id="paareListe"></div></section>
   <section data-panel="termine" hidden><div id="kalender"></div></section>
+  <section data-panel="vorwaerts" hidden><div id="vorwaerts"></div></section>
 </main>
 
 <script>
@@ -271,6 +276,63 @@ function paareAnzeige() {
     `<div class="leise kurz" style="margin-top:8px">Die Einstufung kommt aus den Ampeln der beiden Währungen in der Übersicht. Long heißt: das Paar kaufen, also die erste Währung stärker als die zweite.</div>`;
 }
 
+function vorwaertsAnzeige() {
+  const V = DATA.vorwaerts, el = document.getElementById("vorwaerts");
+  const d = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.${j}`; };
+  const dk = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.`; };
+  const zahl = (x, st = 2, plus = true) => x == null ? "–" : (plus && x > 0 ? "+" : "") + x.toFixed(st).replace(".", ",");
+  const kurs = (x, paar) => x == null ? "–" : x.toFixed(paar === "USD-Korb" ? 4 : paar.endsWith("JPY") ? 3 : 5).replace(".", ",");
+  const kl = x => x > 0 ? "plus" : x < 0 ? "minus" : "";
+  const erklaerung = `<div class="leise kurz" style="margin-top:8px">So läuft der Test: Jeden Samstag hält die Seite die Signale vom Freitag fest (alle klaren Paare und jede Währung mit Ampel Long oder Short, gemessen gegen den US-Dollar; den Dollar selbst gegen den Durchschnitt der anderen 7, „USD-Korb“). Danach ändert sich am Signal nichts mehr. Einstieg mit dem EZB-Referenzkurs am Montag (gegen 14:15 Uhr), Ergebnis nach 1, 2 und 4 Wochen, wieder mit dem EZB-Kurs am Montag. Ohne Spread und Swap. Die Rohdaten stehen in <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/daten/vorwaertstest_ampel.csv" target="_blank" rel="noopener">daten/vorwaertstest_ampel.csv</a> auf GitHub.</div>`;
+  if (!V) { el.innerHTML = `<div class="karte warn" style="margin-top:12px">Der Vorwärtstest konnte heute nicht geladen werden.</div>`; return; }
+  if (!V.beginn) { el.innerHTML = `<h2>Vorwärtstest der Ampel</h2><div class="karte">Der Test startet am ${d(V.naechste_erfassung)}: Dann werden die ersten Signale festgehalten. Einstieg ist der Montag danach, das erste Ergebnis gibt es eine Woche später.</div>${erklaerung}`; return; }
+  let haupt = String(V.haupt);
+  try { haupt = localStorage.getItem("vt_h") || haupt; } catch (e) {}
+  const zelle = (x, h) => {
+    const e = x[h + "w"];
+    if (!e) return `<td class="leise" style="font-size:13px">ab ${dk(x[h + "w_ab"])}</td>`;
+    return `<td><span class="${kl(e.pct)}">${zahl(e.pct)} %</span><small>${e.pips != null ? zahl(e.pips, 0) + " Pips · " : ""}${kurs(e.kurs, x.paar)} am ${dk(e.datum)}</small></td>`;
+  };
+  const tabelle = w => {
+    if (!w.signale.length) return `<div class="karte leise">In dieser Woche gab es kein Signal (keine Währung mit Ampel Long oder Short).</div>`;
+    const zeilen = w.signale.map(x => `<tr><td class="markt"><b>${x.signal}</b><small>${x.art === "paar" ? "klares Paar" : "Ampel gegen USD"}</small></td>
+      <td>${x.paar}<small><span class="ampel ${x.richtung}" style="min-width:0;padding:1px 6px;font-size:11px">${x.richtung}</span></small></td>
+      <td>${x.einstieg_kurs != null ? `${kurs(x.einstieg_kurs, x.paar)}<small>am ${dk(x.einstieg_datum)}</small>` : `<span class="leise" style="font-size:13px">ab ${dk(x.einstieg_soll)}</span>`}</td>
+      ${V.horizonte.map(h => zelle(x, h)).join("")}</tr>`).join("");
+    return `<div class="karte scroll" style="padding:4px 6px"><table class="vt" style="min-width:660px"><thead><tr><th class="markt">Signal</th><th>Paar</th><th>Einstieg</th>${V.horizonte.map(h => `<th>nach ${h} ${h === 1 ? "Woche" : "Wochen"}</th>`).join("")}</tr></thead><tbody>${zeilen}</tbody></table></div>`;
+  };
+  const stand = () => {
+    const zeilen = V.stichtage.map(s => {
+      const name = s.name === "laufend" ? "Heute" : `${s.name}<small>${d(s.datum)}</small>`;
+      if (!s.erreicht) return `<tr class="kvorbei"><td class="markt">${name}</td><td colspan="7" class="leise" style="font-size:13px">noch nicht erreicht</td></tr>`;
+      return [["paar", "klare Paare"], ["waehrung", "Ampel gegen USD"]].map(([art, titel], i) => {
+        const k = s[art][haupt];
+        return `<tr>${i === 0 ? `<td class="markt" rowspan="2">${name}</td>` : ""}<td style="text-align:left">${titel}</td><td>${k.signale}<small>${k.wochen} Wochen</small></td>
+          <td>${k.trefferquote == null ? "–" : zahl(k.trefferquote, 1, false) + " %"}</td><td class="${kl(k.mittel_pct)}">${k.mittel_pct == null ? "–" : zahl(k.mittel_pct) + " %"}${k.mittel_pips != null ? `<small>${zahl(k.mittel_pips, 0)} Pips</small>` : ""}</td>
+          <td class="${kl(k.summe_pct)}">${k.summe_pct == null ? "–" : zahl(k.summe_pct) + " %"}</td><td>${k.p == null ? "–" : zahl(k.p, 2, false)}</td><td style="text-align:left;font-size:13px">${k.lesart}</td></tr>`;
+      }).join("");
+    }).join("");
+    return `<div class="reihe">${V.horizonte.map(h => `<button data-vth="${h}" aria-pressed="${String(h) === haupt}">${h} ${h === 1 ? "Woche" : "Wochen"} halten</button>`).join("")}</div>
+      <div class="karte scroll" style="padding:4px 6px"><table class="vt" style="min-width:720px"><thead><tr><th class="markt">Stand</th><th style="text-align:left">Was</th><th>Signale</th><th>Treffer</th><th>Ø je Signal</th><th>Summe</th><th>Zufall (p)</th><th style="text-align:left">Lesart</th></tr></thead><tbody>${zeilen}</tbody></table></div>
+      <div class="leise kurz" style="margin-top:6px">Treffer: Anteil der Signale, die in die richtige Richtung gelaufen sind. Summe: alle Signale zusammengezählt, als hättest du jedes mit gleichem Einsatz gehandelt. Zufall (p): Wie oft ein ebenso gutes Ergebnis herauskäme, wenn die Richtungen reiner Zufall wären. Unter 0,05 ist Zufall unwahrscheinlich, ab 8 Wochen gerechnet. Gezählt wird nur, was am Stichtag schon abgeschlossen war.</div>`;
+  };
+  const zeichne = () => {
+    const w = V.diese_woche, rest = V.verlauf.slice(1);
+    el.innerHTML = `<h2>Signale vom Freitag ${d(w.freitag)}</h2><div class="leise kurz" style="margin:-4px 0 8px">festgehalten am ${d(w.erfasst_am)}, Test läuft seit ${d(V.beginn)}</div>${tabelle(w)}
+      <h2>Zwischenstand</h2>${stand()}
+      ${rest.length ? `<h2>Frühere Wochen</h2>` + rest.map(x => `<div class="leise kurz" style="margin:12px 0 6px">Signale vom Freitag ${d(x.freitag)}</div>${tabelle(x)}`).join("") : ""}
+      ${erklaerung}`;
+  };
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button[data-vth]");
+    if (!b) return;
+    haupt = b.dataset.vth;
+    try { localStorage.setItem("vt_h", haupt); } catch (err) {}
+    zeichne();
+  });
+  zeichne();
+}
+
 function reiterZeigen(name, scrollen) {
   if (!document.querySelector(`[data-panel="${name}"]`)) name = "uebersicht";
   document.querySelectorAll("[data-panel]").forEach(s => s.hidden = s.dataset.panel !== name);
@@ -286,7 +348,7 @@ function aufbau() {
     const b = e.target.closest("button[data-reiter]");
     if (b) reiterZeigen(b.dataset.reiter, false);
   });
-  hinweise(); kalenderAnzeige(); fundamentalAnzeige();
+  hinweise(); kalenderAnzeige(); fundamentalAnzeige(); vorwaertsAnzeige();
   reiterZeigen(location.hash.slice(1) || "uebersicht", false);
 }
 aufbau();

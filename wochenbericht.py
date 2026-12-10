@@ -4,7 +4,7 @@ Holt (wenn möglich) die neuesten Daten von GitHub und schreibt eine Markdown-No
   03 Bereiche/Finanzen & Wirtschaft/Trading Wochenberichte/Trading Wochenbericht JJJJ-MM-TT.md
 
 Inhalt: die 8 Währungen mit % long/neutral/short und Ampel, die stärksten Paare, alle Paare mit Richtung,
-die Termine der Haltezeit (4 Wochen). Grundlage ist fundamental_seite.berechne, also dieselben Zahlen wie auf der Seite.
+die Termine der Haltezeit (4 Wochen), den Vorwärtstest der Ampel (seit 10.12.2026). Grundlage ist fundamental_seite.berechne, also dieselben Zahlen wie auf der Seite.
 Kein Signal: Der Score-Test (Z3) ist nicht bestanden, die Prozente zählen Faktoren.
 Eine bestehende Notiz wird nie überschrieben (läuft der Bericht am selben Tag nochmal, passiert nichts).
 
@@ -22,6 +22,7 @@ import pandas as pd
 import ff_kalender
 import fundamental_seite
 import kalender
+import vorwaerts_ampel
 
 HIER = Path(__file__).parent
 VAULT = Path(r"C:\Users\fynnl\OneDrive\Dokumente\Obsidian Claude Fynn\Zweites Gehirn")
@@ -69,7 +70,59 @@ def ff_termine(heute, df=None, tage=7):
              "titel": r.titel, "forecast": r.forecast, "previous": r.previous} for r in t.itertuples()]
 
 
-def bericht(heute, hinweis_pull="", fund=None, ff=None):
+def _zahl(x, stellen=2, plus=True):
+    return "–" if x is None else (f"{x:+.{stellen}f}" if plus else f"{x:.{stellen}f}").replace(".", ",")
+
+
+def vorwaertstest(p, heute, vt):
+    """Abschnitt Vorwärtstest: Signale dieser Woche, Ergebnisse der letzten 7 Tage, Zwischenstand."""
+    p("## Vorwärtstest der Ampel")
+    if not vt or not vt.get("beginn"):
+        p(f"Der Test läuft ab dem ersten Wochenende. Die ersten Signale werden am {datum(vt['naechste_erfassung']) if vt else 'Samstag'} festgehalten.")
+        p("")
+        return
+    w = vt["diese_woche"]
+    sig = ", ".join(x["signal"] for x in w["signale"]) or "kein Signal"
+    p(f"**Signale vom Freitag {datum(w['freitag'])}** (festgehalten am {datum(w['erfasst_am'])}, Einstieg zum EZB-Kurs ab {datum(pd.Timestamp(w['freitag']) + pd.Timedelta(days=3))}): {sig}.")
+    p("")
+    neu = []
+    for woche in vt["verlauf"]:
+        for x in woche["signale"]:
+            for h in vt["horizonte"]:
+                e = x.get(f"{h}w")
+                if e and heute - pd.Timedelta(days=7) < pd.Timestamp(e["datum"]) <= heute:
+                    neu.append((x, h, e))
+    if neu:
+        p("**Neue Ergebnisse der letzten 7 Tage:**")
+        p("")
+        p("| Signal | Haltedauer | Einstieg | Ausstieg | Ergebnis | Pips |")
+        p("|---|---|---|---|---|---|")
+        for x, h, e in neu:
+            name = x["signal"] if x["art"] == "paar" else f"{x['signal']} ({x['paar']} {x['richtung']})"
+            p(f"| {name} | {h} Wo. | {datum(x['einstieg_datum'])} zu {_zahl(x['einstieg_kurs'], 4, False)} | "
+              f"{datum(e['datum'])} zu {_zahl(e['kurs'], 4, False)} | {_zahl(e['pct'])} % | {_zahl(e['pips'], 0) if e['pips'] is not None else '–'} |")
+        p("")
+    p(f"**Zwischenstand** (Haltedauer {vt['haupt']} Wochen, ohne Spread und Swap):")
+    p("")
+    p("| Stand | Was | Signale | Treffer | Ø je Signal | Summe | Zufall (p) | Lesart |")
+    p("|---|---|---|---|---|---|---|---|")
+    h = str(vt["haupt"])
+    for s in vt["stichtage"]:
+        name = "heute" if s["name"] == "laufend" else f"{s['name']} ({datum(s['datum'])})"
+        if not s["erreicht"]:
+            p(f"| {name} | noch nicht erreicht | | | | | | |")
+            continue
+        for art, titel in (("paar", "klare Paare"), ("waehrung", "Ampel gegen USD")):
+            k = s[art][h]
+            p(f"| {name} | {titel} | {k['signale']} | {_zahl(k['trefferquote'], 1, False)} % | {_zahl(k['mittel_pct'])} % | "
+              f"{_zahl(k['summe_pct'])} % | {_zahl(k['p'], 2, False)} | {k['lesart']} |")
+    p("")
+    p("Zufall (p): Anteil der Zufallsläufe, die mindestens so gut sind. Unter 0,05 ist Zufall unwahrscheinlich. "
+      "Alle Einzelheiten auf der Seite im Reiter „Vorwärtstest“, die Rohdaten in daten/vorwaertstest_ampel.csv auf GitHub.")
+    p("")
+
+
+def bericht(heute, hinweis_pull="", fund=None, ff=None, vt=None):
     """Der Text der Notiz. `heute` ist ein Datum, `fund` das Ergebnis von fundamental_seite.berechne (sonst wird es gerechnet)."""
     heute = pd.Timestamp(heute).normalize()
     F = fundamental_seite.berechne(heute.date()) if fund is None else fund
@@ -171,6 +224,8 @@ def bericht(heute, hinweis_pull="", fund=None, ff=None):
         p("Nur Termine mit hoher Wirkung (rot), deutsche Zeit. Forex Factory stellt eine Woche erst ab Sonntag bereit, samstags fehlt die neue Woche deshalb noch.")
     else:
         p("Noch keine Termine von Forex Factory für diesen Zeitraum. Die neue Woche gibt es erst ab Sonntag.")
+    p("")
+    vorwaertstest(p, heute, vorwaerts_ampel.zusammenfassung(heute) if vt is None else vt)
     k = kalender.berechne(heute)
     if k.get("warnung"):
         p("")

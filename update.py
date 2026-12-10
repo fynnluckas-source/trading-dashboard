@@ -19,6 +19,7 @@ import fx_daten
 import kurse
 import makro
 import vorwaerts
+import vorwaerts_ampel
 import vorwaerts_realzins
 import zinsen
 
@@ -103,6 +104,13 @@ def main():
         print(f"Vorwärtstest Realzins: {n_neu} neu erfasst, {n_aus} neu ausgewertet, insgesamt {z['erfasst']}")
     except Exception as e:
         fehler.append(f"Vorwärtstest Realzins fehlgeschlagen: {e}")
+        print(f"::error::{fehler[-1]}")
+
+    try:
+        n_neu, n_aus, z = vorwaerts_ampel.lauf()      # Vorwärtstest Ampel und klare Paare: Signal am Wochenende festhalten, nach 1, 2, 4 Wochen auswerten
+        print(f"Vorwärtstest Ampel: {n_neu} neu erfasst, {n_aus} Felder neu ausgewertet, Beginn {z['beginn']}")
+    except Exception as e:
+        fehler.append(f"Vorwärtstest Ampel fehlgeschlagen: {e}")
         print(f"::error::{fehler[-1]}")
 
     ff_status = ff_kalender.lade()   # Wirtschaftskalender von Forex Factory (laufende Woche), wirft nie

@@ -1,4 +1,4 @@
-"""Baut die Webseite docs/index.html: Übersicht (8 Währungen), Paare und Termine.
+"""Baut die Webseite docs/index.html: Übersicht (8 Währungen), Paare, Termine und Vorwärtstest (seit 10.12.2026, vorwaerts_ampel.py).
 Seit 10.12.2026 zeigt der Reiter Termine den Wirtschaftskalender von Forex Factory (ff_kalender.py).
 
 Seit 10.12.2026 ohne den Reiter "Details und Prüfungen" (Wunsch von Fynn). COT-Verlauf, Saisonalität, Zeitraum-Rechner
@@ -22,6 +22,7 @@ import config
 import ff_kalender
 import fundamental_seite
 import kalender
+import vorwaerts_ampel
 
 HIER = Path(__file__).parent
 DOCS = HIER / "docs"
@@ -54,8 +55,14 @@ def baue(quellen=None, ff_status=None):
     except Exception as e:
         print(f"::warning::Fundamental-Überblick konnte nicht berechnet werden: {e}")
         fund = None
+    try:
+        vt = vorwaerts_ampel.zusammenfassung(datetime.now().date())
+    except Exception as e:
+        print(f"::warning::Vorwärtstest konnte nicht aufbereitet werden: {e}")
+        vt = None
     daten = {
         "fundamental": fund,
+        "vorwaerts": vt,
         "kalender": kal,
         "ff": ff,
         "quellen": quellen,
