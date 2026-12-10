@@ -143,3 +143,13 @@ def berechne(heute, fak=None, termine=None, daten=None, cot_stichtage=None):
         "waehrungen": liste, "top_paare": top, "paare": alle, "pruefung": pruefung(),
         "cot": cot_stand(freitag, cot_stichtage),
     }
+
+
+def ampel_verlauf(fak=None, ab="2026-01-01"):
+    """Ampel je Währung für jeden Freitag ab `ab` (für den Abgleich im Journal): {"2026-12-04": {"USD": "long", ...}}."""
+    fak = fk.lies() if fak is None else fak
+    aus = {}
+    for f, t in fak[fak["freitag"] >= pd.Timestamp(ab)].groupby("freitag"):
+        t = t.set_index("waehrung").reindex(W)
+        aus[pd.Timestamp(f).strftime("%Y-%m-%d")] = {w: stimmung(t.loc[w])["ampel"] for w in W}
+    return aus

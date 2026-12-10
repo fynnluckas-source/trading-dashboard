@@ -91,6 +91,16 @@
   table.vt td { padding: 7px 8px; font-size: 14px; } table.vt th { font-size: 12px; color: var(--leise); }
   table.vt td small { display: block; color: var(--leise); font-size: 12px; white-space: nowrap; }
   .plus { color: var(--gruen); font-weight: 600; } .minus { color: var(--rot); font-weight: 600; }
+  .jchip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--linie); color: var(--text); border: 1px solid var(--linie); }
+  button.jchip { cursor: pointer; } button.jchip[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  .jbild { height: 72px; max-width: 140px; object-fit: cover; border-radius: 6px; border: 1px solid var(--linie); display: block; }
+  .jbildrahmen { position: relative; display: inline-block; } .jbildrahmen.weg img { opacity: .3; }
+  .jbildrahmen button { position: absolute; top: 2px; right: 2px; padding: 0 6px; font-size: 13px; line-height: 20px; }
+  .jgitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin-top: 8px; }
+  .jfeld { display: block; margin-top: 8px; } .jfeld > span { display: block; font-size: 12px; color: var(--leise); font-weight: 600; }
+  .jfeld input:not([type="file"]), .jfeld textarea, #jschluessel { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--linie); border-radius: 8px; padding: 6px 10px; width: 100%; }
+  .jfeld textarea { resize: vertical; }
+  .jfeld .reihe button { padding: 4px 10px; }
 </style>
 </head>
 <body>
@@ -104,12 +114,14 @@
     <button data-reiter="paare" role="tab">Paare</button>
     <button data-reiter="termine" role="tab">Termine</button>
     <button data-reiter="vorwaerts" role="tab">Vorwärtstest</button>
+    <button data-reiter="journal" role="tab">Journal</button>
   </nav>
 
   <section data-panel="uebersicht"><div id="fundamental"></div></section>
   <section data-panel="paare" hidden><div id="paareListe"></div></section>
   <section data-panel="termine" hidden><div id="kalender"></div></section>
   <section data-panel="vorwaerts" hidden><div id="vorwaerts"></div></section>
+  <section data-panel="journal" hidden><div id="journal"></div></section>
 </main>
 
 <script>
@@ -333,6 +345,253 @@ function vorwaertsAnzeige() {
   zeichne();
 }
 
+function journalAnzeige() {
+  const J = DATA.journal || {}, el = document.getElementById("journal");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const d = s => { if (!s) return "–"; const [j, m, t] = s.split("-"); return `${t}.${m}.${j}`; };
+  const zahl = (x, st = 2, plus = true) => x == null ? "–" : (plus && x > 0 ? "+" : "") + Number(x).toFixed(st).replace(".", ",");
+  const kl = x => x > 0 ? "plus" : x < 0 ? "minus" : "";
+  const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const schreib = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  const S = { trades: [], schema: null, filter: lies("journal_filter") || "alle", form: null, meldung: null, laedt: false, speichert: false };
+
+  if (!J.url) {
+    el.innerHTML = `<h2>Journal</h2><div class="karte">Der Helfer für das Journal ist noch nicht eingerichtet. Die Schritte stehen in JOURNAL_EINRICHTEN.md im Projektordner. Bis dahin trägst du wie gewohnt in Notion ein.</div>`;
+    return;
+  }
+  const schluessel = () => lies("journal_schluessel");
+
+  async function rufe(methode, pfad, body, kopf = {}) {
+    const h = {"X-Schluessel": schluessel(), ...kopf};
+    if (body !== undefined && !(body instanceof Blob)) h["Content-Type"] = "application/json";
+    let r;
+    try {
+      r = await fetch(J.url.replace(/\/$/, "") + pfad, {method: methode, headers: h, body: body instanceof Blob ? body : body !== undefined ? JSON.stringify(body) : undefined});
+    } catch (e) { throw new Error("Der Helfer ist nicht erreichbar (Internet?)."); }
+    const daten = await r.json().catch(() => ({}));
+    if (r.status === 401) { schreib("journal_schluessel", null); throw new Error("Der Journal-Schlüssel stimmt nicht. Bitte neu eingeben."); }
+    if (!r.ok) throw new Error(daten.fehler || `Fehler ${r.status}`);
+    return daten;
+  }
+
+  async function laden() {
+    S.laedt = true; zeichne();
+    try {
+      const [schema, trades] = await Promise.all([rufe("GET", "/schema"), rufe("GET", "/trades")]);
+      S.schema = schema; S.trades = trades; S.meldung = null;
+    } catch (e) { S.meldung = {art: "fehler", text: e.message}; }
+    S.laedt = false; zeichne();
+  }
+
+  // ---------- Ampel-Abgleich: Stand des letzten Freitags vor dem Einstieg
+  const FREITAGE = Object.keys(J.ampeln || {}).sort();
+  const STUFE = {long: 1, neutral: 0, short: -1};
+  function abgleich(t) {
+    const [a, b] = (t.pair || "").toUpperCase().replace(/\s/g, "").split("/");
+    const f = FREITAGE.filter(x => t.einstieg && x < t.einstieg).pop();
+    if (!f || !a || !b || !(a in J.ampeln[f]) || !(b in J.ampeln[f]) || !t.ls) return null;
+    const diff = STUFE[J.ampeln[f][a]] - STUFE[J.ampeln[f][b]];
+    const richtung = t.ls === "Long" ? 1 : -1;
+    return {freitag: f, a: J.ampeln[f][a], b: J.ampeln[f][b], art: diff === 0 ? "neutral" : Math.sign(diff) === richtung ? "mit" : "gegen"};
+  }
+  const ABGLEICH_TEXT = {mit: "mit der Ampel", gegen: "gegen die Ampel", neutral: "Ampel neutral"};
+
+  // ---------- Auswertung
+  function kennzahlen(liste) {
+    const fertig = liste.filter(t => t.wl || t.wlpct != null);
+    const mitWl = fertig.filter(t => t.wl);
+    const pct = fertig.filter(t => t.wlpct != null).map(t => t.wlpct);
+    const sum = pct.reduce((x, y) => x + y, 0);
+    const win = fertig.filter(t => t.wlpct > 0).map(t => t.wlpct), loss = fertig.filter(t => t.wlpct < 0).map(t => t.wlpct);
+    const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    return {n: fertig.length, treffer: mitWl.length ? 100 * mitWl.filter(t => t.wl === "Win").length / mitWl.length : null,
+            summe: pct.length ? sum : null, win: avg(win), loss: avg(loss)};
+  }
+  function auswertung() {
+    const gen = S.trades.filter(t => t.status === "Genommen");
+    const offen = gen.filter(t => !t.wl && t.wlpct == null).length, ideen = S.trades.filter(t => t.status === "Idee").length;
+    const zeile = (name, liste) => { const k = kennzahlen(liste); return `<tr><td style="text-align:left">${name}</td><td>${k.n}</td><td>${k.treffer == null ? "–" : zahl(k.treffer, 0, false) + " %"}</td><td class="${kl(k.summe)}">${k.summe == null ? "–" : zahl(k.summe) + " %"}</td><td>${k.win == null ? "–" : zahl(k.win) + " %"}</td><td>${k.loss == null ? "–" : zahl(k.loss) + " %"}</td></tr>`; };
+    const kopf = `<thead><tr><th style="text-align:left"></th><th>Trades</th><th>Treffer</th><th>Summe</th><th>Ø Win</th><th>Ø Loss</th></tr></thead>`;
+    const confs = [...new Set(gen.flatMap(t => t.conf))].map(c => [c, gen.filter(t => t.conf.includes(c))])
+      .filter(([, l]) => kennzahlen(l).n).sort((x, y) => kennzahlen(y[1]).n - kennzahlen(x[1]).n);
+    const amp = ["mit", "gegen", "neutral"].map(a => [ABGLEICH_TEXT[a], gen.filter(t => abgleich(t)?.art === a)]);
+    const ohneAmp = gen.filter(t => !abgleich(t)).length;
+    return `<h2>Auswertung</h2>
+      <div class="karte scroll" style="padding:4px 6px"><table class="vt" style="min-width:520px">${kopf}<tbody>
+        ${zeile("<b>Alle genommenen</b>", gen)}${zeile("Long", gen.filter(t => t.ls === "Long"))}${zeile("Short", gen.filter(t => t.ls === "Short"))}
+        ${amp.map(([n, l]) => zeile(n, l)).join("")}</tbody></table></div>
+      <div class="leise kurz" style="margin-top:6px">Gezählt werden genommene Trades mit Ergebnis. Offen: ${offen}. Ideen: ${ideen}. Treffer = Anteil Win. Summe = alle Win/Loss % zusammen. Ampel: Stand des letzten Freitags vor dem Einstieg${ohneAmp ? `, ${ohneAmp} Trades ohne Zuordnung (kein Währungspaar der 8 oder vor 2026)` : ""}.</div>
+      ${confs.length ? `<details style="margin-top:10px"><summary style="cursor:pointer">Nach Confluence</summary><div class="karte scroll" style="padding:4px 6px;margin-top:8px"><table class="vt" style="min-width:520px">${kopf}<tbody>${confs.map(([c, l]) => zeile(esc(c), l)).join("")}</tbody></table></div></details>` : ""}`;
+  }
+
+  // ---------- Liste
+  const sortiert = () => [...S.trades].sort((x, y) => (y.einstieg || y.erstellt.slice(0, 10)).localeCompare(x.einstieg || x.erstellt.slice(0, 10)) || y.erstellt.localeCompare(x.erstellt));
+  const FILTER = {alle: ["Alle", () => true], genommen: ["Genommen", t => t.status === "Genommen"], offen: ["Offen", t => t.status === "Genommen" && !t.wl && t.wlpct == null], ideen: ["Ideen", t => t.status === "Idee"]};
+  function karte(t) {
+    const ab = abgleich(t);
+    const ls = t.ls ? `<span class="ampel ${t.ls.toLowerCase()}" style="min-width:0">${esc(t.ls)}</span>` : "";
+    const erg = t.wlpct != null ? `<b class="${kl(t.wlpct)}">${zahl(t.wlpct)} %</b>` : t.wl ? `<b class="${t.wl === "Win" ? "plus" : "minus"}">${esc(t.wl)}</b>` : `<span class="leise">${t.status === "Idee" ? "Idee" : "offen"}</span>`;
+    return `<div class="karte" style="padding:12px 14px;margin-top:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;gap:8px;align-items:center"><b style="font-size:16px">${esc(t.pair) || "(ohne Paar)"}</b>${ls}<span class="leise" style="font-size:12px">${esc(t.status)}</span></div>
+        <div>${erg}${t.wl && t.wlpct != null ? ` <span class="leise" style="font-size:12px">${esc(t.wl)}</span>` : ""}</div></div>
+      <div class="leise" style="font-size:13px;margin-top:4px">Einstieg ${d(t.einstieg)} · Ausstieg ${d(t.ausstieg)} · Risk ${t.risk == null ? "–" : zahl(t.risk, 2, false) + " %"}${ab ? ` · ${ABGLEICH_TEXT[ab.art]} (${ab.a} gegen ${ab.b}, Stand ${d(ab.freitag).slice(0, 6)})` : ""}</div>
+      ${t.conf.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${t.conf.map(c => `<span class="jchip">${esc(c)}</span>`).join("")}</div>` : ""}
+      ${t.vor ? `<div style="font-size:14px;margin-top:8px"><span class="leise">Vor dem Trade:</span> ${esc(t.vor)}</div>` : ""}
+      ${t.nach ? `<div style="font-size:14px;margin-top:4px"><span class="leise">Nach dem Trade:</span> ${esc(t.nach)}</div>` : ""}
+      ${t.bilder.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${t.bilder.map(b => `<a href="${esc(b.url)}" target="_blank" rel="noopener"><img src="${esc(b.url)}" alt="${esc(b.name)}" loading="lazy" class="jbild"></a>`).join("")}</div>` : ""}
+      <div style="display:flex;gap:8px;margin-top:10px"><button data-jedit="${t.id}">Bearbeiten</button><a href="${esc(t.url)}" target="_blank" rel="noopener" style="align-self:center;font-size:13px;color:var(--akzent)">in Notion ↗</a></div></div>`;
+  }
+
+  // ---------- Formular (Felder 1:1 wie in Notion)
+  const LEER = {pair: "", status: "Genommen", ls: "", einstieg: "", ausstieg: "", risk: "", wl: "", wlpct: "", conf: [], vor: "", nach: ""};
+  const FELDER = Object.keys(LEER);
+  function oeffnen(id) {
+    if (id === "neu") {
+      let entwurf = null;
+      try { entwurf = JSON.parse(lies("journal_entwurf") || "null"); } catch (e) {}
+      S.form = {id: null, werte: {...LEER, ...(entwurf || {})}, alt: null, bilderAlt: [], behalten: [], neu: [], entwurf: !!entwurf};
+    } else {
+      const t = S.trades.find(x => x.id === id);
+      const w = {}; FELDER.forEach(f => w[f] = t[f] == null ? "" : Array.isArray(t[f]) ? [...t[f]] : String(t[f]));
+      S.form = {id, werte: w, alt: JSON.parse(JSON.stringify(w)), bilderAlt: t.bilder, behalten: t.bilder.map((_, i) => i), neu: [], entwurf: false};
+    }
+    S.meldung = null; zeichne(); el.querySelector("#jform")?.scrollIntoView({block: "start"});
+  }
+  const knoepfe = (feld, optionen) => `<div class="reihe" style="margin:4px 0 0">${optionen.map(o => `<button type="button" data-jfeld="${feld}" data-jwert="${esc(o)}" aria-pressed="${S.form.werte[feld] === o}">${esc(o)}</button>`).join("")}</div>`;
+  function formular() {
+    const w = S.form.werte, sc = S.schema || {status: ["Idee", "Genommen"], ls: ["Short", "Long"], wl: ["Win", "Loss"], conf: []};
+    const paare = [...new Set(["EUR/USD", "GBP/USD", "AUD/USD", "NZD/USD", "USD/CAD", "USD/CHF", "USD/JPY", "EUR/GBP", "EUR/JPY", "GBP/JPY", "AUD/NZD", "EUR/CHF", "GBP/CAD", "NZD/CAD", ...S.trades.map(t => t.pair).filter(Boolean)])];
+    const feld = (name, inhalt) => `<label class="jfeld"><span>${name}</span>${inhalt}</label>`;
+    return `<div class="karte" id="jform" style="margin-top:12px">
+      <b style="font-size:16px">${S.form.id ? "Trade bearbeiten" : "Neuer Trade"}</b>${S.form.entwurf ? `<span class="leise" style="font-size:12px;margin-left:8px">Entwurf wiederhergestellt · <a href="#" data-jaktion="entwurf-weg" style="color:var(--akzent)">leeren</a></span>` : ""}
+      <div class="jgitter">
+        ${feld("Pair", `<input data-jin="pair" list="jpaare" value="${esc(w.pair)}" autocomplete="off"><datalist id="jpaare">${paare.map(p => `<option value="${esc(p)}">`).join("")}</datalist>`)}
+        ${feld("Status", knoepfe("status", sc.status))}
+        ${feld("Long/Short", knoepfe("ls", sc.ls))}
+        ${feld("Einstieg", `<input type="date" data-jin="einstieg" value="${esc(w.einstieg)}">`)}
+        ${feld("Ausstieg", `<input type="date" data-jin="ausstieg" value="${esc(w.ausstieg)}">`)}
+        ${feld("Risk %", `<input type="number" step="any" inputmode="decimal" data-jin="risk" value="${esc(w.risk)}">`)}
+        ${feld("Win/Loss", knoepfe("wl", sc.wl))}
+        ${feld("Win/Loss %", `<input type="number" step="any" inputmode="decimal" data-jin="wlpct" value="${esc(w.wlpct)}">`)}
+      </div>
+      ${feld("Confluence", `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">${[...new Set([...sc.conf, ...w.conf])].map(c => `<button type="button" class="jchip" data-jconf="${esc(c)}" aria-pressed="${w.conf.includes(c)}">${esc(c)}</button>`).join("")}</div>`)}
+      ${feld("Anmerkung vor Trade", `<textarea data-jin="vor" rows="3">${esc(w.vor)}</textarea>`)}
+      ${feld("Anmerkung nach Trade", `<textarea data-jin="nach" rows="3">${esc(w.nach)}</textarea>`)}
+      ${feld("Trade/Ergebnis (Bilder)", `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">
+          ${S.form.bilderAlt.map((b, i) => `<span class="jbildrahmen${S.form.behalten.includes(i) ? "" : " weg"}"><img src="${esc(b.url)}" alt="${esc(b.name)}" class="jbild"><button type="button" data-jbildalt="${i}" title="${S.form.behalten.includes(i) ? "entfernen" : "wieder behalten"}">${S.form.behalten.includes(i) ? "×" : "↺"}</button></span>`).join("")}
+          ${S.form.neu.map((f, i) => `<span class="jbildrahmen"><img src="${f.vorschau}" alt="${esc(f.datei.name)}" class="jbild"><button type="button" data-jbildneu="${i}" title="entfernen">×</button></span>`).join("")}
+        </div><input type="file" accept="image/*" multiple data-jdateien>`)}
+      <div class="reihe" style="margin-top:12px"><button type="button" data-jaktion="speichern" style="background:var(--akzent);border-color:var(--akzent);color:#fff" ${S.speichert ? "disabled" : ""}>${S.speichert ? "Speichert …" : S.form.id ? "Änderungen speichern" : "Speichern"}</button><button type="button" data-jaktion="abbrechen" ${S.speichert ? "disabled" : ""}>Abbrechen</button></div>
+      <div class="leise kurz">Gespeichert wird direkt in deiner Notion-Datenbank „Forward/Live Testing“${S.form.id ? " (dieselbe Seite)" : " als neue Seite"}.</div></div>`;
+  }
+
+  async function verkleinern(datei) {
+    const GRENZE = 4.5 * 1024 * 1024;
+    if (datei.size <= GRENZE && /^image\/(png|jpeg|gif|webp)$/.test(datei.type)) return datei;
+    const bild = await createImageBitmap(datei);
+    let breite = bild.width, hoehe = bild.height, q = 0.9;
+    const faktor = Math.min(1, 2560 / Math.max(breite, hoehe));
+    breite = Math.round(breite * faktor); hoehe = Math.round(hoehe * faktor);
+    for (let i = 0; i < 8; i++) {
+      const c = document.createElement("canvas"); c.width = breite; c.height = hoehe;
+      c.getContext("2d").drawImage(bild, 0, 0, breite, hoehe);
+      const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", q));
+      if (blob.size <= GRENZE) return new File([blob], datei.name.replace(/\.[^.]+$/, "") + ".jpg", {type: "image/jpeg"});
+      q -= 0.1; breite = Math.round(breite * 0.85); hoehe = Math.round(hoehe * 0.85);
+    }
+    throw new Error(`Bild ${datei.name} ist zu groß und ließ sich nicht verkleinern.`);
+  }
+
+  async function speichern() {
+    const F = S.form, w = F.werte;
+    if (!w.pair.trim()) { S.meldung = {art: "fehler", text: "Bitte ein Paar eintragen."}; zeichne(); return; }
+    S.speichert = true; S.meldung = null; zeichne();
+    try {
+      const hoch = [];
+      for (const n of F.neu) {
+        const datei = await verkleinern(n.datei);
+        hoch.push(await rufe("POST", "/upload", datei, {"Content-Type": datei.type, "X-Dateiname": encodeURIComponent(datei.name)}));
+      }
+      const body = {};
+      FELDER.forEach(f => { if (!F.alt || JSON.stringify(F.alt[f]) !== JSON.stringify(w[f])) body[f] = typeof w[f] === "string" ? w[f].trim() : w[f]; });
+      const bilderGeaendert = hoch.length || F.behalten.length !== F.bilderAlt.length;
+      if (bilderGeaendert) body.bilder = F.id ? {behalten: F.behalten, neu: hoch} : {neu: hoch};
+      const t = F.id ? await rufe("PATCH", `/trades/${F.id}`, body) : await rufe("POST", "/trades", body);
+      S.trades = S.trades.filter(x => x.id !== t.id).concat([t]);
+      if (!F.id) schreib("journal_entwurf", null);
+      F.neu.forEach(n => URL.revokeObjectURL(n.vorschau));
+      S.form = null;
+      S.meldung = {art: "ok", text: `${t.pair} gespeichert und in Notion ${F.id ? "geändert" : "angelegt"}.`};
+    } catch (e) {
+      S.meldung = {art: "fehler", text: `Nicht gespeichert: ${e.message} Deine Eingaben bleiben stehen, versuch es nochmal.`};
+    }
+    S.speichert = false; zeichne();
+  }
+
+  // ---------- Zeichnen
+  function zeichne() {
+    if (!schluessel()) {
+      el.innerHTML = `<h2>Journal</h2>${S.meldung ? `<div class="karte warn" style="margin-bottom:10px">${esc(S.meldung.text)}</div>` : ""}<div class="karte">
+        <div>Gib einmal auf diesem Gerät deinen Journal-Schlüssel ein. Er bleibt nur in diesem Browser gespeichert.</div>
+        <div class="reihe" style="margin-top:10px"><input type="password" id="jschluessel" placeholder="Journal-Schlüssel" autocomplete="current-password" style="flex:1;min-width:200px"><button type="button" data-jaktion="schluessel">Merken</button></div></div>`;
+      return;
+    }
+    const liste = sortiert().filter(FILTER[S.filter][1]);
+    el.innerHTML = `<h2>Journal</h2>
+      <div class="reihe"><button type="button" data-jaktion="neu" style="background:var(--akzent);border-color:var(--akzent);color:#fff">+ Neuer Trade</button>
+        ${Object.entries(FILTER).map(([k, [n]]) => `<button type="button" data-jfilter="${k}" aria-pressed="${S.filter === k}">${n}</button>`).join("")}
+        <button type="button" data-jaktion="laden" title="Neu aus Notion laden">↻</button></div>
+      ${S.meldung ? `<div class="karte ${S.meldung.art === "fehler" ? "warn" : ""}" style="margin-top:8px;${S.meldung.art === "ok" ? "border-left:4px solid var(--gruen)" : ""}">${esc(S.meldung.text)}</div>` : ""}
+      ${S.form ? formular() : ""}
+      ${S.laedt && !S.trades.length ? `<div class="karte leise" style="margin-top:10px">Lädt die Trades aus Notion …</div>` : ""}
+      ${!S.laedt || S.trades.length ? liste.map(karte).join("") || `<div class="karte leise" style="margin-top:10px">Keine Trades in dieser Auswahl.</div>` : ""}
+      ${S.trades.length ? auswertung() : ""}
+      <div class="leise kurz" style="margin-top:14px">Alle Trades liegen in deiner Notion-Datenbank „Forward/Live Testing“. Was du dort direkt einträgst, erscheint hier nach ↻ ebenfalls. <a href="#" data-jaktion="abmelden" style="color:var(--akzent)">Schlüssel auf diesem Gerät vergessen</a></div>`;
+  }
+
+  // ---------- Ereignisse
+  el.addEventListener("input", e => {
+    const f = e.target.dataset.jin;
+    if (!f || !S.form) return;
+    S.form.werte[f] = e.target.value;
+    if (!S.form.id) schreib("journal_entwurf", JSON.stringify(S.form.werte));
+  });
+  el.addEventListener("change", e => {
+    if (!e.target.matches("[data-jdateien]") || !S.form) return;
+    for (const datei of e.target.files) S.form.neu.push({datei, vorschau: URL.createObjectURL(datei)});
+    zeichne();
+  });
+  el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "jschluessel") el.querySelector('[data-jaktion="schluessel"]').click(); });
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-jaktion],[data-jfilter],[data-jedit],[data-jfeld],[data-jconf],[data-jbildalt],[data-jbildneu]");
+    if (!b) return;
+    const F = S.form;
+    if (b.dataset.jfilter) { S.filter = b.dataset.jfilter; schreib("journal_filter", S.filter); zeichne(); return; }
+    if (b.dataset.jedit) { oeffnen(b.dataset.jedit); return; }
+    if (b.dataset.jfeld && F) { const f = b.dataset.jfeld; F.werte[f] = F.werte[f] === b.dataset.jwert ? "" : b.dataset.jwert; }
+    else if (b.dataset.jconf && F) { const c = b.dataset.jconf; F.werte.conf = F.werte.conf.includes(c) ? F.werte.conf.filter(x => x !== c) : [...F.werte.conf, c]; }
+    else if (b.dataset.jbildalt && F) { const i = Number(b.dataset.jbildalt); F.behalten = F.behalten.includes(i) ? F.behalten.filter(x => x !== i) : [...F.behalten, i].sort((x, y) => x - y); }
+    else if (b.dataset.jbildneu && F) { const [n] = F.neu.splice(Number(b.dataset.jbildneu), 1); URL.revokeObjectURL(n.vorschau); }
+    else {
+      e.preventDefault();
+      const a = b.dataset.jaktion;
+      if (a === "schluessel") { const v = el.querySelector("#jschluessel").value.trim(); if (v) { schreib("journal_schluessel", v); S.meldung = null; laden(); } return; }
+      if (a === "abmelden") { schreib("journal_schluessel", null); S.trades = []; S.meldung = null; zeichne(); return; }
+      if (a === "laden") { laden(); return; }
+      if (a === "neu") { oeffnen("neu"); return; }
+      if (a === "abbrechen") { S.form = null; zeichne(); return; }
+      if (a === "entwurf-weg") { schreib("journal_entwurf", null); oeffnen("neu"); return; }
+      if (a === "speichern") { speichern(); return; }
+    }
+    if (F && !F.id && (b.dataset.jfeld || b.dataset.jconf)) schreib("journal_entwurf", JSON.stringify(F.werte));
+    zeichne();
+  });
+
+  zeichne();
+  if (schluessel()) laden();
+}
+
 function reiterZeigen(name, scrollen) {
   if (!document.querySelector(`[data-panel="${name}"]`)) name = "uebersicht";
   document.querySelectorAll("[data-panel]").forEach(s => s.hidden = s.dataset.panel !== name);
@@ -348,7 +607,7 @@ function aufbau() {
     const b = e.target.closest("button[data-reiter]");
     if (b) reiterZeigen(b.dataset.reiter, false);
   });
-  hinweise(); kalenderAnzeige(); fundamentalAnzeige(); vorwaertsAnzeige();
+  hinweise(); kalenderAnzeige(); fundamentalAnzeige(); vorwaertsAnzeige(); journalAnzeige();
   reiterZeigen(location.hash.slice(1) || "uebersicht", false);
 }
 aufbau();

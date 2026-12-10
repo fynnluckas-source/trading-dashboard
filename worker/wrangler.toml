@@ -1,0 +1,5 @@
+# Cloudflare Worker für den Reiter "Journal". Einrichtung: siehe JOURNAL_EINRICHTEN.md
+name = "trading-journal"
+main = "journal.js"
+compatibility_date = "2026-12-01"
+workers_dev = true

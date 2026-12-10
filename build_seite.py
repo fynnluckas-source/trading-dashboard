@@ -1,4 +1,5 @@
-"""Baut die Webseite docs/index.html: Übersicht (8 Währungen), Paare, Termine und Vorwärtstest (seit 10.12.2026, vorwaerts_ampel.py).
+"""Baut die Webseite docs/index.html: Übersicht (8 Währungen), Paare, Termine, Vorwärtstest (seit 10.12.2026, vorwaerts_ampel.py) und Journal
+(seit 10.12.2026, liest und schreibt Fynns Notion-Datenbank über den Helfer worker/journal.js).
 Seit 10.12.2026 zeigt der Reiter Termine den Wirtschaftskalender von Forex Factory (ff_kalender.py).
 
 Seit 10.12.2026 ohne den Reiter "Details und Prüfungen" (Wunsch von Fynn). COT-Verlauf, Saisonalität, Zeitraum-Rechner
@@ -60,8 +61,14 @@ def baue(quellen=None, ff_status=None):
     except Exception as e:
         print(f"::warning::Vorwärtstest konnte nicht aufbereitet werden: {e}")
         vt = None
+    try:
+        journal = {"url": config.JOURNAL_URL, "ampeln": fundamental_seite.ampel_verlauf()}
+    except Exception as e:
+        print(f"::warning::Ampel-Verlauf für das Journal fehlt: {e}")
+        journal = {"url": config.JOURNAL_URL, "ampeln": {}}
     daten = {
         "fundamental": fund,
+        "journal": journal,
         "vorwaerts": vt,
         "kalender": kal,
         "ff": ff,

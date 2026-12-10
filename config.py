@@ -24,3 +24,7 @@ FRISCHE = {
     "FRED Kurse": (11, 20),
     "BIS Zinsen": (20, 40),  # BIS liefert einzelne Länder (z. B. AU) mit ca. 2 Wochen Verzug
 }
+
+# Reiter "Journal": Adresse des Helfers bei Cloudflare (worker/journal.js). Leer = Reiter zeigt den Einrichtungshinweis.
+# Die Adresse ist kein Geheimnis, der Helfer prüft den Journal-Schlüssel. Einrichtung: JOURNAL_EINRICHTEN.md
+JOURNAL_URL = ""
