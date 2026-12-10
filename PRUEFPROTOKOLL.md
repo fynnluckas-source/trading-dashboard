@@ -139,3 +139,9 @@ nur mit Daten geprüft werden, die hier nicht verwendet wurden (z. B. 1999 bis 2
     Abstimmung), Zielgröße die bereinigte 20-Tage-Rendite. Training ab Juli 2009 nur mit Wochen, deren Ausstieg vor dem 1. Januar
     des Testjahres lag. „Schlägt die Gleichgewichtung“ heißt: einseitige 95-%-Untergrenze der täglichen Renditedifferenz
     (Ridge minus Gleichgewichtung, beide nach Kosten) über 0.
+- 09.12.2026 (Claude, auf Fynns Wunsch, nach dem Z3-Ergebnis): COT in der Live-Anzeige so aktuell wie möglich. Ab dem
+  Freitag 27.11.2026 zählt ein COT-Bericht schon am Freitag seiner Veröffentlichung (Stichtag Dienstag + 3 Tage), sobald er
+  geladen ist (`faktoren.COT_LAG_LIVE`, `LIVE_AB`). Fehlt er noch (CFTC noch nicht veröffentlicht oder verspätet), gilt
+  automatisch der vorige, und die Seite zeigt einen Hinweis. Alle Freitage davor, also der ganze Z3-Prüfzeitraum, bleiben bei der
+  vorsichtigen Regel (Dienstag + 6 Tage). Das Z3-Ergebnis ist davon nicht berührt. Grund: Die Seite dient der Wochenplanung am
+  Wochenende, der Freitagsbericht ist dann bekannt.

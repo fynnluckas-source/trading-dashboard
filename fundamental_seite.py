@@ -108,7 +108,27 @@ def pruefung():
     return {"bestanden": e["haupt"]["bestanden"], "von": e["zeitraum"][0][:4], "bis": e["zeitraum"][1][:4]}
 
 
-def berechne(heute, fak=None, termine=None, daten=None):
+def cot_stand(freitag, stichtage=None):
+    """Welcher COT-Bericht steckt im Freitagsstand? Ab LIVE_AB zählt der Bericht derselben Woche (Stichtag Dienstag),
+    sobald er geladen ist. aktuell=False heißt: Er fehlt noch (CFTC noch nicht veröffentlicht oder verspätet), es gilt der vorige."""
+    if stichtage is None:
+        p = HIER / "daten" / "cot_legacy.csv"
+        if not p.exists():
+            return None
+        stichtage = pd.read_csv(p, usecols=["datum"], parse_dates=["datum"])["datum"]
+    freitag = pd.Timestamp(freitag)
+    grenze = freitag - fk.cot_lag(freitag) * fk.TAG
+    da = pd.Series(pd.to_datetime(stichtage))
+    da = da[da <= grenze]
+    if da.empty:
+        return None
+    s = da.max()
+    erwartet = freitag - fk.COT_LAG_LIVE * fk.TAG                      # Dienstag dieser Woche
+    return {"stichtag": s.strftime("%Y-%m-%d"), "erwartet": erwartet.strftime("%Y-%m-%d"),
+            "aktuell": bool(s > freitag - 7 * fk.TAG)}
+
+
+def berechne(heute, fak=None, termine=None, daten=None, cot_stichtage=None):
     fak = fk.lies() if fak is None else fak
     freitag, jetzt, vorher = wochen(fak)
     liste = waehrungen(jetzt, vorher)
@@ -121,4 +141,5 @@ def berechne(heute, fak=None, termine=None, daten=None):
         "haltezeit_bis": (von + pd.Timedelta(days=HALTEZEIT_TAGE - 1)).strftime("%Y-%m-%d"),
         "faktoren": {k: n for k, n in fk.FAKTOREN},
         "waehrungen": liste, "top_paare": top, "paare": alle, "pruefung": pruefung(),
+        "cot": cot_stand(freitag, cot_stichtage),
     }

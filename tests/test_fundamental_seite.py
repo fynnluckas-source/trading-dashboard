@@ -82,3 +82,15 @@ def test_echte_daten():
     for x in d["waehrungen"]:
         assert x["pct_long"] + x["pct_neutral"] + x["pct_short"] == 100
     assert d["pruefung"] is not None and d["pruefung"]["bestanden"] is False
+
+
+def test_cot_live_regel_nimmt_bericht_vom_selben_freitag():
+    import pandas as pd
+    import faktoren as fk
+    assert fk.cot_lag("2026-12-11") == fk.COT_LAG_LIVE and fk.cot_lag("2025-12-12") == fk.COT_LAG   # Z3-Zeitraum unverändert
+    da = fs.cot_stand("2026-12-11", pd.to_datetime(["2026-11-24", "2026-12-01", "2026-12-08"]))
+    assert da == {"stichtag": "2026-12-08", "erwartet": "2026-12-08", "aktuell": True}
+    fehlt = fs.cot_stand("2026-12-11", pd.to_datetime(["2026-11-24", "2026-12-01"]))
+    assert fehlt == {"stichtag": "2026-12-01", "erwartet": "2026-12-08", "aktuell": False}
+    alt = fs.cot_stand("2025-12-12", pd.to_datetime(["2025-12-02", "2025-12-09"]))
+    assert alt["stichtag"] == "2025-12-02"                   # früher: erst ab Montag nach der Veröffentlichung

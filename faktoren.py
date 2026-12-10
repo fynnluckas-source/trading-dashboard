@@ -56,6 +56,10 @@ ERSTER_FREITAG = "2009-07-03"
 MARKT = {"USD": "DX", "EUR": "6E", "GBP": "6B", "JPY": "6J", "CHF": "6S", "AUD": "6A", "NZD": "6N", "CAD": "6C"}
 LAND = fx.BIS_CODE
 COT_LAG = 6                 # Bericht vom Dienstag, veröffentlicht Freitag, gilt ab Montag = Dienstag + 6 Tage
+# Live-Anzeige (Änderungsprotokoll 09.12.2026): ab diesem Freitag zählt der Bericht schon am Freitag seiner Veröffentlichung
+# (Dienstag + 3), sobald er geladen ist. Fehlt er noch, bleibt automatisch der vorige. Ältere Freitage (Z3-Prüfung) unverändert.
+COT_LAG_LIVE = 3
+LIVE_AB = pd.Timestamp("2026-11-27")
 SAISON_TAGE = 21            # wie in "Dein Modell"
 SAISON_JAHRE = 15
 # höchstes erlaubtes Alter der jüngsten Beobachtung am Stichtag (Tage), sonst gilt der Wert als fehlend
@@ -253,6 +257,11 @@ def f_leistungsbilanz(d, freitag):
     return aus
 
 
+def cot_lag(freitag):
+    """Tage nach dem Dienstag-Stichtag, ab denen ein COT-Bericht für diesen Freitag zählt."""
+    return COT_LAG_LIVE if pd.Timestamp(freitag) >= LIVE_AB else COT_LAG
+
+
 def f_cot(d, freitag):
     import modell
     aus = {}
@@ -261,7 +270,7 @@ def f_cot(d, freitag):
         if g is None:
             aus[w] = np.nan
             continue
-        bekannt = g[g["datum"] + COT_LAG * TAG <= freitag]
+        bekannt = g[g["datum"] + cot_lag(freitag) * TAG <= freitag]
         if bekannt.empty or (freitag - bekannt["datum"].iloc[-1]).days > MAX_ALTER["cot"] or pd.isna(bekannt["idx52"].iloc[-1]):
             aus[w] = np.nan
             continue

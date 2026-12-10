@@ -138,7 +138,7 @@ def test_kein_blick_in_die_zukunft():
         F = pd.Timestamp(fr)
         cut = f.bereite_vor(k[k["verfuegbar_ab"] <= F], l[l["verfuegbar_ab"] <= F], r[r["verfuegbar_ab"] <= F],
                             real[real["verfuegbar_ab"] <= F], m[m["verfuegbar_ab"] <= F],
-                            cot[cot["datum"] + f.COT_LAG * f.TAG <= F], sk[sk.index <= F])
+                            cot[cot["datum"] + f.cot_lag(F) * f.TAG <= F], sk[sk.index <= F])
         a, b = f.woche(voll, F), f.woche(cut, F)
         spalten = [c for c in a.columns if c not in ("freitag", "waehrung")]
         pd.testing.assert_frame_equal(a[spalten], b[spalten])
