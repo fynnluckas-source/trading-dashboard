@@ -94,3 +94,61 @@ def test_cot_live_regel_nimmt_bericht_vom_selben_freitag():
     assert fehlt == {"stichtag": "2026-12-01", "erwartet": "2026-12-08", "aktuell": False}
     alt = fs.cot_stand("2025-12-12", pd.to_datetime(["2025-12-02", "2025-12-09"]))
     assert alt["stichtag"] == "2025-12-02"                   # früher: erst ab Montag nach der Veröffentlichung
+
+
+def _ff(zeilen):
+    return pd.DataFrame([{"id": str(i), "zeit_utc": z, "waehrung": w, "impact": imp, "titel": t, "zeit_text": "", "forecast": "",
+                          "previous": "", "url": ""} for i, (z, w, imp, t) in enumerate(zeilen)])
+
+
+def test_termine_haltezeit_ff_bis_samstag_danach_eigene_liste():
+    ereignisse = [{"datum": "2026-12-16", "markt": "6C", "typ": "inflation", "text": "Kanada Inflationsrate November"},   # in FF-Woche
+                  {"datum": "2026-12-21", "markt": "6C", "typ": "arbeit", "text": "Kanada Arbeitsmarkt"},
+                  {"datum": "2027-01-15", "markt": "DX", "typ": "zins", "text": "Zinsentscheid Fed"}]                  # nach 4 Wochen
+    ff = _ff([("2026-12-16T13:30:00Z", "CAD", "hoch", "CPI m/m"), ("2026-12-16T15:00:00Z", "CAD", "mittel", "Housing"),
+              ("2026-12-18T21:00:00Z", "NZD", "hoch", "GDP q/q")])
+    t = fs.termine_haltezeit(pd.Timestamp("2026-12-14"), ereignisse, ff)
+    assert t["von"] == "2026-12-14" and t["bis"] == "2027-01-10" and t["ff_bis"] == "2026-12-19"
+    assert [(x["datum"], x["quelle"], x["text"]) for x in t["liste"]] == [
+        ("2026-12-16", "ff", "CPI m/m"), ("2026-12-18", "ff", "GDP q/q"), ("2026-12-21", "liste", "Kanada Arbeitsmarkt")]
+    assert t["liste"][2]["waehrung"] == "CAD"
+
+
+def test_termine_haltezeit_ohne_ff_fuer_die_woche_nur_eigene_liste():
+    ereignisse = [{"datum": "2026-12-16", "markt": "6C", "typ": "inflation", "text": "Kanada Inflationsrate November"}]
+    alt = _ff([("2026-12-09T13:30:00Z", "CAD", "hoch", "alte Woche")])                       # FF hat nur die Vorwoche
+    t = fs.termine_haltezeit(pd.Timestamp("2026-12-14"), ereignisse, alt)
+    assert t["ff_bis"] == "2026-12-12" and [x["quelle"] for x in t["liste"]] == ["liste"]
+    assert fs.termine_haltezeit(pd.Timestamp("2026-12-14"), ereignisse, None)["ff_bis"] is None
+
+
+def test_paar_termine_auf_der_seite():
+    """JavaScript paarTermine: nur die beiden Währungen, 1/2/4 Wochen, Strich am Ende der FF-Woche, Lücken-Hinweis."""
+    import json
+    import subprocess
+
+    import pytest
+    hier = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    html = open(os.path.join(hier, "seite_vorlage.html"), encoding="utf-8").read()
+    a, b = html.index("// ---------- Termine je Paar"), html.index("function fundamentalAnzeige()")
+    T = {"von": "2026-12-14", "bis": "2027-01-10", "ff_bis": "2026-12-19", "liste": [
+        {"datum": "2026-12-16", "zeit_utc": "2026-12-16T13:30:00Z", "zeit_text": "", "waehrung": "CAD", "text": "CPI m/m", "url": "", "quelle": "ff"},
+        {"datum": "2026-12-17", "zeit_utc": "", "zeit_text": "", "waehrung": "EUR", "text": "Zinsentscheid EZB", "url": "", "quelle": "liste"},
+        {"datum": "2026-12-21", "zeit_utc": "", "zeit_text": "", "waehrung": "CAD", "text": "Kanada Arbeitsmarkt", "url": "", "quelle": "liste"},
+        {"datum": "2027-01-06", "zeit_utc": "", "zeit_text": "", "waehrung": "NZD", "text": "Neuseeland Inflationsrate", "url": "", "quelle": "liste"}]}
+    K = {"letzter_termin": "2027-12-16", "luecken": {"6S": "Inflation und Arbeitsmarkt 2027 noch nicht veröffentlicht"},
+         "daten_bis": {"6N": {"inflation": "2027-01-06"}, "6C": {"inflation": "2027-06-21"}}}
+    js = ("const localStorage={getItem:()=>null};const DATA=%s;%s;const r={};"
+          "PT.wochen=1;r.w1=paarTermine('NZD/CAD');PT.wochen=4;r.w4=paarTermine('NZD/CAD');r.chf=paarTermine('USD/CHF');"
+          "console.log(JSON.stringify(r))") % (json.dumps({"fundamental": {"termine": T}, "kalender": K}), html[a:b])
+    try:
+        r = subprocess.run(["node", "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    except FileNotFoundError:
+        pytest.skip("Node nicht installiert")
+    assert r.returncode == 0, r.stderr
+    e = json.loads(r.stdout)
+    assert "CPI m/m" in e["w1"] and "14:30" in e["w1"] and "Arbeitsmarkt" not in e["w1"] and "EZB" not in e["w1"]
+    assert "ab So 20.12. nur die eigene Liste" in e["w1"]                          # FF endet in Woche 1
+    assert e["w4"].index("ab So 20.12.") < e["w4"].index("Kanada Arbeitsmarkt") and "Neuseeland Inflationsrate" in e["w4"]
+    assert "NZD: Inflation und Arbeitsmarkt nur bis Mi 06.01. bekannt" in e["w4"]
+    assert "CHF: Inflation und Arbeitsmarkt 2027 noch nicht veröffentlicht" in e["chf"] and "keine bekannten Termine" in e["chf"]

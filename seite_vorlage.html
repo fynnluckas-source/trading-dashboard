@@ -206,14 +206,18 @@ function kalenderAnzeige() {
   function zinsTabelle() {
     if (!K) return "";
     const kurz = DATA.maerkte.map(m => {
-      const n = K.naechste[m], b = K.banken[m];
+      const n = K.naechste[m], b = K.banken[m], db = (K.daten_bis || {})[m] || {}, lu = (K.luecken || {})[m];
+      const daten = [db.inflation ? `Inflation bis ${datj(db.inflation)}` : "", db.arbeit ? `Arbeitsmarkt bis ${datj(db.arbeit)}` : ""].filter(Boolean).join("<br>");
       return `<tr><td class="markt"><b>${W[m]}</b><span class="leise">${b.kurz}</span></td>` +
         `<td>${n.datum ? `<b>${WT[wnr(n.datum)].slice(0, 2)} ${datj(n.datum)}</b>` : "–"}</td><td>${n.danach ? datj(n.danach) : "–"}</td>` +
+        `<td style="font-size:13px">${daten || "–"}${lu ? `<div class="leise kurz">${lu}</div>` : ""}</td>` +
         `<td style="text-align:left"><span class="leise kurz">${b.anmerkung || ""}</span></td></tr>`;
     }).join("");
-    return `<h3 style="font-size:15px;margin:22px 0 6px">Nächster Zinsentscheid je Währung</h3>
+    return `<h3 style="font-size:15px;margin:22px 0 6px">Eigene Liste: Zinsentscheide und wie weit Inflation und Arbeitsmarkt bekannt sind</h3>
       ${K.warnung ? `<div class="karte warn"><b>Hinweis:</b> ${K.warnung}</div>` : ""}
-      <div class="karte scroll"><table style="min-width:560px"><thead><tr><th class="markt">Währung</th><th>Nächster Zinsentscheid</th><th>Danach</th><th style="text-align:left">Anmerkung</th></tr></thead><tbody>${kurz}</tbody></table></div>`;
+      ${K.daten_warnung ? `<div class="karte warn"><b>Hinweis:</b> ${K.daten_warnung}</div>` : ""}
+      <div class="karte scroll"><table style="min-width:680px"><thead><tr><th class="markt">Währung</th><th>Nächster Zinsentscheid</th><th>Danach</th><th>Inflation und Arbeitsmarkt</th><th style="text-align:left">Anmerkung</th></tr></thead><tbody>${kurz}</tbody></table></div>
+      <div class="leise kurz" style="margin-top:6px">Die Termine für Inflation und Arbeitsmarkt stammen aus den amtlichen Terminkalendern (BLS, EZB/Eurostat, ONS, Statistikämter Japan, Australien, Kanada, Neuseeland), Stand ${K.daten_stand ? datj(K.daten_stand) : "–"}. Manche Ämter legen nur wenige Monate im Voraus fest. Nachtragen: ${K.daten_pflege || "–"}.</div>`;
   }
 
   function zeichne() {
@@ -222,6 +226,7 @@ function kalenderAnzeige() {
     el.innerHTML = `<h2>Wirtschaftskalender <span class="leise" style="font-weight:400;font-size:15px">${titel}</span></h2>
       ${F && F.quelle === "alt" ? `<div class="karte warn">Der Kalender von Forex Factory konnte beim letzten Lauf nicht geladen werden. Gezeigt wird der zuletzt gespeicherte Stand.</div>` : ""}
       ${!F ? `<div class="karte warn">Noch keine Termine von Forex Factory gespeichert.</div>` : ""}
+      ${F && F.reicht_bis ? `<div class="leise kurz" style="margin:-4px 0 8px">Forex Factory reicht bis ${WT[wnr(F.reicht_bis)].slice(0, 2)} ${datj(F.reicht_bis)}${K ? `. Weiter voraus nur die eigene Liste: Zinsentscheide bis ${datj(K.letzter_termin)}, Inflation und Arbeitsmarkt siehe unten` : ""}.</div>` : ""}
       <div class="reihe">${knopf("ansicht", "heute", "Heute", S.ansicht === "heute")}${knopf("ansicht", "diese", "Diese Woche", S.ansicht === "diese")}${knopf("ansicht", "naechste", "Nächste Woche", S.ansicht === "naechste")}</div>
       <div class="reihe kurz"><span class="leise" style="min-width:86px">Wichtigkeit</span>${knopf("wichtig", "h", '<span class="kimp" style="background:var(--rot)"></span> Hoch', S.wichtig === "h")}${knopf("wichtig", "hm", '<span class="kimp" style="background:var(--rot)"></span><span class="kimp" style="background:#f97316"></span> Hoch und mittel', S.wichtig === "hm")}${knopf("wichtig", "alle", "Alle", S.wichtig === "alle")}</div>
       <div class="reihe kurz"><span class="leise" style="min-width:86px">Währungen</span>${WL.map(w => knopf("waehrung", w, w, !S.aus.includes(w))).join("")}</div>
@@ -240,6 +245,55 @@ function kalenderAnzeige() {
     zeichne();
   });
   zeichne();
+}
+
+// ---------- Termine je Paar (Übersicht und Reiter Paare): 1, 2 oder 4 Wochen ab dem Einstieg.
+// Bis zum Ende der Forex-Factory-Woche deren rote Termine mit Uhrzeit, danach die eigene Liste (fundamental_seite.termine_haltezeit).
+const PT = {wochen: (() => { try { return [1, 2, 4].includes(+localStorage.getItem("paar_wochen")) ? +localStorage.getItem("paar_wochen") : 4; } catch (e) { return 4; } })()};
+const PT_MARKT = {USD: "DX", EUR: "6E", GBP: "6B", JPY: "6J", CHF: "6S", AUD: "6A", NZD: "6N", CAD: "6C"};
+const ptEsc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const ptPlus = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const ptTag = s => `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(s + "T12:00:00Z").getUTCDay()]} ${s.slice(8, 10)}.${s.slice(5, 7)}.`;
+const PT_ZT = {"All Day": "ganztägig", "Tentative": "vorläufig"};
+function ptWahl() {
+  return `<div class="reihe" style="margin:0 0 6px">${[1, 2, 4].map(w => `<button data-ptw="${w}" aria-pressed="${PT.wochen === w}">${w} ${w === 1 ? "Woche" : "Wochen"}</button>`).join("")}</div>`;
+}
+function ptReichweite() {
+  const T = DATA.fundamental && DATA.fundamental.termine, K = DATA.kalender;
+  if (!T) return "";
+  const ff = T.ff_bis && T.ff_bis >= T.von ? `· Forex Factory (mit Uhrzeit) reicht bis ${ptTag(T.ff_bis)}, danach die eigene Liste` : `· Forex Factory hat die Woche ab ${ptTag(T.von)} noch nicht (kommt sonntags), bis dahin die eigene Liste`;
+  return `<div class="leise kurz" style="margin:0 0 8px">Termine ab Einstieg ${ptTag(T.von)} ${ff} (Zinsentscheide${K ? ` bis ${K.letzter_termin.slice(5, 7)}/${K.letzter_termin.slice(0, 4)}` : ""}, Inflation und Arbeitsmarkt je Währung unterschiedlich weit, siehe Reiter Termine).</div>`;
+}
+function paarTermine(paar) {
+  const T = DATA.fundamental && DATA.fundamental.termine, K = DATA.kalender;
+  if (!T) return "";
+  const [a, b] = paar.split("/");
+  const ende = ptPlus(T.von, 7 * PT.wochen - 1);
+  const liste = T.liste.filter(t => (t.waehrung === a || t.waehrung === b) && t.datum <= ende);
+  const ffIm = T.ff_bis && T.ff_bis >= T.von && T.ff_bis < ende;
+  let html = "", strich = false;
+  const linie = `<div class="leise" style="font-size:11px;margin:4px 0;border-top:1px dashed var(--linie);padding-top:3px">ab ${ptTag(ptPlus(T.ff_bis || T.von, 1))} nur die eigene Liste, ohne Uhrzeit</div>`;
+  for (const t of liste) {
+    if (ffIm && !strich && t.datum > T.ff_bis) { html += linie; strich = true; }
+    const zeit = t.quelle === "ff" ? (t.zeit_utc ? new Date(t.zeit_utc).toLocaleTimeString("de-DE", {timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit"}) : (PT_ZT[t.zeit_text] || t.zeit_text)) : "";
+    const text = t.url ? `<a href="${ptEsc(t.url)}" target="_blank" rel="noopener" style="color:inherit">${ptEsc(t.text)}</a>` : ptEsc(t.text);
+    html += `<div style="display:grid;grid-template-columns:64px 40px 34px minmax(0,1fr);gap:4px;padding:1px 0"><span>${ptTag(t.datum)}</span><span class="leise">${zeit}</span><b>${t.waehrung}</b><span>${text}</span></div>`;
+  }
+  if (ffIm && !strich) html += linie;
+  if (!liste.length) html += `<div class="leise">keine bekannten Termine</div>`;
+  const luecken = [a, b].map(w => {
+    const m = PT_MARKT[w];
+    if (!K || !m) return "";
+    if (K.luecken && K.luecken[m] && K.luecken[m].includes("noch nicht")) return `${w}: ${K.luecken[m]}`;
+    const bis = K.daten_bis && K.daten_bis[m] && K.daten_bis[m].inflation;
+    return bis && bis < ende ? `${w}: Inflation und Arbeitsmarkt nur bis ${ptTag(bis)} bekannt` : "";
+  }).filter(Boolean);
+  if (luecken.length) html += `<div class="leise" style="font-size:11px;margin-top:4px">${luecken.join(" · ")}</div>`;
+  return `<div class="leise" style="margin-bottom:2px">Termine ${a} und ${b}, ${PT.wochen === 1 ? "1 Woche" : PT.wochen + " Wochen"}:</div>${html}`;
+}
+function ptNeu() {
+  document.querySelectorAll("button[data-ptw]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.ptw === PT.wochen)));
+  document.querySelectorAll("[data-pt]").forEach(x => x.innerHTML = paarTermine(x.dataset.pt));
 }
 
 function fundamentalAnzeige() {
@@ -265,11 +319,12 @@ function fundamentalAnzeige() {
   const karten = F.top_paare.map(p => `<div class="karte" style="padding:12px 14px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${p.paar}</b><span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div>
       <div class="leise" style="font-size:13px;margin-top:6px">stark: <b style="color:var(--text)">${p.stark}</b> · schwach: <b style="color:var(--text)">${p.schwach}</b></div>
-      ${p.termine.length ? `<div style="font-size:12px;margin-top:8px;padding-top:6px;border-top:1px solid var(--linie)"><span class="leise">Termine in den nächsten 4 Wochen:</span><br>${p.termine.map(t => `${wt(t.datum)} ${dk(t.datum)} ${t.waehrung} ${typ[t.typ]}`).join("<br>")}</div>` : ""}</div>`).join("");
+      <div data-pt="${p.paar}" style="font-size:12px;margin-top:8px;padding-top:6px;border-top:1px solid var(--linie)">${paarTermine(p.paar)}</div></div>`).join("");
   const P = F.pruefung;
   el.innerHTML = `<div class="karte" style="margin-top:10px;padding:4px 16px">${zeilen}</div>
     <div class="leise kurz" style="margin-top:6px">Anteil der 11 Faktoren, bei denen die Währung zu den 3 stärksten (long) oder 3 schwächsten (short) gehört. Ampel Long oder Short ab 2 Faktoren Mehrheit. Tippe auf eine Währung, dann siehst du, welche Faktoren es sind.</div>
     <h2>Stärkste Paare der Woche</h2>
+    ${karten ? ptWahl() + ptReichweite() : ""}
     ${karten ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">${karten}</div>` : `<div class="karte leise">Diese Woche ist keine Währung klar long oder short, deshalb gibt es kein starkes Paar.</div>`}
     <div class="leise kurz" style="margin-top:14px">Die Prozente zählen Faktoren, sie sind keine Gewinnwahrscheinlichkeit. ${P ? `Im Test ${P.von} bis ${P.bis} hatte die Auswahl ${P.bestanden ? "einen belegten Vorsprung" : "keinen belegten Vorsprung"}.` : ""} Nutze sie zum Sortieren, das letzte Wort hat deine Technik.</div>`;
   paareAnzeige();
@@ -278,14 +333,15 @@ function fundamentalAnzeige() {
 function paareAnzeige() {
   const F = DATA.fundamental, el = document.getElementById("paareListe");
   if (!F) return;
-  const zeile = p => `<div class="wl" style="grid-template-columns:minmax(0,1fr) 110px"><div><b>${p.paar}</b><div class="leise" style="font-size:12px">${p.richtung === "neutral" ? "beide Seiten gleich eingestuft" : `stark: ${p.stark} · schwach: ${p.schwach}`}</div></div>` +
-    `<div style="text-align:right"><span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div></div>`;
+  const zeile = p => `<div class="wl" data-pp="${p.paar}" style="grid-template-columns:minmax(0,1fr) 110px;cursor:pointer"><div><b>${p.paar}</b><div class="leise" style="font-size:12px">${p.richtung === "neutral" ? "beide Seiten gleich eingestuft" : `stark: ${p.stark} · schwach: ${p.schwach}`}</div></div>` +
+    `<div style="text-align:right"><span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div></div>` +
+    `<div class="wdetail" data-ppd="${p.paar}" hidden style="font-size:12px;padding:0 0 10px"><div data-pt="${p.paar}">${paarTermine(p.paar)}</div></div>`;
   const gruppe = (titel, liste, leer) => `<h2>${titel}</h2>` + (liste.length ? `<div class="karte" style="padding:4px 16px">${liste.map(zeile).join("")}</div>` : `<div class="karte leise">${leer}</div>`);
   const klar = F.paare.filter(p => p.klar), eher = F.paare.filter(p => !p.klar && p.richtung !== "neutral"), neutral = F.paare.filter(p => p.richtung === "neutral");
-  el.innerHTML = gruppe("Klar: starke gegen schwache Währung", klar, "Diese Woche keine.") +
+  el.innerHTML = `<div style="margin-top:12px">${ptWahl()}${ptReichweite()}</div>` + gruppe("Klar: starke gegen schwache Währung", klar, "Diese Woche keine.") +
     gruppe("Eher: eine Seite neutral", eher, "Diese Woche keine.") +
     gruppe("Neutral: beide Seiten gleich", neutral, "Keine.") +
-    `<div class="leise kurz" style="margin-top:8px">Die Einstufung kommt aus den Ampeln der beiden Währungen in der Übersicht. Long heißt: das Paar kaufen, also die erste Währung stärker als die zweite.</div>`;
+    `<div class="leise kurz" style="margin-top:8px">Die Einstufung kommt aus den Ampeln der beiden Währungen in der Übersicht. Long heißt: das Paar kaufen, also die erste Währung stärker als die zweite. Tippe auf ein Paar, dann siehst du die Termine beider Währungen.</div>`;
 }
 
 function vorwaertsAnzeige() {
@@ -635,6 +691,10 @@ function aufbau() {
   document.addEventListener("click", e => {
     const z = e.target.closest(".wl[data-w]");
     if (z) { const x = document.querySelector(`[data-wd="${z.dataset.w}"]`); x.hidden = !x.hidden; return; }
+    const pp = e.target.closest(".wl[data-pp]");
+    if (pp && !e.target.closest("a")) { const x = document.querySelector(`[data-ppd="${pp.dataset.pp}"]`); x.hidden = !x.hidden; return; }
+    const ptw = e.target.closest("button[data-ptw]");
+    if (ptw) { PT.wochen = +ptw.dataset.ptw; try { localStorage.setItem("paar_wochen", PT.wochen); } catch (err) {} ptNeu(); return; }
     const b = e.target.closest("button[data-reiter]");
     if (b) reiterZeigen(b.dataset.reiter, false);
   });

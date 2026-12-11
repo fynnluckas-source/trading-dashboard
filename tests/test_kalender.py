@@ -69,3 +69,24 @@ def test_datentermine_gueltig_werktage_und_bekannte_typen():
 def test_berechne_hat_ereignisse():
     r = k.berechne("2026-10-11")
     assert r["ereignisse"] and set(r["typen"]) == {"zins", "inflation", "arbeit"}
+
+
+def test_daten_2027_je_waehrung_und_ohne_doppelte():
+    bis = k.daten_bis()
+    assert bis["DX"]["inflation"] >= "2027-12-01" and bis["DX"]["arbeit"] >= "2027-12-01"
+    assert bis["6B"]["inflation"] >= "2027-12-01" and bis["6B"]["arbeit"] >= "2027-12-01"
+    assert bis["6E"]["inflation"] >= "2027-12-01"
+    for m in ("6J", "6A", "6C", "6N"):
+        assert bis[m]["inflation"] >= "2027-01-27", m
+    assert bis["6S"]["inflation"] is None and "6S" in k.LUECKEN
+    schluessel = [(t, m, typ) for t, m, typ, _ in k.DATEN_TERMINE]
+    assert len(schluessel) == len(set(schluessel))
+    us = [x for x in k.DATEN_TERMINE if x[1] == "DX" and x[2] == "inflation" and x[0].startswith("2027")]
+    assert us[0][3].endswith("Dezember") and us[-1][3].endswith("November") and len(us) == 12
+
+
+def test_daten_warnung_vier_wochen_vorher():
+    daten = [("2027-01-27", "6N", "inflation", "x"), ("2027-06-01", "DX", "inflation", "y")]
+    assert k.berechne("2026-12-20", daten=daten)["daten_warnung"] is None             # 38 Tage vorher
+    w = k.berechne("2027-01-05", daten=daten)["daten_warnung"]                          # 22 Tage vorher
+    assert "RBNZ" in w and "Fed" not in w

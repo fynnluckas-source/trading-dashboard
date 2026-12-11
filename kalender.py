@@ -99,25 +99,71 @@ def berechne(heute, termine=None):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Datenveröffentlichungen (Inflation, Arbeitsmarkt): nur Termine, die ich auf den offiziellen Seiten sicher lesen konnte.
-# USA: US-Arbeitsmarktbehörde BLS (Termine bis April 2027). Australien (ABS) und Kanada (StatCan) zeigen auf ihren Seiten
-# nur die nächsten Wochen, deshalb stehen dort nur einzelne Termine. Für EU, GB, Japan, Schweiz, Neuseeland fehlen sie noch.
-# Format: (Datum, Markt, Typ, Kurztext). Typ: "inflation" oder "arbeit".
-DATEN_STAND = "2026-12-10"
+# Datenveröffentlichungen (Inflation, Arbeitsmarkt): nur Termine, die auf offiziellen Seiten stehen. Am 11.12.2026 für 2027
+# ergänzt (Claude, Variante B mit Fynn). Quellen:
+#   USA  BLS-Jahresplan 2027 (bls.gov sperrt automatische Abrufe, Termine über die Websuche aus den BLS-Seiten gelesen)
+#   EUR  Inflation-Schnellschätzung: Statistikkalender der EZB (gleicher Tag wie Eurostat). Arbeitslosigkeit fehlt (kaum Wirkung).
+#   GBP  ONS, je Veröffentlichung die Seite ons.gov.uk/releases/... (CPI und UK labour market, ganz 2027)
+#   JPY  Statistics Bureau of Japan, "Schedule of Release" (Landes-CPI und Tokio-CPI, nur bis März 2027 veröffentlicht)
+#   AUD  ABS-Veröffentlichungskalender (nur bis Mai 2027 veröffentlicht)
+#   CAD  StatCan: bis März aus der StatCan-Datei der Hauptindikatoren, April bis Juni aus dem StatCan-Jahresplan 2027
+#        (PDF über die Websuche, die StatCan-Seite blockt automatische Abrufe; Januar bis März stimmen mit der Datei überein)
+#   NZD  Stats NZ, Hinweis auf der letzten Veröffentlichung (nur das nächste Quartal)
+#   CHF  BFS hat die Termine 2027 noch nicht veröffentlicht (kommen mit der Dezember-Inflation im Januar)
+# Format: (Datum, Markt, Typ, Kurztext). Typ: "inflation" oder "arbeit". Pflege siehe DATEN_PFLEGE.
+DATEN_STAND = "2026-12-11"
+_US_JOBS = ["2027-01-08", "2027-02-05", "2027-03-05", "2027-04-02", "2027-05-07", "2027-06-04", "2027-07-02", "2027-08-06",
+            "2027-09-03", "2027-10-08", "2027-11-05", "2027-12-03"]
+_US_CPI = ["2027-01-13", "2027-02-11", "2027-03-10", "2027-04-13", "2027-05-12", "2027-06-10", "2027-07-14", "2027-08-11",
+           "2027-09-14", "2027-10-14", "2027-11-10", "2027-12-10"]
+_EU_HVPI = ["2027-01-06", "2027-02-02", "2027-03-02", "2027-04-01", "2027-05-03", "2027-06-01", "2027-07-01", "2027-08-03",
+            "2027-09-01", "2027-10-01", "2027-11-04", "2027-12-01"]
+_UK_CPI = ["2026-12-16", "2027-01-20", "2027-02-17", "2027-03-24", "2027-04-21", "2027-05-19", "2027-06-16", "2027-07-21",
+           "2027-08-18", "2027-09-15", "2027-10-20", "2027-11-17", "2027-12-15"]
+_UK_ARBEIT = ["2027-01-19", "2027-02-16", "2027-03-16", "2027-04-20", "2027-05-18", "2027-06-15", "2027-07-20", "2027-08-17",
+              "2027-09-14", "2027-10-19", "2027-11-16", "2027-12-14"]
+_MONAT = ["Dezember", "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
+          "Dezember"]
+
+
+def _monatlich(daten, markt, typ, text, erster=1):
+    """Monatliche Termine; `erster` = Index in _MONAT des Berichtsmonats beim ersten Datum (0 = Dezember des Vorjahres)."""
+    return [(d, markt, typ, f"{text} {_MONAT[erster + i]}") for i, d in enumerate(daten)]
+
+
 DATEN_TERMINE = [
     ("2026-11-06", "DX", "arbeit", "US-Arbeitsmarktbericht Oktober (Arbeitslosenquote, neue Stellen)"),
     ("2026-12-04", "DX", "arbeit", "US-Arbeitsmarktbericht November"),
-    ("2027-01-08", "DX", "arbeit", "US-Arbeitsmarktbericht Dezember"),
-    ("2027-02-05", "DX", "arbeit", "US-Arbeitsmarktbericht Januar"),
-    ("2027-03-05", "DX", "arbeit", "US-Arbeitsmarktbericht Februar"),
     ("2026-11-10", "DX", "inflation", "US-Inflationsrate Oktober"),
     ("2026-12-10", "DX", "inflation", "US-Inflationsrate November"),
-    ("2027-01-13", "DX", "inflation", "US-Inflationsrate Dezember"),
-    ("2027-02-11", "DX", "inflation", "US-Inflationsrate Januar"),
-    ("2027-03-10", "DX", "inflation", "US-Inflationsrate Februar"),
     ("2026-10-15", "6A", "arbeit", "Australien Arbeitsmarkt September (Arbeitslosenquote)"),
     ("2026-10-28", "6A", "inflation", "Australien Inflationsrate September"),
     ("2026-10-19", "6C", "inflation", "Kanada Inflationsrate September"),
+    *_monatlich(_US_JOBS, "DX", "arbeit", "US-Arbeitsmarktbericht", 0),
+    *_monatlich(_US_CPI, "DX", "inflation", "US-Inflationsrate", 0),
+    *_monatlich(_EU_HVPI, "6E", "inflation", "Eurozone Inflation (Schnellschätzung)", 0),
+    ("2026-12-16", "6B", "inflation", "Großbritannien Inflationsrate November"),
+    *_monatlich(_UK_CPI[1:], "6B", "inflation", "Großbritannien Inflationsrate", 0),
+    *[(d, "6B", "arbeit", "Großbritannien Arbeitsmarkt") for d in _UK_ARBEIT],
+    ("2026-12-18", "6J", "inflation", "Japan Inflationsrate November"),
+    ("2026-12-25", "6J", "inflation", "Tokio Inflationsrate Dezember (Vorabwert für Japan)"),
+    ("2027-01-22", "6J", "inflation", "Japan Inflationsrate Dezember"),
+    ("2027-01-29", "6J", "inflation", "Tokio Inflationsrate Januar (Vorabwert für Japan)"),
+    ("2027-02-19", "6J", "inflation", "Japan Inflationsrate Januar"),
+    ("2027-02-26", "6J", "inflation", "Tokio Inflationsrate Februar (Vorabwert für Japan)"),
+    ("2027-03-19", "6J", "inflation", "Japan Inflationsrate Februar"),
+    ("2027-03-26", "6J", "inflation", "Tokio Inflationsrate März (Vorabwert für Japan)"),
+    ("2026-12-17", "6A", "arbeit", "Australien Arbeitsmarkt"),
+    *[(d, "6A", "arbeit", "Australien Arbeitsmarkt") for d in ["2027-01-21", "2027-02-18", "2027-03-25", "2027-04-15", "2027-05-20"]],
+    *[(d, "6A", "inflation", "Australien Inflationsrate") for d in ["2027-01-06", "2027-01-27", "2027-02-24", "2027-03-24",
+                                                                       "2027-04-28", "2027-05-26"]],
+    ("2026-12-14", "6C", "inflation", "Kanada Inflationsrate November"),
+    *_monatlich(["2027-01-18", "2027-02-16", "2027-03-15", "2027-04-19", "2027-05-17", "2027-06-21"], "6C", "inflation",
+                "Kanada Inflationsrate", 0),
+    *_monatlich(["2027-01-08", "2027-02-05", "2027-03-12", "2027-04-09", "2027-05-07", "2027-06-04"], "6C", "arbeit",
+                "Kanada Arbeitsmarkt", 0),
+    ("2027-01-27", "6N", "inflation", "Neuseeland Inflationsrate 4. Quartal"),
+    ("2027-02-03", "6N", "arbeit", "Neuseeland Arbeitsmarkt 4. Quartal"),
 ]
 
 TYPEN = {
@@ -125,11 +171,26 @@ TYPEN = {
     "inflation": ("Inflation", "Veröffentlichung der Inflationsrate des Vormonats."),
     "arbeit": ("Arbeitsmarkt", "Veröffentlichung der Arbeitsmarktzahlen (Arbeitslosenquote, Beschäftigung)."),
 }
-ABDECKUNG = {
-    "DX": "Zinsen bis November 2027, Inflation und Arbeitsmarkt bis März 2027",
-    "6A": "Zinsen bis Dezember 2027, Inflation und Arbeitsmarkt nur der nächste Termin",
-    "6C": "Zinsen bis Dezember 2027, Inflation nur der nächste Termin, Arbeitsmarkt fehlt",
+# Was es je Währung nicht gibt (sonst zeigt die Seite, bis wann Inflation und Arbeitsmarkt bekannt sind)
+LUECKEN = {
+    "6E": "Arbeitsmarkt nicht in der Liste (kaum Wirkung auf den Kurs)",
+    "6J": "Arbeitsmarkt nicht in der Liste (kaum Wirkung auf den Kurs)",
+    "6S": "Inflation und Arbeitsmarkt 2027 noch nicht veröffentlicht",
 }
+# Wann Fynn mir sagen muss, dass ich nachtrage (steht auch in Anstehende Termine im Vault)
+DATEN_PFLEGE = ("Ende Januar 2027 (Neuseeland, Schweiz), Mitte März 2027 (Japan, Kanada, Neuseeland), Mitte Mai 2027 (Australien, Kanada), "
+                "Anfang Dezember 2027 (alle für 2028)")
+DATEN_WARN_TAGE = 28   # so lange vorher warnt die Seite, wenn die Inflationstermine einer Währung auslaufen (= Haltedauer)
+
+
+def daten_bis(daten=None):
+    """Je Markt das letzte bekannte Datum für Inflation und Arbeitsmarkt (None = keins)."""
+    daten = DATEN_TERMINE if daten is None else daten
+    aus = {m: {"inflation": None, "arbeit": None} for m in NOTENBANKEN}
+    for t, m, typ, _ in daten:
+        if aus[m][typ] is None or t > aus[m][typ]:
+            aus[m][typ] = t
+    return aus
 
 
 def ereignisse(heute, tage=60, termine=None, daten=None):
@@ -158,5 +219,12 @@ def berechne(heute, termine=None, daten=None):
     r["ereignisse"] = ereignisse(heute, 60, termine, daten)
     r["typen"] = {k: {"name": v[0], "text": v[1]} for k, v in TYPEN.items()}
     r["daten_stand"] = DATEN_STAND
-    r["abdeckung"] = ABDECKUNG
+    r["daten_bis"] = daten_bis(daten)
+    r["luecken"] = LUECKEN
+    r["daten_pflege"] = DATEN_PFLEGE
+    h = pd.Timestamp(heute).normalize()
+    knapp = [NOTENBANKEN[m][0] for m, x in r["daten_bis"].items()             # Liste läuft in weniger als 4 Wochen aus
+             if x["inflation"] and (pd.Timestamp(x["inflation"]) - h).days < DATEN_WARN_TAGE]
+    r["daten_warnung"] = (f"Inflationstermine laufen bald aus für: {', '.join(knapp)}. Bitte Claude sagen: Kalender nachtragen."
+                          if knapp else None)
     return r

@@ -99,3 +99,10 @@ def test_wochenbericht_rote_termine_in_deutscher_zeit():
     t = wb.ff_termine("2026-12-10", df=df)
     assert [(e["titel"], e["zeit"]) for e in t] == [("CPI y/y", "14:30")]          # AUD ist in Deutschland schon der 17.12.
     assert [e["titel"] for e in wb.ff_termine("2026-12-10", df=df, tage=8)] == ["CPI y/y", "Employment"]
+
+
+def test_reicht_bis_ist_der_samstag_der_letzten_woche():
+    df = pd.DataFrame({"zeit_utc": ["2026-12-14T08:00:00Z", "2026-12-18T21:30:00Z"]})
+    assert ff.reicht_bis(df) == pd.Timestamp("2026-12-19")
+    assert ff.reicht_bis(pd.DataFrame({"zeit_utc": ["2026-12-19T23:30:00Z"]})) == pd.Timestamp("2026-12-20") + pd.Timedelta(days=6)   # Sonntag 00:30 deutscher Zeit
+    assert ff.reicht_bis(pd.DataFrame(columns=["zeit_utc"])) is None

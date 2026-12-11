@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 import faktoren as fk
+import ff_kalender
 import fx_daten as fx
 import kalender
 
@@ -100,6 +101,34 @@ def termine_fuer(name, ereignisse, von, tage=HALTEZEIT_TAGE):
             for e in ereignisse if e["markt"] in maerkte and von <= pd.Timestamp(e["datum"]) <= bis]
 
 
+WAEHRUNG_VON = {m: w for w, m in fk.MARKT.items()}
+
+
+def termine_haltezeit(von, ereignisse, ff=None, tage=HALTEZEIT_TAGE):
+    """Termine aller 8 Währungen in der Haltezeit ab `von` (für die Termine je Paar, auf der Seite 1, 2 oder 4 Wochen).
+    Bis zu dem Tag, den Forex Factory abdeckt: dessen rote Termine (hohe Wirkung) mit Uhrzeit.
+    Danach: die eigene Liste (Zinsentscheide, Inflation, Arbeitsmarkt) ohne Uhrzeit."""
+    von = pd.Timestamp(von).normalize()
+    bis = von + pd.Timedelta(days=tage - 1)
+    ff_bis = ff_kalender.reicht_bis(ff)
+    aus = []
+    if ff_bis is not None and ff_bis >= von:
+        z = pd.to_datetime(ff["zeit_utc"], utc=True).dt.tz_convert("Europe/Berlin").dt.tz_localize(None)
+        t = ff.assign(tag=z.dt.normalize())
+        t = t[(t["impact"] == "hoch") & (t["tag"] >= von) & (t["tag"] <= bis)]
+        aus += [{"datum": r.tag.strftime("%Y-%m-%d"), "zeit_utc": "" if r.zeit_text else r.zeit_utc, "zeit_text": r.zeit_text,
+                 "waehrung": r.waehrung, "text": r.titel, "url": r.url, "quelle": "ff"} for r in t.itertuples()]
+    grenze = ff_bis if ff_bis is not None and ff_bis >= von else von - pd.Timedelta(days=1)
+    for e in ereignisse:
+        d = pd.Timestamp(e["datum"])
+        if grenze < d <= bis:
+            aus.append({"datum": e["datum"], "zeit_utc": "", "zeit_text": "", "waehrung": WAEHRUNG_VON[e["markt"]],
+                        "text": e["text"], "typ": e["typ"], "url": "", "quelle": "liste"})
+    aus.sort(key=lambda x: (x["datum"], x["zeit_utc"], x["waehrung"]))
+    return {"von": von.strftime("%Y-%m-%d"), "bis": bis.strftime("%Y-%m-%d"),
+            "ff_bis": None if ff_bis is None else ff_bis.strftime("%Y-%m-%d"), "liste": aus}
+
+
 def pruefung():
     p = HIER / "daten" / "pruefung_score.json"
     if not p.exists():
@@ -128,8 +157,13 @@ def cot_stand(freitag, stichtage=None):
             "aktuell": bool(s > freitag - 7 * fk.TAG)}
 
 
-def berechne(heute, fak=None, termine=None, daten=None, cot_stichtage=None):
+def berechne(heute, fak=None, termine=None, daten=None, cot_stichtage=None, ff=None):
     fak = fk.lies() if fak is None else fak
+    if ff is None:
+        try:
+            ff = ff_kalender.lies()
+        except Exception:
+            ff = None
     freitag, jetzt, vorher = wochen(fak)
     liste = waehrungen(jetzt, vorher)
     alle = paare(liste)
@@ -142,6 +176,7 @@ def berechne(heute, fak=None, termine=None, daten=None, cot_stichtage=None):
         "faktoren": {k: n for k, n in fk.FAKTOREN},
         "waehrungen": liste, "top_paare": top, "paare": alle, "pruefung": pruefung(),
         "cot": cot_stand(freitag, cot_stichtage),
+        "termine": termine_haltezeit(von, ereignisse, ff),
     }
 
 

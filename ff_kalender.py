@@ -117,6 +117,15 @@ def lade(holen=None):
     return {"quelle": quelle, "fehler": "; ".join(fehler) or None}
 
 
+def reicht_bis(df):
+    """Letzter Tag, den der gespeicherte Kalender abdeckt: der Samstag der jüngsten Woche (FF-Woche Sonntag bis Samstag),
+    in deutscher Zeit. None ohne Daten."""
+    if df is None or df.empty:
+        return None
+    letzter = pd.to_datetime(df["zeit_utc"], utc=True).dt.tz_convert("Europe/Berlin").max().tz_localize(None).normalize()
+    return letzter + pd.Timedelta(days=(5 - letzter.dayofweek) % 7)
+
+
 def fuer_seite(heute=None, df=None, status=None):
     """Termine von Montag der Vorwoche bis Sonntag der nächsten Woche, kompakt für die Seite."""
     df = lies() if df is None else df
@@ -129,7 +138,7 @@ def fuer_seite(heute=None, df=None, status=None):
     t = df[(df["zeit_utc"] >= von) & (df["zeit_utc"] < bis)]
     felder = ["zeit_utc", "waehrung", "impact", "titel", "zeit_text", "forecast", "previous", "url"]
     return {"felder": felder, "termine": [list(z) for z in t[felder].itertuples(index=False)],
-            "bis": df["zeit_utc"].max(), "quelle": (status or {}).get("quelle"), "fehler": (status or {}).get("fehler")}
+            "bis": df["zeit_utc"].max(), "reicht_bis": reicht_bis(df).strftime("%Y-%m-%d"), "quelle": (status or {}).get("quelle"), "fehler": (status or {}).get("fehler")}
 
 
 if __name__ == "__main__":
