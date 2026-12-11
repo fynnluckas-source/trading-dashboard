@@ -8,6 +8,7 @@ import sys
 
 import pandas as pd
 
+import ampel_foto
 import build_seite
 import check_quellen
 import config
@@ -104,6 +105,13 @@ def main():
         print(f"Vorwärtstest Realzins: {n_neu} neu erfasst, {n_aus} neu ausgewertet, insgesamt {z['erfasst']}")
     except Exception as e:
         fehler.append(f"Vorwärtstest Realzins fehlgeschlagen: {e}")
+        print(f"::error::{fehler[-1]}")
+
+    try:
+        n = ampel_foto.lauf()      # Ampel-Foto: am Wochenende festhalten, was die Seite zeigt (für den Journal-Abgleich)
+        print(f"Ampel-Foto: {n} neue Zeilen" if n else "Ampel-Foto: nichts Neues")
+    except Exception as e:
+        fehler.append(f"Ampel-Foto fehlgeschlagen: {e}")
         print(f"::error::{fehler[-1]}")
 
     try:

@@ -137,3 +137,35 @@ def test_wochenbericht_abschnitt(tmp_path):
     assert "| NZD/CAD long | 1 Wo. | 14.12.2026 zu" in t
     assert "| JPY short (USD/JPY long) | 1 Wo. |" in t
     assert "| heute | klare Paare |" in t and "| 3 Monate (11.03.2027) | noch nicht erreicht |" in t
+
+
+def test_erfasst_um_mit_uhrzeit(tmp_path):
+    pfad = tmp_path / "log.csv"
+    va.erfassen(fak_df(), "2026-12-12", pfad, jetzt=pd.Timestamp("2026-12-12 06:21", tz="UTC"))
+    assert set(va.lade_log(pfad)["erfasst_um"]) == {"2026-12-12T06:21Z"}
+
+
+def test_alte_datei_ohne_erfasst_um_wird_gelesen(tmp_path):
+    pfad = tmp_path / "log.csv"
+    va.erfassen(fak_df(), "2026-12-12", pfad)
+    alt = pd.read_csv(pfad, dtype=str, keep_default_na=False).drop(columns=["erfasst_um"])
+    alt.to_csv(pfad, index=False)
+    log = va.lade_log(pfad)
+    assert list(log.columns) == va.SPALTEN and set(log["erfasst_um"]) == {""}
+
+
+def test_kennzahlen_auf_wochenbasis_wie_der_zufallstest():
+    """Woche 1: drei Signale +1, +1, -4 (Ø -0,667), Woche 2: ein Signal +0,5. Je Signal wäre Treffer 75 %, Ø -0,375."""
+    zeilen = []
+    for f, werte in (("2026-12-11", [1.0, 1.0, -4.0]), ("2026-12-18", [0.5])):
+        for i, x in enumerate(werte):
+            z = {s: "" for s in va.SPALTEN}
+            z.update({"signal_freitag": f, "art": "paar", "signal": f"S{i}", "pct_1w": str(x), "aus_datum_1w": "2027-01-04",
+                      "pips_1w": str(10 * x)})
+            zeilen.append(z)
+    k = va.kennzahlen(pd.DataFrame(zeilen), "paar", 1)
+    assert k["signale"] == 4 and k["wochen"] == 2
+    assert k["trefferquote"] == 50.0                                    # eine von zwei Wochen im Plus
+    assert abs(k["mittel_pct"] - round((-2 / 3 + 0.5) / 2, 3)) < 1e-9
+    assert abs(k["summe_pct"] - round(-2 / 3 + 0.5, 2)) < 1e-9
+    assert abs(k["mittel_pips"] - round((-20 / 3 + 5) / 2, 1)) < 1e-9

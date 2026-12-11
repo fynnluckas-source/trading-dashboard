@@ -145,3 +145,13 @@ nur mit Daten geprüft werden, die hier nicht verwendet wurden (z. B. 1999 bis 2
   automatisch der vorige, und die Seite zeigt einen Hinweis. Alle Freitage davor, also der ganze Z3-Prüfzeitraum, bleiben bei der
   vorsichtigen Regel (Dienstag + 6 Tage). Das Z3-Ergebnis ist davon nicht berührt. Grund: Die Seite dient der Wochenplanung am
   Wochenende, der Freitagsbericht ist dann bekannt.
+- 11.12.2026 (Claude, auf Fynns Wunsch nach einer Gegenprüfung durch Codex, vor dem ersten Signal des Vorwärtstests):
+  - Ampel-Foto (`ampel_foto.py`, `daten/ampel_fotos.csv`): Jeder Lauf von Samstag bis Montag hält die Ampel des letzten
+    Freitags so fest, wie die Seite sie zeigt, mit Uhrzeit (UTC) und Regelversion. Ein weiteres Foto nur, wenn die Seite
+    danach etwas anderes zeigt. Fotos werden nie geändert. Der Abgleich „mit/gegen die Ampel“ im Journal nutzt ab dem
+    12.12.2026 diese Fotos (bei zwei Fotos das jüngste bis zum Einstiegstag). Ältere Trades bleiben aus den heutigen Daten
+    nachgerechnet und sind auf der Seite so gekennzeichnet. Grund: Nachträglich korrigierte Daten konnten die Ampel alter
+    Freitage verschieben.
+  - Vorwärtstest Ampel (Regel bleibt A1-v1): Ø Ergebnis, Trefferquote und Summe jetzt aus den Wochenwerten, so wie im
+    Regeltext unter „Auswertung“ festgelegt und auf derselben Grundlage wie der Zufallstest (vorher je Signal). Neue Spalte
+    `erfasst_um` mit der Uhrzeit der Erfassung. Noch kein Signal erfasst, also keine Ergebnisse gesehen.

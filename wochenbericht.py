@@ -104,7 +104,7 @@ def vorwaertstest(p, heute, vt):
         p("")
     p(f"**Zwischenstand** (Haltedauer {vt['haupt']} Wochen, ohne Spread und Swap):")
     p("")
-    p("| Stand | Was | Signale | Treffer | Ø je Signal | Summe | Zufall (p) | Lesart |")
+    p("| Stand | Was | Signale | Treffer (Wochen) | Ø je Woche | Summe | Zufall (p) | Lesart |")
     p("|---|---|---|---|---|---|---|---|")
     h = str(vt["haupt"])
     for s in vt["stichtage"]:

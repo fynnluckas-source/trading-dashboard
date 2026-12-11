@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import ampel_foto
 import check_quellen
 import config
 import ff_kalender
@@ -61,11 +62,15 @@ def baue(quellen=None, ff_status=None):
     except Exception as e:
         print(f"::warning::Vorwärtstest konnte nicht aufbereitet werden: {e}")
         vt = None
+    journal = {"url": config.JOURNAL_URL, "ampeln": {}, "fotos": {}}
     try:
-        journal = {"url": config.JOURNAL_URL, "ampeln": fundamental_seite.ampel_verlauf()}
+        journal["ampeln"] = fundamental_seite.ampel_verlauf()      # nachgerechnet, nur für Wochen ohne Foto
     except Exception as e:
         print(f"::warning::Ampel-Verlauf für das Journal fehlt: {e}")
-        journal = {"url": config.JOURNAL_URL, "ampeln": {}}
+    try:
+        journal["fotos"] = ampel_foto.fuer_journal()                # so, wie die Seite die Ampel am Wochenende zeigte
+    except Exception as e:
+        print(f"::warning::Ampel-Fotos für das Journal fehlen: {e}")
     daten = {
         "fundamental": fund,
         "journal": journal,

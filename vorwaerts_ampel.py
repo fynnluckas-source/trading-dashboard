@@ -21,6 +21,10 @@ Vorab festgelegt (die Regeln werden NICHT mehr geändert, jede Zeile trägt die 
   Lesart:    Spricht für die Ampel, wenn Ø Ergebnis > 0, Trefferquote > 50 % und p < 0,05. Haupthorizont sind 4 Wochen
              (Fynns Haltedauer 1 bis 4 Wochen). Bis 12 Monate ist alles ein Zwischenstand.
 
+Korrektur 11.12.2026, vor dem ersten Signal (Regel bleibt A1-v1): Ø Ergebnis, Trefferquote und Summe werden wie oben unter
+"Auswertung" festgelegt aus den Wochenwerten gerechnet, also auf derselben Grundlage wie der Zufallstest (vorher je Signal).
+Neue Spalte erfasst_um: Uhrzeit der Erfassung (UTC). Was die Seite als Ampel zeigt, hält zusätzlich ampel_foto.py fest.
+
 Start:  .venv/Scripts/python.exe vorwaerts_ampel.py
 """
 import sys
@@ -46,7 +50,8 @@ ZUFALLSLAEUFE = 5000
 SEED = 20261211
 KORB = "USD-Korb"
 SPALTEN = (["signal_freitag", "erfasst_am", "regel", "art", "signal", "paar", "richtung", "einstieg_soll", "einstieg_datum", "einstieg_kurs"]
-           + [f"{x}_{h}w" for h in HORIZONTE for x in ("aus_datum", "aus_kurs", "pct", "pips")])
+           + [f"{x}_{h}w" for h in HORIZONTE for x in ("aus_datum", "aus_kurs", "pct", "pips")]
+           + ["erfasst_um"])
 TAG = pd.Timedelta(days=1)
 
 
@@ -54,7 +59,9 @@ TAG = pd.Timedelta(days=1)
 
 def lade_log(pfad=None):
     pfad = Path(pfad or LOG)
-    return pd.read_csv(pfad, dtype=str, keep_default_na=False) if pfad.exists() else pd.DataFrame(columns=SPALTEN)
+    if not pfad.exists():
+        return pd.DataFrame(columns=SPALTEN)
+    return pd.read_csv(pfad, dtype=str, keep_default_na=False).reindex(columns=SPALTEN, fill_value="")
 
 
 def speichere_log(df, pfad=None):
@@ -92,9 +99,11 @@ def signale(fak, freitag):
     return aus
 
 
-def erfassen(fak, heute, pfad=None):
-    """Hält die Signale des letzten Freitags fest (Samstag bis Montag). Gibt die Zahl neuer Zeilen zurück."""
+def erfassen(fak, heute, pfad=None, jetzt=None):
+    """Hält die Signale des letzten Freitags fest (Samstag bis Montag). Gibt die Zahl neuer Zeilen zurück.
+    jetzt: Zeitpunkt der Erfassung für die Spalte erfasst_um (Standard: jetzt, UTC)."""
     heute = pd.Timestamp(heute).normalize()
+    um = (pd.Timestamp.now(tz="UTC") if jetzt is None else pd.Timestamp(jetzt)).strftime("%Y-%m-%dT%H:%MZ")
     fr = letzter_freitag(heute)
     if not MIN_TAGE_NACH_FREITAG <= (heute - fr).days <= MAX_TAGE_NACH_FREITAG:
         return 0
@@ -106,13 +115,13 @@ def erfassen(fak, heute, pfad=None):
     zeilen = []
     for art, sig, paar, richtung in signale(fak, fr):
         z = {s: "" for s in SPALTEN}
-        z.update({"signal_freitag": fr.strftime("%Y-%m-%d"), "erfasst_am": heute.strftime("%Y-%m-%d"), "regel": REGEL,
+        z.update({"signal_freitag": fr.strftime("%Y-%m-%d"), "erfasst_am": heute.strftime("%Y-%m-%d"), "erfasst_um": um, "regel": REGEL,
                   "art": art, "signal": sig, "paar": paar, "richtung": richtung,
                   "einstieg_soll": (fr + 3 * TAG).strftime("%Y-%m-%d")})
         zeilen.append(z)
     if not zeilen:                                          # Woche ohne Signal trotzdem festhalten
         z = {s: "" for s in SPALTEN}
-        z.update({"signal_freitag": fr.strftime("%Y-%m-%d"), "erfasst_am": heute.strftime("%Y-%m-%d"), "regel": REGEL,
+        z.update({"signal_freitag": fr.strftime("%Y-%m-%d"), "erfasst_am": heute.strftime("%Y-%m-%d"), "erfasst_um": um, "regel": REGEL,
                   "art": "keins", "signal": "kein Signal", "einstieg_soll": (fr + 3 * TAG).strftime("%Y-%m-%d")})
         zeilen.append(z)
     speichere_log(pd.concat([log, pd.DataFrame(zeilen)], ignore_index=True), pfad)
@@ -214,7 +223,9 @@ def lesart(n_wochen, mittel, treffer, p):
 
 
 def kennzahlen(log, art, h, stichtag=None):
-    """Kennzahlen einer Art (paar/waehrung) für Horizont h, nur mit Ergebnissen, deren Ausstieg bis `stichtag` feststand."""
+    """Kennzahlen einer Art (paar/waehrung) für Horizont h, nur mit Ergebnissen, deren Ausstieg bis `stichtag` feststand.
+    Alles auf Wochenbasis wie der Zufallstest: Ø = Durchschnitt der Wochenwerte, Treffer = Anteil Wochen im Plus,
+    Summe = Wochenwerte zusammengezählt (je Woche gleicher Einsatz, verteilt auf ihre Signale)."""
     t = log[(log["art"] == art) & (log[f"pct_{h}w"] != "")].copy()
     if stichtag is not None:
         t = t[pd.to_datetime(t[f"aus_datum_{h}w"]) <= pd.Timestamp(stichtag)]
@@ -223,12 +234,13 @@ def kennzahlen(log, art, h, stichtag=None):
                 "p": None, "lesart": lesart(0, 0, 0, None)}
     pct = t[f"pct_{h}w"].astype(float)
     pips = pd.to_numeric(t[f"pips_{h}w"], errors="coerce")
-    woche = pct.groupby(t["signal_freitag"]).mean().sort_index()
+    woche = pct.groupby(t["signal_freitag"]).mean().sort_index()           # je Signalwoche der Durchschnitt ihrer Signale
+    pips_woche = pips.groupby(t["signal_freitag"]).mean().dropna()
     p = zufall_p(woche.values, h)
-    treffer = round(float((pct > 0).mean() * 100), 1)
-    mittel = round(float(pct.mean()), 3)
+    treffer = round(float((woche > 0).mean() * 100), 1)                   # Anteil der Wochen im Plus
+    mittel = round(float(woche.mean()), 3)
     return {"signale": int(len(t)), "wochen": int(len(woche)), "trefferquote": treffer, "mittel_pct": mittel,
-            "summe_pct": round(float(pct.sum()), 2), "mittel_pips": None if pips.dropna().empty else round(float(pips.mean()), 1),
+            "summe_pct": round(float(woche.sum()), 2), "mittel_pips": None if pips_woche.empty else round(float(pips_woche.mean()), 1),
             "p": None if p is None else round(p, 3), "lesart": lesart(len(woche), mittel, treffer, p)}
 
 
