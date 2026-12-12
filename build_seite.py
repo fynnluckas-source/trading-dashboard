@@ -15,6 +15,7 @@ import sys
 import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -28,6 +29,7 @@ import vorwaerts_ampel
 
 HIER = Path(__file__).parent
 DOCS = HIER / "docs"
+BERLIN = ZoneInfo("Europe/Berlin")   # der Lauf bei GitHub hat englische Zeit (UTC), die Seite zeigt deutsche
 
 
 def baue(quellen=None, ff_status=None):
@@ -42,23 +44,24 @@ def baue(quellen=None, ff_status=None):
             print(f"::warning::Quellenprüfung fehlgeschlagen: {e}")
             quellen = []
     jetzt = datetime.now(timezone.utc)
+    heute = jetzt.astimezone(BERLIN).date()
     try:
-        kal = kalender.berechne(datetime.now().date())
+        kal = kalender.berechne(heute)
     except Exception as e:
         print(f"::warning::Kalender konnte nicht berechnet werden: {e}")
         kal = None
     try:
-        ff = ff_kalender.fuer_seite(datetime.now().date(), status=ff_status)
+        ff = ff_kalender.fuer_seite(heute, status=ff_status)
     except Exception as e:
         print(f"::warning::Kalender von Forex Factory konnte nicht aufbereitet werden: {e}")
         ff = None
     try:
-        fund = fundamental_seite.berechne(datetime.now().date())
+        fund = fundamental_seite.berechne(heute)
     except Exception as e:
         print(f"::warning::Fundamental-Überblick konnte nicht berechnet werden: {e}")
         fund = None
     try:
-        vt = vorwaerts_ampel.zusammenfassung(datetime.now().date())
+        vt = vorwaerts_ampel.zusammenfassung(heute)
     except Exception as e:
         print(f"::warning::Vorwärtstest konnte nicht aufbereitet werden: {e}")
         vt = None
@@ -80,7 +83,7 @@ def baue(quellen=None, ff_status=None):
         "quellen": quellen,
         "maerkte": list(config.MAERKTE),
         "gebaut_iso": jetzt.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "gebaut": datetime.now().strftime("%d.%m.%Y %H:%M"),
+        "gebaut": jetzt.astimezone(BERLIN).strftime("%d.%m.%Y %H:%M"),
         "stand": stand.strftime("%Y-%m-%d"), "alter": int(alter),
     }
     html = (HIER / "seite_vorlage.html").read_text(encoding="utf-8")

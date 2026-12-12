@@ -3,3 +3,7 @@ name = "trading-journal"
 main = "journal.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+
+# Zeitgeber: startet den Lauf "Dashboard aktualisieren" bei GitHub pünktlich (englische Zeit UTC, also 7:15 bzw. 18:00 Uhr deutscher Winterzeit)
+[triggers]
+crons = ["15 6 * * *", "0 17 * * 0"]

@@ -143,3 +143,30 @@ test("Löschen: falscher Schlüssel 401, fremde Seite 403, beides ohne Änderung
 test("unbekannter Weg: 404", async () => {
   assert.equal((await rufe("DELETE", "/trades/abc")).status, 404);
 });
+
+// ------------------------------------------------------------ Zeitgeber
+
+async function zeitgeber(env, status = 204) {
+  const alt = globalThis.fetch, gesehen = [];
+  globalThis.fetch = async (url, opt) => { gesehen.push({ url, opt }); return new Response(status === 204 ? null : "kaputt", { status }); };
+  const warten = [];
+  try {
+    await worker.scheduled({ cron: "15 6 * * *" }, env, { waitUntil: p => warten.push(p) });
+    await Promise.all(warten);
+    return gesehen;
+  } finally { globalThis.fetch = alt; }
+}
+
+test("Zeitgeber startet den Lauf bei GitHub, nur update.yml auf main, mit dem Schlüssel", async () => {
+  const g = await zeitgeber({ ...ENV, GITHUB_TOKEN: "gh-test" });
+  assert.equal(g.length, 1);
+  assert.equal(g[0].url, "https://api.github.com/repos/fynnluckas-source/trading-dashboard/actions/workflows/update.yml/dispatches");
+  assert.equal(g[0].opt.method, "POST");
+  assert.equal(g[0].opt.headers.Authorization, "Bearer gh-test");
+  assert.deepEqual(JSON.parse(g[0].opt.body), { ref: "main" });
+});
+
+test("Zeitgeber ohne Schlüssel oder bei Ablehnung: Fehler statt still nichts", async () => {
+  await assert.rejects(zeitgeber(ENV), /GITHUB_TOKEN fehlt/);
+  await assert.rejects(zeitgeber({ ...ENV, GITHUB_TOKEN: "abgelaufen" }, 401), /nicht gestartet: 401/);
+});

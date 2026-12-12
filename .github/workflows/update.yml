@@ -1,7 +1,7 @@
 name: Dashboard aktualisieren
 
 on:
-  schedule:
+  schedule:                 # Reserve: GitHub startet geplante Läufe oft Stunden zu spät. Pünktlich stößt der Zeitgeber im Cloudflare-Helfer an (worker/wrangler.toml).
     - cron: "15 6 * * *"   # täglich 06:15 UTC (08:15 Uhr deutscher Sommerzeit)
     - cron: "0 17 * * 0"   # zusätzlich sonntags 17:00 UTC: Forex Factory hat dann sicher die neue Woche
   workflow_dispatch:        # Knopf "Run workflow" für einen Lauf von Hand
@@ -24,6 +24,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}   # neuester Stand des Zweigs, falls dieser Lauf hinter einem anderen gewartet hat (sonst scheitert das Speichern)
 
       - uses: actions/setup-python@v5
         with:
