@@ -101,7 +101,7 @@
   .wz-pct b { font-weight: 600; } .wz-pct .l { color: var(--gruen); } .wz-pct .n { color: var(--text); } .wz-pct .s { color: var(--rot); }
   .wz-ampel { text-align: right; }
   .wz-vw { font-size: 11px; color: var(--leise); margin-top: 3px; }
-  .wz-vw b { color: var(--gelb); font-weight: 500; }
+  .wz-vw b { font-weight: 600; } .wz-vw .long { color: var(--gruen); } .wz-vw .short { color: var(--rot); } .wz-vw .neutral { color: var(--leise); }
   @media (max-width: 600px) { .wz { grid-template-columns: 52px minmax(0, 1fr) 76px; gap: 10px; padding: 14px 2px; } .wz-name { display: none; } .wz-pct { font-size: 11.5px; } }
   .wliste .wdetail { padding: 4px 6px 18px; border-bottom: 1px solid var(--linie); background: var(--karte); }
   .wfak { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -378,7 +378,7 @@ function fundamentalAnzeige() {
       <div><div class="wz-code">${w.waehrung}</div><div class="wz-name">${w.name}</div></div>
       <div><div class="balken"><div style="width:${w.pct_long}%;background:var(--gruen)"></div><div style="width:${w.pct_neutral}%;background:var(--leise);opacity:.35"></div><div style="width:${w.pct_short}%;background:var(--rot)"></div></div>
         <div class="wz-pct"><b class="l">${w.pct_long} %</b> long · <b class="n">${w.pct_neutral} %</b> neutral · <b class="s">${w.pct_short} %</b> short</div></div>
-      <div class="wz-ampel">${ampel(w.ampel)}${w.ampel_vorwoche && w.ampel_vorwoche !== w.ampel ? `<div class="wz-vw">Vorwoche <b>${AW[w.ampel_vorwoche] || w.ampel_vorwoche}</b></div>` : ""}</div></button>
+      <div class="wz-ampel">${ampel(w.ampel)}${w.ampel_vorwoche && w.ampel_vorwoche !== w.ampel ? `<div class="wz-vw">Vorwoche <b class="${w.ampel_vorwoche}">${AW[w.ampel_vorwoche] || w.ampel_vorwoche}</b></div>` : ""}</div></button>
     <div class="wdetail" data-wd="${w.waehrung}" hidden><div class="wfak">
       <div><h4 style="color:var(--gruen)">Long · ${w.long}</h4>${liste(w.faktoren_long)}</div>
       <div><h4 class="leise">Neutral · ${w.neutral}</h4>${neutral}</div>
