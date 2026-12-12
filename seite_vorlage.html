@@ -5,48 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trading Dashboard</title>
 <style>
+  /* Look seit 12.12.2026: dunkel, ruhig, wenig Farbe. Farbe nur dort, wo eine Aussage steckt. */
   :root {
-    --bg: #f6f7f9; --karte: #ffffff; --text: #1b1f27; --leise: #5b6472; --linie: #dfe3ea;
-    --hoch: 59, 130, 246;   /* Index hoch: Blau */
-    --tief: 245, 158, 11;   /* Index tief: Orange */
-    --gruen: #1a8a4a; --gelb: #b7791f; --rot: #c53030; --akzent: #2b5fd9;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0f1218; --karte: #171b23; --text: #e8ebf0; --leise: #98a1b0; --linie: #2a303b;
-      --hoch: 96, 165, 250; --tief: 251, 176, 64;
-      --gruen: #4ade80; --gelb: #fbbf24; --rot: #f87171; --akzent: #7aa2ff;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #0f1218; --karte: #171b23; --text: #e8ebf0; --leise: #98a1b0; --linie: #2a303b;
-    --hoch: 96, 165, 250; --tief: 251, 176, 64;
-    --gruen: #4ade80; --gelb: #fbbf24; --rot: #f87171; --akzent: #7aa2ff;
+    color-scheme: dark;
+    --bg: #0b0d11; --karte: #12151b; --karte2: #171b22; --text: #e6e8ec; --leise: #7d8594; --linie: #1f242d; --linie2: #2a303b;
+    --hoch: 96, 165, 250;   /* Index hoch: Blau */
+    --tief: 251, 176, 64;   /* Index tief: Orange */
+    --gruen: #3fb68b; --gelb: #e0a43a; --rot: #e5484d; --akzent: #8ab4ff;
+    --gruen-t: rgba(63, 182, 139, .12); --rot-t: rgba(229, 72, 77, .12); --akzent-t: rgba(138, 180, 255, .14);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  h2 { font-size: 17px; margin: 28px 0 10px; }
+  body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased;
+         font: 14.5px/1.55 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 16px 56px; }
+  h1 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 2px; }
+  h2 { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--leise); margin: 32px 0 12px; }
+  h2 span { text-transform: none; letter-spacing: 0; font-size: 13px !important; margin-left: 6px; }
+  h3 { font-weight: 600; }
+  a { color: var(--akzent); text-decoration: none; } a:hover { text-decoration: underline; }
   .leise { color: var(--leise); }
-  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 14px 16px; }
+  #kopfzeile { font-size: 12.5px; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 14px 16px; }
   .status { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-top: 12px; }
   .quellen { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
-  .punkt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .punkt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
   .gruen { background: var(--gruen); } .gelb { background: var(--gelb); } .rot { background: var(--rot); }
   .reihe { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; align-items: center; }
-  button { font: inherit; color: var(--text); background: var(--karte); border: 1px solid var(--linie);
-           border-radius: 8px; padding: 6px 12px; cursor: pointer; }
-  button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  button { font: inherit; font-size: 13px; color: var(--leise); background: transparent; border: 1px solid var(--linie2);
+           border-radius: 8px; padding: 5px 12px; cursor: pointer; transition: color .15s, background .15s, border-color .15s; }
+  button:hover { color: var(--text); border-color: var(--leise); }
+  button[aria-pressed="true"] { background: var(--akzent-t); border-color: transparent; color: var(--akzent); }
   button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .knopf-haupt { background: var(--text) !important; border-color: var(--text) !important; color: var(--bg) !important; font-weight: 600; }
   .scroll { overflow-x: auto; }
   table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 640px; }
-  th, td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--linie); }
-  th { font-weight: 600; font-size: 13px; vertical-align: bottom; }
+  th, td { padding: 9px 10px; text-align: center; border-bottom: 1px solid var(--linie); }
+  tbody tr:last-child td { border-bottom: 0; }
+  th { font-weight: 500; font-size: 11.5px; letter-spacing: .04em; color: var(--leise); vertical-align: bottom; }
   th small { display: block; font-weight: 400; color: var(--leise); }
   td.markt, th.markt { text-align: left; position: sticky; left: 0; background: var(--karte); z-index: 1; }
   td.markt b { display: block; }
+  td.markt small { display: block; color: var(--leise); font-size: 12px; font-weight: 400; }
   td.zelle { min-width: 96px; }
   td.zelle b { font-size: 17px; display: block; line-height: 1.2; }
   td.zelle small { display: block; color: var(--leise); font-size: 12px; line-height: 1.3; }
@@ -60,46 +60,102 @@
   @media (max-width: 600px) { dl { grid-template-columns: 1fr; } dd { margin-bottom: 6px; } #chart { height: 440px; } }
   td.pz { min-width: 118px; } td.pz b { display: block; }
   td.pz.ja { box-shadow: inset 0 0 0 2px var(--gruen); }
-  .kurz { font-size: 13px; }
+  .kurz { font-size: 12.5px; }
   #schart { width: 100%; height: 380px; }
   td.sz { min-width: 58px; font-size: 13px; padding: 6px 4px; } td.sz.rand { box-shadow: inset 0 0 0 2px rgba(var(--hoch), .9); } td.sz.rand.minus { box-shadow: inset 0 0 0 2px rgba(var(--tief), .95); }
   .grosszahl { font-size: 19px; font-weight: 600; }
-  .warn { border-left: 4px solid var(--gelb); }
-  .reiter { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; }
-  .reiter button[aria-selected="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
-  .wl { display: grid; grid-template-columns: 120px minmax(0, 1fr) 86px; gap: 12px; align-items: center; padding: 11px 0; }
+  /* Hinweise: schmale Zeile statt großer Kasten */
+  .karte.warn { background: rgba(224, 164, 58, .06); border: 1px solid rgba(224, 164, 58, .22); border-radius: 10px;
+                padding: 8px 12px; font-size: 13px; color: #d9c7a3; }
+  .karte.warn::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--gelb); margin-right: 8px; vertical-align: 2px; }
+  .karte.ok { background: var(--gruen-t); border-color: transparent; font-size: 13px; padding: 8px 12px; }
+  /* Reiter: schlichter Text, Strich unter dem aktiven */
+  .reiter { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 0 22px; margin: 18px 0 4px; border-bottom: 1px solid var(--linie); }
+  .reiter button { flex: none; border: 0; border-radius: 0; background: none; padding: 10px 0; margin-bottom: -1px; font-size: 14px; color: var(--leise); border-bottom: 2px solid transparent; }
+  .reiter button:hover { color: var(--text); }
+  .reiter button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+  /* Zeilen (Paare) */
+  .wl { display: grid; grid-template-columns: 120px minmax(0, 1fr) 86px; gap: 12px; align-items: center; padding: 12px 0; }
   .wl + .wl, .wdetail + .wl { border-top: 1px solid var(--linie); }
-  .balken { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--linie); }
-  .ampel { display: inline-block; min-width: 72px; text-align: center; padding: 3px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; }
-  .ampel.long { background: rgba(26, 138, 74, .15); color: var(--gruen); }
-  .ampel.short { background: rgba(197, 48, 48, .15); color: var(--rot); }
-  .ampel.neutral { background: var(--linie); color: var(--leise); }
-  .ampel.eher { font-weight: 500; }
+  .wl[data-pp]:hover b { color: var(--akzent); }
+  .balken { display: flex; height: 4px; border-radius: 2px; overflow: hidden; background: var(--linie); gap: 2px; }
+  .balken > div { border-radius: 2px; }
+  /* Ampel: Punkt und Wort statt farbigem Kasten */
+  .ampel { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; font-weight: 600; }
+  .ampel::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+  .ampel.long { color: var(--gruen); }
+  .ampel.short { color: var(--rot); }
+  .ampel.neutral { color: var(--leise); font-weight: 500; }
+  .ampel.neutral::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .ampel.eher { font-weight: 500; opacity: .8; }
+  .ampel.eher::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
   @media (max-width: 600px) { .wl { grid-template-columns: 70px minmax(0, 1fr) 78px; gap: 8px; } .wl .name { display: none; } }
+  /* Übersicht: ruhige Zeilen (Look A) */
+  .wliste { margin-top: 14px; border-top: 1px solid var(--linie); }
+  .wz { display: grid; grid-template-columns: 150px minmax(0, 1fr) 120px; gap: 20px; align-items: center; width: 100%; padding: 16px 6px;
+        background: none; border: 0; border-bottom: 1px solid var(--linie); border-radius: 0; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+  .wz:hover, .wz[aria-expanded="true"] { background: var(--karte); color: var(--text); }
+  .wz-code { font-size: 16px; font-weight: 600; line-height: 1.25; }
+  .wz-name { font-size: 12px; color: var(--leise); }
+  .wz-pct { font-size: 12.5px; color: var(--leise); margin-top: 7px; }
+  .wz-pct b { font-weight: 600; } .wz-pct .l { color: var(--gruen); } .wz-pct .n { color: var(--text); } .wz-pct .s { color: var(--rot); }
+  .wz-ampel { text-align: right; }
+  .wz-vw { font-size: 11px; color: var(--leise); margin-top: 3px; }
+  .wz-vw b { color: var(--gelb); font-weight: 500; }
+  @media (max-width: 600px) { .wz { grid-template-columns: 52px minmax(0, 1fr) 76px; gap: 10px; padding: 14px 2px; } .wz-name { display: none; } .wz-pct { font-size: 11.5px; } }
+  .wliste .wdetail { padding: 4px 6px 18px; border-bottom: 1px solid var(--linie); background: var(--karte); }
+  .wfak { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 600px) { .wfak { grid-template-columns: 1fr; gap: 10px; } }
+  .wfak h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+  .wfak ul { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+  .wfak li { padding: 3px 0; border-top: 1px solid var(--linie); }
+  .wfak li:first-child { border-top: 0; }
+  /* Stärkste Paare: ruhige Liste (Look A) */
+  .pz { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; padding: 16px 6px; border-bottom: 1px solid var(--linie); }
+  .pz-paar { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pz-info { font-size: 12.5px; color: var(--leise); margin-top: 4px; }
+  .pz-info b { color: var(--text); font-weight: 500; }
+  .pz-termine { font-size: 12px; }
+  @media (max-width: 700px) { .pz { grid-template-columns: 1fr; gap: 10px; } }
+  /* Eingeklappte Erklärungen */
+  details.info { margin-top: 12px; font-size: 12.5px; color: var(--leise); }
+  details.info > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; user-select: none; }
+  details.info > summary::-webkit-details-marker { display: none; }
+  details.info > summary::before { content: "i"; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%;
+                                    border: 1px solid var(--linie2); font-size: 10px; font-weight: 600; font-style: italic; }
+  details.info > summary:hover { color: var(--text); }
+  details.info > div { margin-top: 6px; line-height: 1.6; max-width: 820px; }
+  details > summary { color: var(--leise); }
+  /* Kalender */
   table.kal { min-width: 680px; }
-  table.kal td { padding: 7px 8px; font-size: 14px; }
-  table.kal th { font-size: 12px; color: var(--leise); }
-  tr.ktag td { text-align: left; background: var(--bg); font-size: 13px; padding: 6px 8px; }
-  tr.kvorbei td { color: var(--leise); opacity: .75; }
+  table.kal td { padding: 8px 8px; font-size: 13.5px; }
+  table.kal th { font-size: 11px; color: var(--leise); }
+  tr.ktag td { text-align: left; background: var(--karte2); font-size: 12px; padding: 7px 10px; letter-spacing: .02em; }
+  tr.kvorbei td { color: var(--leise); opacity: .6; }
   .kheute { color: var(--akzent); font-weight: 600; margin-left: 6px; }
   .kzeit { white-space: nowrap; min-width: 70px; }
   .knext { color: var(--gruen); margin-right: 4px; }
-  .kimp { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; }
+  .kimp { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: 0; }
   .kwert { white-space: nowrap; min-width: 70px; }
   a.kname { color: inherit; text-decoration: none; } a.kname:hover { text-decoration: underline; }
-  td.kwert a { color: var(--akzent); text-decoration: none; font-size: 13px; }
-  table.vt td { padding: 7px 8px; font-size: 14px; } table.vt th { font-size: 12px; color: var(--leise); }
-  table.vt td small { display: block; color: var(--leise); font-size: 12px; white-space: nowrap; }
+  td.kwert a { color: var(--akzent); text-decoration: none; font-size: 12.5px; }
+  table.vt td { padding: 8px 8px; font-size: 13.5px; } table.vt th { font-size: 11px; color: var(--leise); }
+  table.vt td small { display: block; color: var(--leise); font-size: 11.5px; white-space: nowrap; }
   .plus { color: var(--gruen); font-weight: 600; } .minus { color: var(--rot); font-weight: 600; }
-  .jchip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--linie); color: var(--text); border: 1px solid var(--linie); }
-  button.jchip { cursor: pointer; } button.jchip[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
-  .jbild { height: 72px; max-width: 140px; object-fit: cover; border-radius: 6px; border: 1px solid var(--linie); display: block; }
+  /* Journal */
+  .jchip { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--karte2); color: var(--text); border: 1px solid var(--linie2); }
+  button.jchip { cursor: pointer; color: var(--leise); } button.jchip[aria-pressed="true"] { background: var(--akzent-t); border-color: transparent; color: var(--akzent); }
+  .jbild { height: 72px; max-width: 140px; object-fit: cover; border-radius: 8px; border: 1px solid var(--linie); display: block; }
   .jbildrahmen { position: relative; display: inline-block; } .jbildrahmen.weg img { opacity: .3; }
-  .jbildrahmen button { position: absolute; top: 2px; right: 2px; padding: 0 6px; font-size: 13px; line-height: 20px; }
+  .jbildrahmen button { position: absolute; top: 2px; right: 2px; padding: 0 6px; font-size: 13px; line-height: 20px; background: var(--bg); color: var(--text); }
   .jgitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; margin-top: 8px; }
-  .jfeld { display: block; margin-top: 8px; } .jfeld > span { display: block; font-size: 12px; color: var(--leise); font-weight: 600; }
-  .jfeld input:not([type="file"]), .jfeld textarea, #jschluessel { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--linie); border-radius: 8px; padding: 6px 10px; width: 100%; }
+  .jfeld { display: block; margin-top: 10px; } .jfeld > span { display: block; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--leise); font-weight: 600; margin-bottom: 2px; }
+  .jfeld input:not([type="file"]), .jfeld textarea, #jschluessel { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--linie2); border-radius: 8px; padding: 7px 10px; width: 100%; }
+  .jfeld input:focus, .jfeld textarea:focus, #jschluessel:focus { outline: none; border-color: var(--akzent); }
+  .jfeld input[type="date"] { color-scheme: dark; }
   .jfeld textarea { resize: vertical; }
+  input[type="file"] { font: inherit; font-size: 13px; color: var(--leise); }
+  input[type="file"]::file-selector-button { font: inherit; font-size: 13px; color: var(--text); background: transparent; border: 1px solid var(--linie2); border-radius: 8px; padding: 5px 12px; margin-right: 10px; cursor: pointer; }
   .jfeld .reihe button { padding: 4px 10px; }
 </style>
 </head>
@@ -126,6 +182,8 @@
 
 <script>
 const DATA = __DATEN__;
+// Erklärtexte eingeklappt hinter einem kleinen i (Look seit 12.12.2026). Ein Tipp darauf zeigt sie.
+const info = (text, titel = "So ist das zu lesen") => `<details class="info"><summary>${titel}</summary><div>${text}</div></details>`;
 
 function hinweise() {
   const h = [];
@@ -217,7 +275,7 @@ function kalenderAnzeige() {
       ${K.warnung ? `<div class="karte warn"><b>Hinweis:</b> ${K.warnung}</div>` : ""}
       ${K.daten_warnung ? `<div class="karte warn"><b>Hinweis:</b> ${K.daten_warnung}</div>` : ""}
       <div class="karte scroll"><table style="min-width:680px"><thead><tr><th class="markt">Währung</th><th>Nächster Zinsentscheid</th><th>Danach</th><th>Inflation und Arbeitsmarkt</th><th style="text-align:left">Anmerkung</th></tr></thead><tbody>${kurz}</tbody></table></div>
-      <div class="leise kurz" style="margin-top:6px">Die Termine für Inflation und Arbeitsmarkt stammen aus den amtlichen Terminkalendern (BLS, EZB/Eurostat, ONS, Statistikämter Japan, Australien, Kanada, Neuseeland), Stand ${K.daten_stand ? datj(K.daten_stand) : "–"}. Manche Ämter legen nur wenige Monate im Voraus fest. Nachtragen: ${K.daten_pflege || "–"}.</div>`;
+      ${info(`Die Termine für Inflation und Arbeitsmarkt stammen aus den amtlichen Terminkalendern (BLS, EZB/Eurostat, ONS, Statistikämter Japan, Australien, Kanada, Neuseeland), Stand ${K.daten_stand ? datj(K.daten_stand) : "–"}. Manche Ämter legen nur wenige Monate im Voraus fest. Nachtragen: ${K.daten_pflege || "–"}.`, "Quellen und Pflege")}`;
   }
 
   function zeichne() {
@@ -232,7 +290,7 @@ function kalenderAnzeige() {
       <div class="reihe kurz"><span class="leise" style="min-width:86px">Währungen</span>${WL.map(w => knopf("waehrung", w, w, !S.aus.includes(w))).join("")}</div>
       ${tabelle(von, bis)}
       ${zinsTabelle()}
-      <div class="leise kurz" style="margin-top:10px">Termine, Forecast und Previous kommen aus dem offiziellen Wochen-Export von Forex Factory und werden jeden Tag neu geholt. Alle Zeiten in deutscher Zeit. <b>Das Actual ist nicht im Export enthalten</b>, und die Kalenderseite von Forex Factory erlaubt keinen automatischen Abruf. Ein Klick auf „auf FF ↗“ oder den Namen des Termins öffnet ihn bei Forex Factory, dort steht das Actual. Forecast ist die Prognose von Analysten, nicht die Erwartung des Marktes. „≈“ heißt, die Uhrzeit steht noch nicht genau fest. Die nächste Woche gibt es erst ab Sonntag. Der nächste Zinsentscheid je Währung stammt aus der eigenen Liste (von den Webseiten der Notenbanken, Stand ${K ? datj(K.stand_liste) : "–"}, reicht bis ${K ? datj(K.letzter_termin) : "–"}). Nur Anzeige, kein Teil der Bewertung.</div>`;
+      ${info(`Termine, Forecast und Previous kommen aus dem offiziellen Wochen-Export von Forex Factory und werden jeden Tag neu geholt. Alle Zeiten in deutscher Zeit. <b>Das Actual ist nicht im Export enthalten</b>, und die Kalenderseite von Forex Factory erlaubt keinen automatischen Abruf. Ein Klick auf „auf FF ↗“ oder den Namen des Termins öffnet ihn bei Forex Factory, dort steht das Actual. Forecast ist die Prognose von Analysten, nicht die Erwartung des Marktes. „≈“ heißt, die Uhrzeit steht noch nicht genau fest. Die nächste Woche gibt es erst ab Sonntag. Der nächste Zinsentscheid je Währung stammt aus der eigenen Liste (von den Webseiten der Notenbanken, Stand ${K ? datj(K.stand_liste) : "–"}, reicht bis ${K ? datj(K.letzter_termin) : "–"}). Nur Anzeige, kein Teil der Bewertung.`, "Woher die Termine kommen")}`;
   }
 
   el.addEventListener("click", e => {
@@ -310,23 +368,33 @@ function fundamentalAnzeige() {
   const wt = s => ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(s + "T12:00:00").getDay()];
   const typ = {zins: "Zinsentscheid", inflation: "Inflation", arbeit: "Arbeitsmarkt"};
   const ampel = a => `<span class="ampel ${a}">${a === "long" ? "Long" : a === "short" ? "Short" : "Neutral"}</span>`;
-  const fn = ks => ks.map(k => F.faktoren[k].split(" (")[0]).join(", ") || "keiner";
-  const zeilen = F.waehrungen.map(w => `<div class="wl" data-w="${w.waehrung}" style="cursor:pointer">
-      <div><b style="font-size:16px">${w.waehrung}</b><div class="leise name" style="font-size:12px">${w.name}</div></div>
-      <div><div class="balken"><div style="width:${w.pct_long}%;background:var(--gruen)"></div><div style="width:${w.pct_neutral}%;background:var(--leise);opacity:.45"></div><div style="width:${w.pct_short}%;background:var(--rot)"></div></div>
-        <div class="leise" style="font-size:12px;margin-top:4px">${w.pct_long} % long · ${w.pct_neutral} % neutral · ${w.pct_short} % short</div></div>
-      <div style="text-align:right">${ampel(w.ampel)}${w.ampel_vorwoche && w.ampel_vorwoche !== w.ampel ? `<div class="leise" style="font-size:11px;margin-top:3px">Vorwoche ${w.ampel_vorwoche === "long" ? "Long" : w.ampel_vorwoche === "short" ? "Short" : "Neutral"}</div>` : ""}</div></div><div class="wdetail leise" data-wd="${w.waehrung}" hidden style="font-size:13px;padding:0 0 10px"><span style="color:var(--gruen)">Long:</span> ${fn(w.faktoren_long)}<br><span style="color:var(--rot)">Short:</span> ${fn(w.faktoren_short)}<br>Neutral: der Rest</div>`).join("");
-  const karten = F.top_paare.map(p => `<div class="karte" style="padding:12px 14px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${p.paar}</b><span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div>
-      <div class="leise" style="font-size:13px;margin-top:6px">stark: <b style="color:var(--text)">${p.stark}</b> · schwach: <b style="color:var(--text)">${p.schwach}</b></div>
-      <div data-pt="${p.paar}" style="font-size:12px;margin-top:8px;padding-top:6px;border-top:1px solid var(--linie)">${paarTermine(p.paar)}</div></div>`).join("");
+  const AW = {long: "Long", short: "Short", neutral: "Neutral"};
+  const alleF = Object.keys(F.faktoren || {});
+  const liste = ks => ks.length ? `<ul>${ks.map(k => `<li>${F.faktoren[k].split(" (")[0]}</li>`).join("")}</ul>` : `<div class="leise" style="font-size:13px">keiner</div>`;
+  const zeilen = F.waehrungen.map(w => {
+    const rest = alleF.filter(k => !w.faktoren_long.includes(k) && !w.faktoren_short.includes(k));
+    const neutral = rest.length === w.neutral ? liste(rest) : `<div class="leise" style="font-size:13px">der Rest</div>`;
+    return `<button type="button" class="wz" data-w="${w.waehrung}" aria-expanded="false">
+      <div><div class="wz-code">${w.waehrung}</div><div class="wz-name">${w.name}</div></div>
+      <div><div class="balken"><div style="width:${w.pct_long}%;background:var(--gruen)"></div><div style="width:${w.pct_neutral}%;background:var(--leise);opacity:.35"></div><div style="width:${w.pct_short}%;background:var(--rot)"></div></div>
+        <div class="wz-pct"><b class="l">${w.pct_long} %</b> long · <b class="n">${w.pct_neutral} %</b> neutral · <b class="s">${w.pct_short} %</b> short</div></div>
+      <div class="wz-ampel">${ampel(w.ampel)}${w.ampel_vorwoche && w.ampel_vorwoche !== w.ampel ? `<div class="wz-vw">Vorwoche <b>${AW[w.ampel_vorwoche] || w.ampel_vorwoche}</b></div>` : ""}</div></button>
+    <div class="wdetail" data-wd="${w.waehrung}" hidden><div class="wfak">
+      <div><h4 style="color:var(--gruen)">Long · ${w.long}</h4>${liste(w.faktoren_long)}</div>
+      <div><h4 class="leise">Neutral · ${w.neutral}</h4>${neutral}</div>
+      <div><h4 style="color:var(--rot)">Short · ${w.short}</h4>${liste(w.faktoren_short)}</div></div></div>`;
+  }).join("");
+  const karten = F.top_paare.map(p => `<div class="pz">
+      <div><div class="pz-paar">${p.paar} <span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div>
+        <div class="pz-info">stark <b>${p.stark}</b> · schwach <b>${p.schwach}</b></div></div>
+      <div class="pz-termine" data-pt="${p.paar}">${paarTermine(p.paar)}</div></div>`).join("");
   const P = F.pruefung;
-  el.innerHTML = `<div class="karte" style="margin-top:10px;padding:4px 16px">${zeilen}</div>
-    <div class="leise kurz" style="margin-top:6px">Anteil der 11 Faktoren, bei denen die Währung zu den 3 stärksten (long) oder 3 schwächsten (short) gehört. Ampel Long oder Short ab 2 Faktoren Mehrheit. Tippe auf eine Währung, dann siehst du, welche Faktoren es sind.</div>
+  el.innerHTML = `<div class="wliste">${zeilen}</div>
+    <div class="leise kurz" style="margin-top:10px">Tippe auf eine Währung, dann siehst du, welche Faktoren für long, neutral und short sprechen.</div>
+    ${info(`Anteil der 11 Faktoren, bei denen die Währung zu den 3 stärksten (long) oder 3 schwächsten (short) gehört. Ampel Long oder Short ab 2 Faktoren Mehrheit. Die Prozente zählen Faktoren, sie sind keine Gewinnwahrscheinlichkeit. ${P ? `Im Test ${P.von} bis ${P.bis} hatte die Auswahl ${P.bestanden ? "einen belegten Vorsprung" : "keinen belegten Vorsprung"}.` : ""} Nutze sie zum Sortieren, das letzte Wort hat deine Technik.`)}
     <h2>Stärkste Paare der Woche</h2>
     ${karten ? ptWahl() + ptReichweite() : ""}
-    ${karten ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">${karten}</div>` : `<div class="karte leise">Diese Woche ist keine Währung klar long oder short, deshalb gibt es kein starkes Paar.</div>`}
-    <div class="leise kurz" style="margin-top:14px">Die Prozente zählen Faktoren, sie sind keine Gewinnwahrscheinlichkeit. ${P ? `Im Test ${P.von} bis ${P.bis} hatte die Auswahl ${P.bestanden ? "einen belegten Vorsprung" : "keinen belegten Vorsprung"}.` : ""} Nutze sie zum Sortieren, das letzte Wort hat deine Technik.</div>`;
+    ${karten ? `<div class="wliste" style="margin-top:4px">${karten}</div>` : `<div class="karte leise">Diese Woche ist keine Währung klar long oder short, deshalb gibt es kein starkes Paar.</div>`}`;
   paareAnzeige();
 }
 
@@ -341,7 +409,8 @@ function paareAnzeige() {
   el.innerHTML = `<div style="margin-top:12px">${ptWahl()}${ptReichweite()}</div>` + gruppe("Klar: starke gegen schwache Währung", klar, "Diese Woche keine.") +
     gruppe("Eher: eine Seite neutral", eher, "Diese Woche keine.") +
     gruppe("Neutral: beide Seiten gleich", neutral, "Keine.") +
-    `<div class="leise kurz" style="margin-top:8px">Die Einstufung kommt aus den Ampeln der beiden Währungen in der Übersicht. Long heißt: das Paar kaufen, also die erste Währung stärker als die zweite. Tippe auf ein Paar, dann siehst du die Termine beider Währungen.</div>`;
+    `<div class="leise kurz" style="margin-top:10px">Tippe auf ein Paar, dann siehst du die Termine beider Währungen.</div>` +
+    info("Die Einstufung kommt aus den Ampeln der beiden Währungen in der Übersicht. Long heißt: das Paar kaufen, also die erste Währung stärker als die zweite.");
 }
 
 function vorwaertsAnzeige() {
@@ -351,7 +420,7 @@ function vorwaertsAnzeige() {
   const zahl = (x, st = 2, plus = true) => x == null ? "–" : (plus && x > 0 ? "+" : "") + x.toFixed(st).replace(".", ",");
   const kurs = (x, paar) => x == null ? "–" : x.toFixed(paar === "USD-Korb" ? 4 : paar.endsWith("JPY") ? 3 : 5).replace(".", ",");
   const kl = x => x > 0 ? "plus" : x < 0 ? "minus" : "";
-  const erklaerung = `<div class="leise kurz" style="margin-top:8px">So läuft der Test: Jeden Samstag hält die Seite die Signale vom Freitag fest (alle klaren Paare und jede Währung mit Ampel Long oder Short, gemessen gegen den US-Dollar; den Dollar selbst gegen den Durchschnitt der anderen 7, „USD-Korb“). Danach ändert sich am Signal nichts mehr. Einstieg mit dem EZB-Referenzkurs am Montag (gegen 14:15 Uhr), Ergebnis nach 1, 2 und 4 Wochen, wieder mit dem EZB-Kurs am Montag. Ohne Spread und Swap. Die Rohdaten stehen in <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/daten/vorwaertstest_ampel.csv" target="_blank" rel="noopener">daten/vorwaertstest_ampel.csv</a> auf GitHub.</div>`;
+  const erklaerung = info(`So läuft der Test: Jeden Samstag hält die Seite die Signale vom Freitag fest (alle klaren Paare und jede Währung mit Ampel Long oder Short, gemessen gegen den US-Dollar; den Dollar selbst gegen den Durchschnitt der anderen 7, „USD-Korb“). Danach ändert sich am Signal nichts mehr. Einstieg mit dem EZB-Referenzkurs am Montag (gegen 14:15 Uhr), Ergebnis nach 1, 2 und 4 Wochen, wieder mit dem EZB-Kurs am Montag. Ohne Spread und Swap. Die Rohdaten stehen in <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/daten/vorwaertstest_ampel.csv" target="_blank" rel="noopener">daten/vorwaertstest_ampel.csv</a> auf GitHub.`, "So läuft der Test");
   if (!V) { el.innerHTML = `<div class="karte warn" style="margin-top:12px">Der Vorwärtstest konnte heute nicht geladen werden.</div>`; return; }
   if (!V.beginn) { el.innerHTML = `<h2>Vorwärtstest der Ampel</h2><div class="karte">Der Test startet am ${d(V.naechste_erfassung)}: Dann werden die ersten Signale festgehalten. Einstieg ist der Montag danach, das erste Ergebnis gibt es eine Woche später.</div>${erklaerung}`; return; }
   let haupt = String(V.haupt);
@@ -382,7 +451,7 @@ function vorwaertsAnzeige() {
     }).join("");
     return `<div class="reihe">${V.horizonte.map(h => `<button data-vth="${h}" aria-pressed="${String(h) === haupt}">${h} ${h === 1 ? "Woche" : "Wochen"} halten</button>`).join("")}</div>
       <div class="karte scroll" style="padding:4px 6px"><table class="vt" style="min-width:720px"><thead><tr><th class="markt">Stand</th><th style="text-align:left">Was</th><th>Signale</th><th>Treffer</th><th>Ø je Woche</th><th>Summe</th><th>Zufall (p)</th><th style="text-align:left">Lesart</th></tr></thead><tbody>${zeilen}</tbody></table></div>
-      <div class="leise kurz" style="margin-top:6px">Je Woche zählt der Durchschnitt ihrer Signale (Signale einer Woche hängen zusammen). Treffer: Anteil der Wochen, die im Plus waren. Ø je Woche: durchschnittliches Wochenergebnis. Summe: alle Wochen zusammengezählt, als hättest du jede Woche mit gleichem Einsatz gehandelt, verteilt auf ihre Signale. Zufall (p): Wie oft ein ebenso gutes Ergebnis herauskäme, wenn die Richtungen reiner Zufall wären. Unter 0,05 ist Zufall unwahrscheinlich, ab 8 Wochen gerechnet. Gezählt wird nur, was am Stichtag schon abgeschlossen war.</div>`;
+      ${info(`Je Woche zählt der Durchschnitt ihrer Signale (Signale einer Woche hängen zusammen). Treffer: Anteil der Wochen, die im Plus waren. Ø je Woche: durchschnittliches Wochenergebnis. Summe: alle Wochen zusammengezählt, als hättest du jede Woche mit gleichem Einsatz gehandelt, verteilt auf ihre Signale. Zufall (p): Wie oft ein ebenso gutes Ergebnis herauskäme, wenn die Richtungen reiner Zufall wären. Unter 0,05 ist Zufall unwahrscheinlich, ab 8 Wochen gerechnet. Gezählt wird nur, was am Stichtag schon abgeschlossen war.`, "Was die Spalten bedeuten")}`;
   };
   const zeichne = () => {
     const w = V.diese_woche, rest = V.verlauf.slice(1);
@@ -551,7 +620,7 @@ function journalAnzeige() {
           ${S.form.bilderAlt.map((b, i) => `<span class="jbildrahmen${S.form.behalten.includes(i) ? "" : " weg"}"><img src="${esc(b.url)}" alt="${esc(b.name)}" class="jbild"><button type="button" data-jbildalt="${i}" title="${S.form.behalten.includes(i) ? "entfernen" : "wieder behalten"}">${S.form.behalten.includes(i) ? "×" : "↺"}</button></span>`).join("")}
           ${S.form.neu.map((f, i) => `<span class="jbildrahmen"><img src="${f.vorschau}" alt="${esc(f.datei.name)}" class="jbild"><button type="button" data-jbildneu="${i}" title="entfernen">×</button></span>`).join("")}
         </div><input type="file" accept="image/*" multiple data-jdateien>`)}
-      <div class="reihe" style="margin-top:12px"><button type="button" data-jaktion="speichern" style="background:var(--akzent);border-color:var(--akzent);color:#fff" ${S.speichert ? "disabled" : ""}>${S.speichert ? "Speichert …" : S.form.id ? "Änderungen speichern" : "Speichern"}</button><button type="button" data-jaktion="abbrechen" ${S.speichert ? "disabled" : ""}>Abbrechen</button>${S.form.id ? `<button type="button" data-jaktion="loeschen" style="margin-left:auto;color:var(--rot);border-color:var(--rot)" ${S.speichert ? "disabled" : ""}>Löschen</button>` : ""}</div>
+      <div class="reihe" style="margin-top:12px"><button type="button" data-jaktion="speichern" class="knopf-haupt" ${S.speichert ? "disabled" : ""}>${S.speichert ? "Speichert …" : S.form.id ? "Änderungen speichern" : "Speichern"}</button><button type="button" data-jaktion="abbrechen" ${S.speichert ? "disabled" : ""}>Abbrechen</button>${S.form.id ? `<button type="button" data-jaktion="loeschen" style="margin-left:auto;color:var(--rot);border-color:rgba(229,72,77,.4)" ${S.speichert ? "disabled" : ""}>Löschen</button>` : ""}</div>
       <div class="leise kurz">Gespeichert wird direkt in deiner Notion-Datenbank „Forward/Live Testing“${S.form.id ? " (dieselbe Seite)" : " als neue Seite"}.</div></div>`;
   }
 
@@ -625,10 +694,10 @@ function journalAnzeige() {
     }
     const liste = sortiert().filter(FILTER[S.filter][1]);
     el.innerHTML = `<h2>Journal</h2>
-      <div class="reihe"><button type="button" data-jaktion="neu" style="background:var(--akzent);border-color:var(--akzent);color:#fff">+ Neuer Trade</button>
+      <div class="reihe"><button type="button" data-jaktion="neu" class="knopf-haupt">+ Neuer Trade</button>
         ${Object.entries(FILTER).map(([k, [n]]) => `<button type="button" data-jfilter="${k}" aria-pressed="${S.filter === k}">${n}</button>`).join("")}
         <button type="button" data-jaktion="laden" title="Neu aus Notion laden">↻</button></div>
-      ${S.meldung ? `<div class="karte ${S.meldung.art === "fehler" ? "warn" : ""}" style="margin-top:8px;${S.meldung.art === "ok" ? "border-left:4px solid var(--gruen)" : ""}">${esc(S.meldung.text)}</div>` : ""}
+      ${S.meldung ? `<div class="karte ${S.meldung.art === "fehler" ? "warn" : "ok"}" style="margin-top:8px">${esc(S.meldung.text)}</div>` : ""}
       ${S.form ? formular() : ""}
       ${S.laedt && !S.trades.length ? `<div class="karte leise" style="margin-top:10px">Lädt die Trades aus Notion …</div>` : ""}
       ${!S.laedt || S.trades.length ? liste.map(karte).join("") || `<div class="karte leise" style="margin-top:10px">Keine Trades in dieser Auswahl.</div>` : ""}
@@ -689,8 +758,14 @@ function reiterZeigen(name, scrollen) {
 
 function aufbau() {
   document.addEventListener("click", e => {
-    const z = e.target.closest(".wl[data-w]");
-    if (z) { const x = document.querySelector(`[data-wd="${z.dataset.w}"]`); x.hidden = !x.hidden; return; }
+    const z = e.target.closest(".wz[data-w]");
+    if (z) {
+      const auf = z.getAttribute("aria-expanded") !== "true";
+      document.querySelectorAll(".wz[data-w]").forEach(k => k.setAttribute("aria-expanded", String(auf && k === z)));
+      document.querySelectorAll("[data-wd]").forEach(x => x.hidden = !(auf && x.dataset.wd === z.dataset.w));
+      if (auf) document.querySelector(`[data-wd="${z.dataset.w}"]`).scrollIntoView({block: "nearest", behavior: "smooth"});
+      return;
+    }
     const pp = e.target.closest(".wl[data-pp]");
     if (pp && !e.target.closest("a")) { const x = document.querySelector(`[data-ppd="${pp.dataset.pp}"]`); x.hidden = !x.hidden; return; }
     const ptw = e.target.closest("button[data-ptw]");
