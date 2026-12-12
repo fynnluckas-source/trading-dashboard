@@ -1,0 +1,4 @@
+signal_freitag,erfasst_am,regel,art,signal,paar,richtung,einstieg_soll,einstieg_datum,einstieg_kurs,aus_datum_1w,aus_kurs_1w,pct_1w,pips_1w,aus_datum_2w,aus_kurs_2w,pct_2w,pips_2w,aus_datum_4w,aus_kurs_4w,pct_4w,pips_4w,erfasst_um
+2026-12-11,2026-12-12,A1-v1,paar,AUD/USD short,AUD/USD,short,2026-12-14,,,,,,,,,,,,,,,2026-12-12T07:27Z
+2026-12-11,2026-12-12,A1-v1,waehrung,USD long,USD-Korb,long,2026-12-14,,,,,,,,,,,,,,,2026-12-12T07:27Z
+2026-12-11,2026-12-12,A1-v1,waehrung,AUD short,AUD/USD,short,2026-12-14,,,,,,,,,,,,,,,2026-12-12T07:27Z
