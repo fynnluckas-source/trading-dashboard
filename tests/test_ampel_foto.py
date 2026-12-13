@@ -51,6 +51,43 @@ def test_zweites_foto_nur_wenn_die_seite_etwas_anderes_zeigt(tmp_path):
     assert j["2026-12-11"][0]["ampeln"]["EUR"] == "neutral" and j["2026-12-11"][1]["ampeln"]["EUR"] == "long"
 
 
+def test_faktorstimmen_archiv(tmp_path):
+    pfad, fak = tmp_path / "a.csv", fak_df()
+    for k in fk.KEYS:
+        fak[k + "_roh"] = fak[k] * 2
+    fak["momentum_3m"], fak["momentum_12m"] = 0.03, 0.12
+    fak.loc[fak["waehrung"] == "NZD", ["cot", "cot_roh"]] = float("nan")
+    assert af.archivieren(fak, "2026-12-11 18:00", pfad, code="abc") == 0          # Freitag selbst: noch nicht
+    assert af.archivieren(fak, "2026-12-15 06:00", pfad, code="abc") == 0          # Dienstag: nichts nachtragen
+    assert af.archivieren(fak, "2026-12-12 06:21", pfad, code="abc") == 8 * len(fk.KEYS)
+    log = af.lade_faktoren(pfad).set_index(["waehrung", "faktor"])
+    assert set(log["regel"]) == {va.REGEL} and set(log["code_stand"]) == {"abc"}
+    assert set(log["aufgenommen_um"]) == {"2026-12-12T06:21Z"}
+    assert (log.loc[("USD", "carry"), "stimme"], log.loc[("USD", "carry"), "rang"], log.loc[("USD", "carry"), "roh"]) == ("long", "1", "2")
+    assert log.loc[("JPY", "carry"), "stimme"] == "short" and log.loc[("EUR", "carry"), "stimme"] == "neutral"
+    assert log.loc[("NZD", "cot"), "stimme"] == "fehlt" and log.loc[("NZD", "cot"), "roh"] == ""
+    assert log.loc[("USD", "momentum"), "roh_3m"] == "0.03" and log.loc[("USD", "carry"), "roh_3m"] == ""
+
+
+def test_faktor_archiv_nur_bei_aenderung_und_nie_ueberschreiben(tmp_path):
+    pfad, fak = tmp_path / "a.csv", fak_df()
+    fak["carry_roh"] = 1.0
+    assert af.archivieren(fak, "2026-12-12 06:21", pfad, code="abc") == 88
+    assert af.archivieren(fak, "2026-12-13 06:20", pfad, code="neuer-code") == 0   # nur anderer Code: kein neuer Stand
+    vorher = af.lade_faktoren(pfad)
+    fak.loc[fak["waehrung"] == "EUR", "carry_roh"] = 1.25                          # Rohwert korrigiert, Stimme gleich
+    assert af.archivieren(fak, "2026-12-13 17:05", pfad, code="abc") == 88
+    log = af.lade_faktoren(pfad)
+    pd.testing.assert_frame_equal(vorher, log.iloc[:88].reset_index(drop=True))
+    assert af.archivieren(fak, "2026-12-14 06:15", pfad, code="abc") == 0
+    assert len(log) == 176
+
+
+def test_code_stand_online(monkeypatch):
+    monkeypatch.setenv("GITHUB_SHA", "0123456789abcdef0123")
+    assert af.code_stand() == "0123456789ab"
+
+
 def test_uhrzeit_in_utc(tmp_path):
     pfad = tmp_path / "f.csv"
     jetzt = pd.Timestamp("2026-12-12 08:00", tz="Europe/Berlin")             # 07:00 UTC

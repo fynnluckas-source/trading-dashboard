@@ -142,6 +142,13 @@ def main():
         print(f"::error::{fehler[-1]}")
 
     try:
+        n = ampel_foto.archivieren(faktoren.lies())      # je Faktor Stimme und Rohwert des Wochenendes festhalten
+        print(f"Faktor-Archiv: {n} neue Zeilen" if n else "Faktor-Archiv: nichts Neues")
+    except Exception as e:
+        fehler.append(f"Faktor-Archiv fehlgeschlagen: {e}")
+        print(f"::error::{fehler[-1]}")
+
+    try:
         n_neu, n_aus, z = vorwaerts_ampel.lauf()      # Vorwärtstest Ampel und klare Paare: Signal am Wochenende festhalten, nach 1, 2, 4 Wochen auswerten
         print(f"Vorwärtstest Ampel: {n_neu} neu erfasst, {n_aus} Felder neu ausgewertet, Beginn {z['beginn']}")
     except Exception as e:

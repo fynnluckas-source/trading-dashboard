@@ -155,3 +155,7 @@ nur mit Daten geprüft werden, die hier nicht verwendet wurden (z. B. 1999 bis 2
   - Vorwärtstest Ampel (Regel bleibt A1-v1): Ø Ergebnis, Trefferquote und Summe jetzt aus den Wochenwerten, so wie im
     Regeltext unter „Auswertung“ festgelegt und auf derselben Grundlage wie der Zufallstest (vorher je Signal). Neue Spalte
     `erfasst_um` mit der Uhrzeit der Erfassung. Noch kein Signal erfasst, also keine Ergebnisse gesehen.
+- 13.12.2026 (Claude, Verbesserungsplan 8a): Faktor-Archiv (`ampel_foto.py`, `daten/ampel_faktoren.csv`). Jeder Lauf von
+  Samstag bis Montag hält je Währung und Faktor Stimme, skalierten Rang und Rohwert des letzten Freitags fest, mit Uhrzeit
+  (UTC), Regelversion und Code-Stand. Ein weiterer Stand nur, wenn sich eine Stimme, ein Wert oder die Regelversion ändert.
+  Nur anhängen. An A1-v1, den Ampel-Fotos und dem Vorwärtstest ändert sich nichts.

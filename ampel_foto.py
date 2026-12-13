@@ -13,8 +13,17 @@ Regeln:
   Nie:     Gespeicherte Fotos werden nicht geändert und nicht gelöscht. Später wird nichts nachgetragen.
   Datei:   daten/ampel_fotos.csv, eine Zeile je Währung und Foto.
 
+Faktor-Archiv (seit 13.12.2026, Verbesserungsplan 8a): dazu je Währung und Faktor die Stimme (long, neutral, short oder
+fehlt), der skalierte Rang und der Rohwert, mit Uhrzeit (UTC), Regelversion und Code-Stand (Git-Commit), damit sich ein
+späterer Test auf das stützen kann, was damals wirklich vorlag. Dasselbe Zeitfenster; ein weiterer Stand eines Freitags
+nur, wenn sich eine Stimme, ein Wert oder die Regelversion geändert hat. Nur anhängen, nichts nachtragen. Die kompletten
+Eingangsdaten liegen in dem Daten-Commit, der die Zeilen ins Repository gebracht hat.
+  Datei:   daten/ampel_faktoren.csv
+
 Start:  .venv/Scripts/python.exe ampel_foto.py
 """
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,6 +39,10 @@ REGEL = va.REGEL
 SPALTEN = ["signal_freitag", "aufgenommen_um", "regel", "waehrung", "ampel", "long", "neutral", "short",
            "pct_long", "pct_neutral", "pct_short", "netto", "score"]
 VERGLEICH = ["ampel", "pct_long", "pct_neutral", "pct_short"]          # das, was die Seite je Währung zeigt
+DATEI_FAKTOREN = DATEN / "ampel_faktoren.csv"
+SPALTEN_FAKTOREN = ["signal_freitag", "aufgenommen_um", "regel", "code_stand", "waehrung", "faktor", "stimme", "rang",
+                    "roh", "roh_3m", "roh_12m"]                         # roh_3m/roh_12m nur beim Momentum
+VERGLEICH_FAKTOREN = ["regel", "stimme", "rang", "roh", "roh_3m", "roh_12m"]
 
 
 def lade(pfad=None):
@@ -60,8 +73,8 @@ def _zuletzt(log, freitag):
     return {r["waehrung"]: r for _, r in t.iterrows()}
 
 
-def aufnehmen(fak, jetzt=None, pfad=None):
-    """Fotografiert die Ampel des letzten Freitags (Samstag bis Montag). Gibt die Zahl neuer Zeilen zurück (0 oder 8)."""
+def _faellig(fak, jetzt):
+    """(Zeitpunkt in UTC, letzter Freitag), wenn jetzt ein Stand festgehalten werden darf, sonst None."""
     jetzt = pd.Timestamp.now(tz="UTC") if jetzt is None else pd.Timestamp(jetzt)
     if jetzt.tzinfo is None:
         jetzt = jetzt.tz_localize("UTC")
@@ -69,9 +82,18 @@ def aufnehmen(fak, jetzt=None, pfad=None):
     heute = jetzt.tz_localize(None).normalize()
     fr = va.letzter_freitag(heute)
     if not va.MIN_TAGE_NACH_FREITAG <= (heute - fr).days <= va.MAX_TAGE_NACH_FREITAG:
-        return 0
+        return None
     if not (pd.to_datetime(fak["freitag"]) == fr).any():
-        return 0                                                    # Faktoren für diesen Freitag fehlen (Lauf gescheitert)
+        return None                                                 # Faktoren für diesen Freitag fehlen (Lauf gescheitert)
+    return jetzt, fr
+
+
+def aufnehmen(fak, jetzt=None, pfad=None):
+    """Fotografiert die Ampel des letzten Freitags (Samstag bis Montag). Gibt die Zahl neuer Zeilen zurück (0 oder 8)."""
+    zeit = _faellig(fak, jetzt)
+    if zeit is None:
+        return 0
+    jetzt, fr = zeit
     f = fr.strftime("%Y-%m-%d")
     neu = foto(fak, fr)
     log = lade(pfad)
@@ -81,6 +103,66 @@ def aufnehmen(fak, jetzt=None, pfad=None):
     um = jetzt.strftime("%Y-%m-%dT%H:%MZ")
     zeilen = [dict(z, signal_freitag=f, aufgenommen_um=um, regel=REGEL) for z in neu]
     pd.concat([log, pd.DataFrame(zeilen)], ignore_index=True)[SPALTEN].to_csv(pfad or DATEI, index=False)
+    return len(zeilen)
+
+
+def code_stand():
+    """Der Git-Commit, mit dem gerechnet wird: online aus GITHUB_SHA, lokal aus git ("+lokal" bei ungespeicherten Änderungen)."""
+    sha = os.environ.get("GITHUB_SHA")
+    if sha:
+        return sha[:12]
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=Path(__file__).parent, capture_output=True, text=True, check=True).stdout.strip()
+    try:
+        sha = git("rev-parse", "--short=12", "HEAD")
+        return sha + ("+lokal" if git("status", "--porcelain", "--untracked-files=no", "--", "*.py") else "")
+    except (OSError, subprocess.CalledProcessError):
+        return "unbekannt"
+
+
+def lade_faktoren(pfad=None):
+    pfad = Path(pfad or DATEI_FAKTOREN)
+    if not pfad.exists():
+        return pd.DataFrame(columns=SPALTEN_FAKTOREN)
+    return pd.read_csv(pfad, dtype=str, keep_default_na=False).reindex(columns=SPALTEN_FAKTOREN, fill_value="")
+
+
+def faktorstimmen(fak, freitag):
+    """Je Währung und Faktor eines Freitags: Stimme, skalierter Rang und Rohwert (8 x 11 Zeilen)."""
+    t = fak[pd.to_datetime(fak["freitag"]) == pd.Timestamp(freitag)].set_index("waehrung").reindex(fs.W)
+    zahl = lambda w, spalte: f"{float(t.loc[w, spalte]):.5g}" if spalte in t and pd.notna(t.loc[w, spalte]) else ""
+    zeilen = []
+    for w in fs.W:
+        s = fs.stimmung(t.loc[w])
+        for k in fk.KEYS:
+            stimme = ("fehlt" if k in s["fehlend"] else "long" if k in s["faktoren_long"]
+                      else "short" if k in s["faktoren_short"] else "neutral")
+            momentum = k == "momentum"
+            zeilen.append({"waehrung": w, "faktor": k, "stimme": stimme, "rang": zahl(w, k), "roh": zahl(w, k + "_roh"),
+                           "roh_3m": zahl(w, "momentum_3m") if momentum else "",
+                           "roh_12m": zahl(w, "momentum_12m") if momentum else ""})
+    return zeilen
+
+
+def archivieren(fak, jetzt=None, pfad=None, code=None):
+    """Hält die Faktorstimmen des letzten Freitags fest (Samstag bis Montag). Gibt die Zahl neuer Zeilen zurück (0 oder 88)."""
+    zeit = _faellig(fak, jetzt)
+    if zeit is None:
+        return 0
+    jetzt, fr = zeit
+    f = fr.strftime("%Y-%m-%d")
+    neu = [dict(z, regel=REGEL) for z in faktorstimmen(fak, fr)]
+    log = lade_faktoren(pfad)
+    alt = log[log["signal_freitag"] == f]
+    if not alt.empty:
+        alt = alt[alt["aufgenommen_um"] == alt["aufgenommen_um"].max()]
+        werte = {(r["waehrung"], r["faktor"]): [r[k] for k in VERGLEICH_FAKTOREN] for _, r in alt.iterrows()}
+        if werte == {(z["waehrung"], z["faktor"]): [z[k] for k in VERGLEICH_FAKTOREN] for z in neu}:
+            return 0                                                # nichts geändert seit dem letzten Stand
+    um = jetzt.strftime("%Y-%m-%dT%H:%MZ")
+    code = code or code_stand()
+    zeilen = [dict(z, signal_freitag=f, aufgenommen_um=um, code_stand=code) for z in neu]
+    pd.concat([log, pd.DataFrame(zeilen)], ignore_index=True)[SPALTEN_FAKTOREN].to_csv(pfad or DATEI_FAKTOREN, index=False)
     return len(zeilen)
 
 
@@ -104,3 +186,5 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8")
     n = lauf()
     print(f"Ampel-Foto: {n} neue Zeilen" if n else "Ampel-Foto: nichts Neues (kein Wochenende oder Ampel unverändert)")
+    n = archivieren(fk.lies())
+    print(f"Faktor-Archiv: {n} neue Zeilen" if n else "Faktor-Archiv: nichts Neues (kein Wochenende oder unverändert)")
