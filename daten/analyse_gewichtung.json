@@ -1,0 +1,596 @@
+{
+ "art": "Forschung (Verbesserungsplan 3a), kein Test",
+ "zeitraum": [
+  "2011-01-01",
+  "2025-12-31"
+ ],
+ "code_stand": "ddcdc78cf5cc",
+ "gruppen": {
+  "geldpolitik": [
+   "carry",
+   "zb",
+   "zinsrichtung"
+  ],
+  "inflation": [
+   "inflation"
+  ],
+  "wachstum": [
+   "bip",
+   "arbeit"
+  ],
+  "cot": [
+   "cot"
+  ],
+  "bewertung": [
+   "bewertung",
+   "leistungsbilanz"
+  ],
+  "momentum": [
+   "momentum",
+   "saison"
+  ]
+ },
+ "anteil_heute": {
+  "geldpolitik": 0.273,
+  "inflation": 0.091,
+  "wachstum": 0.182,
+  "cot": 0.091,
+  "bewertung": 0.182,
+  "momentum": 0.182
+ },
+ "rangkorrelation": {
+  "carry": {
+   "carry": 1.0,
+   "zb": 0.025,
+   "zinsrichtung": -0.011,
+   "momentum": 0.02,
+   "bewertung": -0.229,
+   "inflation": 0.396,
+   "arbeit": -0.135,
+   "bip": 0.031,
+   "leistungsbilanz": -0.783,
+   "cot": 0.069,
+   "saison": 0.06
+  },
+  "zb": {
+   "carry": 0.025,
+   "zb": 1.0,
+   "zinsrichtung": 0.36,
+   "momentum": 0.165,
+   "bewertung": -0.155,
+   "inflation": 0.175,
+   "arbeit": 0.139,
+   "bip": -0.009,
+   "leistungsbilanz": 0.017,
+   "cot": -0.133,
+   "saison": -0.048
+  },
+  "zinsrichtung": {
+   "carry": -0.011,
+   "zb": 0.36,
+   "zinsrichtung": 1.0,
+   "momentum": 0.24,
+   "bewertung": -0.099,
+   "inflation": 0.135,
+   "arbeit": 0.088,
+   "bip": 0.031,
+   "leistungsbilanz": -0.005,
+   "cot": -0.247,
+   "saison": -0.018
+  },
+  "momentum": {
+   "carry": 0.02,
+   "zb": 0.165,
+   "zinsrichtung": 0.24,
+   "momentum": 1.0,
+   "bewertung": -0.351,
+   "inflation": -0.036,
+   "arbeit": 0.121,
+   "bip": 0.043,
+   "leistungsbilanz": 0.044,
+   "cot": -0.425,
+   "saison": 0.01
+  },
+  "bewertung": {
+   "carry": -0.229,
+   "zb": -0.155,
+   "zinsrichtung": -0.099,
+   "momentum": -0.351,
+   "bewertung": 1.0,
+   "inflation": 0.1,
+   "arbeit": -0.115,
+   "bip": -0.039,
+   "leistungsbilanz": 0.046,
+   "cot": -0.002,
+   "saison": -0.032
+  },
+  "inflation": {
+   "carry": 0.396,
+   "zb": 0.175,
+   "zinsrichtung": 0.135,
+   "momentum": -0.036,
+   "bewertung": 0.1,
+   "inflation": 1.0,
+   "arbeit": -0.078,
+   "bip": -0.082,
+   "leistungsbilanz": -0.476,
+   "cot": -0.104,
+   "saison": -0.022
+  },
+  "arbeit": {
+   "carry": -0.135,
+   "zb": 0.139,
+   "zinsrichtung": 0.088,
+   "momentum": 0.121,
+   "bewertung": -0.115,
+   "inflation": -0.078,
+   "arbeit": 1.0,
+   "bip": 0.179,
+   "leistungsbilanz": 0.08,
+   "cot": -0.076,
+   "saison": -0.016
+  },
+  "bip": {
+   "carry": 0.031,
+   "zb": -0.009,
+   "zinsrichtung": 0.031,
+   "momentum": 0.043,
+   "bewertung": -0.039,
+   "inflation": -0.082,
+   "arbeit": 0.179,
+   "bip": 1.0,
+   "leistungsbilanz": -0.002,
+   "cot": -0.001,
+   "saison": 0.005
+  },
+  "leistungsbilanz": {
+   "carry": -0.783,
+   "zb": 0.017,
+   "zinsrichtung": -0.005,
+   "momentum": 0.044,
+   "bewertung": 0.046,
+   "inflation": -0.476,
+   "arbeit": 0.08,
+   "bip": -0.002,
+   "leistungsbilanz": 1.0,
+   "cot": -0.035,
+   "saison": -0.026
+  },
+  "cot": {
+   "carry": 0.069,
+   "zb": -0.133,
+   "zinsrichtung": -0.247,
+   "momentum": -0.425,
+   "bewertung": -0.002,
+   "inflation": -0.104,
+   "arbeit": -0.076,
+   "bip": -0.001,
+   "leistungsbilanz": -0.035,
+   "cot": 1.0,
+   "saison": 0.022
+  },
+  "saison": {
+   "carry": 0.06,
+   "zb": -0.048,
+   "zinsrichtung": -0.018,
+   "momentum": 0.01,
+   "bewertung": -0.032,
+   "inflation": -0.022,
+   "arbeit": -0.016,
+   "bip": 0.005,
+   "leistungsbilanz": -0.026,
+   "cot": 0.022,
+   "saison": 1.0
+  }
+ },
+ "stimmen": {
+  "carry|zb": {
+   "beide_stimmen": 1489,
+   "gleich": 0.507
+  },
+  "carry|zinsrichtung": {
+   "beide_stimmen": 3275,
+   "gleich": 0.504
+  },
+  "carry|momentum": {
+   "beide_stimmen": 3154,
+   "gleich": 0.504
+  },
+  "carry|bewertung": {
+   "beide_stimmen": 3210,
+   "gleich": 0.403
+  },
+  "carry|inflation": {
+   "beide_stimmen": 3221,
+   "gleich": 0.772
+  },
+  "carry|arbeit": {
+   "beide_stimmen": 3174,
+   "gleich": 0.413
+  },
+  "carry|bip": {
+   "beide_stimmen": 3340,
+   "gleich": 0.504
+  },
+  "carry|leistungsbilanz": {
+   "beide_stimmen": 3453,
+   "gleich": 0.0
+  },
+  "carry|cot": {
+   "beide_stimmen": 3120,
+   "gleich": 0.558
+  },
+  "carry|saison": {
+   "beide_stimmen": 2576,
+   "gleich": 0.552
+  },
+  "zb|zinsrichtung": {
+   "beide_stimmen": 1527,
+   "gleich": 0.781
+  },
+  "zb|momentum": {
+   "beide_stimmen": 1425,
+   "gleich": 0.632
+  },
+  "zb|bewertung": {
+   "beide_stimmen": 1526,
+   "gleich": 0.379
+  },
+  "zb|inflation": {
+   "beide_stimmen": 1518,
+   "gleich": 0.62
+  },
+  "zb|arbeit": {
+   "beide_stimmen": 1426,
+   "gleich": 0.612
+  },
+  "zb|bip": {
+   "beide_stimmen": 1509,
+   "gleich": 0.459
+  },
+  "zb|leistungsbilanz": {
+   "beide_stimmen": 1366,
+   "gleich": 0.508
+  },
+  "zb|cot": {
+   "beide_stimmen": 1347,
+   "gleich": 0.365
+  },
+  "zb|saison": {
+   "beide_stimmen": 1146,
+   "gleich": 0.465
+  },
+  "zinsrichtung|momentum": {
+   "beide_stimmen": 3336,
+   "gleich": 0.642
+  },
+  "zinsrichtung|bewertung": {
+   "beide_stimmen": 3524,
+   "gleich": 0.442
+  },
+  "zinsrichtung|inflation": {
+   "beide_stimmen": 3490,
+   "gleich": 0.565
+  },
+  "zinsrichtung|arbeit": {
+   "beide_stimmen": 3377,
+   "gleich": 0.556
+  },
+  "zinsrichtung|bip": {
+   "beide_stimmen": 3469,
+   "gleich": 0.524
+  },
+  "zinsrichtung|leistungsbilanz": {
+   "beide_stimmen": 3141,
+   "gleich": 0.477
+  },
+  "zinsrichtung|cot": {
+   "beide_stimmen": 3237,
+   "gleich": 0.349
+  },
+  "zinsrichtung|saison": {
+   "beide_stimmen": 2712,
+   "gleich": 0.496
+  },
+  "momentum|bewertung": {
+   "beide_stimmen": 3382,
+   "gleich": 0.297
+  },
+  "momentum|inflation": {
+   "beide_stimmen": 3326,
+   "gleich": 0.48
+  },
+  "momentum|arbeit": {
+   "beide_stimmen": 3224,
+   "gleich": 0.575
+  },
+  "momentum|bip": {
+   "beide_stimmen": 3302,
+   "gleich": 0.521
+  },
+  "momentum|leistungsbilanz": {
+   "beide_stimmen": 3115,
+   "gleich": 0.509
+  },
+  "momentum|cot": {
+   "beide_stimmen": 3142,
+   "gleich": 0.23
+  },
+  "momentum|saison": {
+   "beide_stimmen": 2576,
+   "gleich": 0.507
+  },
+  "bewertung|inflation": {
+   "beide_stimmen": 3623,
+   "gleich": 0.589
+  },
+  "bewertung|arbeit": {
+   "beide_stimmen": 3400,
+   "gleich": 0.44
+  },
+  "bewertung|bip": {
+   "beide_stimmen": 3476,
+   "gleich": 0.488
+  },
+  "bewertung|leistungsbilanz": {
+   "beide_stimmen": 3215,
+   "gleich": 0.486
+  },
+  "bewertung|cot": {
+   "beide_stimmen": 3312,
+   "gleich": 0.508
+  },
+  "bewertung|saison": {
+   "beide_stimmen": 2748,
+   "gleich": 0.485
+  },
+  "inflation|arbeit": {
+   "beide_stimmen": 3398,
+   "gleich": 0.446
+  },
+  "inflation|bip": {
+   "beide_stimmen": 3449,
+   "gleich": 0.436
+  },
+  "inflation|leistungsbilanz": {
+   "beide_stimmen": 3258,
+   "gleich": 0.19
+  },
+  "inflation|cot": {
+   "beide_stimmen": 3233,
+   "gleich": 0.45
+  },
+  "inflation|saison": {
+   "beide_stimmen": 2728,
+   "gleich": 0.498
+  },
+  "arbeit|bip": {
+   "beide_stimmen": 3387,
+   "gleich": 0.602
+  },
+  "arbeit|leistungsbilanz": {
+   "beide_stimmen": 3090,
+   "gleich": 0.595
+  },
+  "arbeit|cot": {
+   "beide_stimmen": 3132,
+   "gleich": 0.463
+  },
+  "arbeit|saison": {
+   "beide_stimmen": 2649,
+   "gleich": 0.493
+  },
+  "bip|leistungsbilanz": {
+   "beide_stimmen": 3316,
+   "gleich": 0.518
+  },
+  "bip|cot": {
+   "beide_stimmen": 3230,
+   "gleich": 0.493
+  },
+  "bip|saison": {
+   "beide_stimmen": 2735,
+   "gleich": 0.501
+  },
+  "leistungsbilanz|cot": {
+   "beide_stimmen": 2985,
+   "gleich": 0.482
+  },
+  "leistungsbilanz|saison": {
+   "beide_stimmen": 2497,
+   "gleich": 0.465
+  },
+  "cot|saison": {
+   "beide_stimmen": 2511,
+   "gleich": 0.523
+  }
+ },
+ "einfluss": {
+  "geldpolitik": {
+   "ampel_anders": 0.329,
+   "ampel_neutral_vorher": 0.462,
+   "ampel_neutral_ohne": 0.543,
+   "top_anders": 0.947
+  },
+  "inflation": {
+   "ampel_anders": 0.216,
+   "ampel_neutral_vorher": 0.462,
+   "ampel_neutral_ohne": 0.493,
+   "top_anders": 0.801
+  },
+  "wachstum": {
+   "ampel_anders": 0.292,
+   "ampel_neutral_vorher": 0.462,
+   "ampel_neutral_ohne": 0.538,
+   "top_anders": 0.905
+  },
+  "cot": {
+   "ampel_anders": 0.183,
+   "ampel_neutral_vorher": 0.462,
+   "ampel_neutral_ohne": 0.438,
+   "top_anders": 0.763
+  },
+  "bewertung": {
+   "ampel_anders": 0.244,
+   "ampel_neutral_vorher": 0.462,
+   "ampel_neutral_ohne": 0.43,
+   "top_anders": 0.842
+  },
+  "momentum": {
+   "ampel_anders": 0.257,
+   "ampel_neutral_vorher": 0.462,
+   "ampel_neutral_ohne": 0.495,
+   "top_anders": 0.908
+  }
+ },
+ "rueckblick": {
+  "voll": {
+   "wochen": 780,
+   "trades": 2340,
+   "mittel_brutto_pct": 0.1463,
+   "mittel_netto_pct": 0.0826,
+   "treffer_wochen": 0.505,
+   "spanne_pct": [
+    -0.1413,
+    0.3098
+   ],
+   "untergrenze_pct": -0.1032,
+   "p_einseitig": 0.2369,
+   "wochen_ohne_paar": 2,
+   "unbenutzt_netto_pct": 0.9769
+  },
+  "ohne_geldpolitik": {
+   "wochen": 773,
+   "trades": 2319,
+   "mittel_brutto_pct": 0.1505,
+   "mittel_netto_pct": 0.087,
+   "treffer_wochen": 0.501,
+   "spanne_pct": [
+    -0.1471,
+    0.336
+   ],
+   "untergrenze_pct": -0.1135,
+   "p_einseitig": 0.2386,
+   "wochen_ohne_paar": 9,
+   "unbenutzt_netto_pct": 0.8507,
+   "minus_voll_pct": 0.0041,
+   "minus_voll_p": 0.4722,
+   "minus_voll_p_zweiseitig": 0.9444,
+   "minus_voll_p_holm": 1.0
+  },
+  "ohne_inflation": {
+   "wochen": 779,
+   "trades": 2337,
+   "mittel_brutto_pct": 0.0814,
+   "mittel_netto_pct": 0.0177,
+   "treffer_wochen": 0.494,
+   "spanne_pct": [
+    -0.1944,
+    0.2313
+   ],
+   "untergrenze_pct": -0.1591,
+   "p_einseitig": 0.4357,
+   "wochen_ohne_paar": 3,
+   "unbenutzt_netto_pct": 0.8904,
+   "minus_voll_pct": -0.0614,
+   "minus_voll_p": 0.887,
+   "minus_voll_p_zweiseitig": 0.226,
+   "minus_voll_p_holm": 1.0
+  },
+  "ohne_wachstum": {
+   "wochen": 774,
+   "trades": 2322,
+   "mittel_brutto_pct": 0.0773,
+   "mittel_netto_pct": 0.0138,
+   "treffer_wochen": 0.505,
+   "spanne_pct": [
+    -0.2021,
+    0.2364
+   ],
+   "untergrenze_pct": -0.1702,
+   "p_einseitig": 0.4543,
+   "wochen_ohne_paar": 8,
+   "unbenutzt_netto_pct": 0.6513,
+   "minus_voll_pct": -0.0593,
+   "minus_voll_p": 0.7736,
+   "minus_voll_p_zweiseitig": 0.4528,
+   "minus_voll_p_holm": 1.0
+  },
+  "ohne_cot": {
+   "wochen": 782,
+   "trades": 2346,
+   "mittel_brutto_pct": 0.0953,
+   "mittel_netto_pct": 0.0318,
+   "treffer_wochen": 0.488,
+   "spanne_pct": [
+    -0.1745,
+    0.2435
+   ],
+   "untergrenze_pct": -0.146,
+   "p_einseitig": 0.3881,
+   "wochen_ohne_paar": 0,
+   "unbenutzt_netto_pct": 1.0256,
+   "minus_voll_pct": -0.047,
+   "minus_voll_p": 0.8055,
+   "minus_voll_p_zweiseitig": 0.389,
+   "minus_voll_p_holm": 1.0
+  },
+  "ohne_bewertung": {
+   "wochen": 781,
+   "trades": 2343,
+   "mittel_brutto_pct": 0.0902,
+   "mittel_netto_pct": 0.0271,
+   "treffer_wochen": 0.504,
+   "spanne_pct": [
+    -0.2011,
+    0.2587
+   ],
+   "untergrenze_pct": -0.1663,
+   "p_einseitig": 0.4066,
+   "wochen_ohne_paar": 1,
+   "unbenutzt_netto_pct": 0.9423,
+   "minus_voll_pct": -0.0505,
+   "minus_voll_p": 0.724,
+   "minus_voll_p_zweiseitig": 0.552,
+   "minus_voll_p_holm": 1.0
+  },
+  "ohne_momentum": {
+   "wochen": 778,
+   "trades": 2334,
+   "mittel_brutto_pct": 0.1666,
+   "mittel_netto_pct": 0.103,
+   "treffer_wochen": 0.514,
+   "spanne_pct": [
+    -0.1329,
+    0.3534
+   ],
+   "untergrenze_pct": -0.0948,
+   "p_einseitig": 0.1998,
+   "wochen_ohne_paar": 4,
+   "unbenutzt_netto_pct": 0.9481,
+   "minus_voll_pct": 0.0137,
+   "minus_voll_p": 0.4292,
+   "minus_voll_p_zweiseitig": 0.8584,
+   "minus_voll_p_holm": 1.0
+  },
+  "nur_makro": {
+   "wochen": 760,
+   "trades": 2280,
+   "mittel_brutto_pct": 0.1631,
+   "mittel_netto_pct": 0.0989,
+   "treffer_wochen": 0.489,
+   "spanne_pct": [
+    -0.1492,
+    0.3524
+   ],
+   "untergrenze_pct": -0.1149,
+   "p_einseitig": 0.2261,
+   "wochen_ohne_paar": 22,
+   "unbenutzt_netto_pct": 1.0023,
+   "minus_voll_pct": 0.0341,
+   "minus_voll_p": 0.3895,
+   "minus_voll_p_zweiseitig": 0.779,
+   "minus_voll_p_holm": 1.0
+  }
+ }
+}
