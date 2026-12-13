@@ -75,12 +75,12 @@ Kosten je Trade, einmal für Einstieg und Ausstieg zusammen:
 | Hauptpaare | GBP/USD, AUD/USD, NZD/USD, USD/CAD, USD/CHF, EUR/GBP, EUR/JPY | 1,5 Pips |
 | Kreuzpaare | alle übrigen 19 Paare | 3,0 Pips |
 
-- **Gebühr:** 0,005 % des Volumens je Trade (Ein- und Ausstieg zusammen, entspricht etwa 5 US-Dollar je Standardlot).
+- **Gebühr:** keine eigene Gebühr (gestrichen am 13.12.2026, siehe Änderungsprotokoll).
 - **Umrechnung:** Pips in Prozent mit dem Kurs beim Einstieg (JPY-Paare 0,01, sonst 0,0001).
 - **Swap:** Zinsdifferenz der Leitzinsen (gekaufte minus verkaufte Währung, Stand am Einstieg) × Kalendertage / 360,
   abzüglich 0,5 % pro Jahr Aufschlag des Brokers. Die Zinsdifferenz zählt nur hier, einmal. Kursbewegung und Zins werden
   nicht doppelt gerechnet.
-- **Höhere Kosten (Nebenauswertung):** Spreads und Gebühr doppelt, Swap-Aufschlag 1,5 % pro Jahr.
+- **Höhere Kosten (Nebenauswertung):** Spreads doppelt, Swap-Aufschlag 1,5 % pro Jahr.
 - Berichtet wird immer **vor und nach Kosten**.
 - Bezug: Fynn handelt über MetaTrader 5 auf einem Funded Account bei FTMO. Die Werte oben sind bewusst vorsichtige,
   übliche Annahmen und wurden nicht mit der aktuellen Preisliste von FTMO abgeglichen. Die Variante mit höheren Kosten
@@ -145,3 +145,6 @@ Der Vorwärtstest A1-v1 läuft unverändert daneben.
 ## Änderungsprotokoll
 
 - 13.12.2026 (Claude): Mit Fynns Freigabe eingefroren mit dem ersten Commit dieser Datei. Vorher keine Rendite für T2 gerechnet.
+- 13.12.2026 (Claude, auf Fynns Wunsch, weiterhin vor jeder Rendite-Rechnung): Gebühr von 0,005 % je Trade gestrichen. Fynn
+  kennt bei seinem Konto keine Gebühr von etwa 5 US-Dollar je Lot. Die Variante mit höheren Kosten verdoppelt nur noch die
+  Spreads und erhöht den Swap-Aufschlag.

@@ -159,3 +159,22 @@ nur mit Daten geprüft werden, die hier nicht verwendet wurden (z. B. 1999 bis 2
   Samstag bis Montag hält je Währung und Faktor Stimme, skalierten Rang und Rohwert des letzten Freitags fest, mit Uhrzeit
   (UTC), Regelversion und Code-Stand. Ein weiterer Stand nur, wenn sich eine Stimme, ein Wert oder die Regelversion ändert.
   Nur anhängen. An A1-v1, den Ampel-Fotos und dem Vorwärtstest ändert sich nichts.
+- 13.12.2026 (Claude, Verbesserungsplan 8c, **vor** der Rechnung festgelegt): Neue Version **Z3-v2** neben dem Ergebnis Z3.
+  Haupthypothese, Zeitraum 2011 bis 2025, Kosten, Bootstrap und Bestehensregel bleiben wie in Abschnitt 5. Geändert wird nur:
+  1. **Kapitalgrenze:** Eine Tranche endet nicht mehr nach 20 EZB-Kurstagen, sondern mit dem ersten Fixing ab Montag + 28 Tage,
+     also genau dann, wenn die Tranche desselben Platzes neu startet. So sind nie mehr als vier Viertel aktiv (vorher an
+     Feiertagen fünf). Nebenhorizonte entsprechend 1 und 2 Wochen statt 5 und 10 Kurstage, ebenso Rangkorrelation und
+     ML-Herausforderer.
+  2. **Verzögerungen:** Faktoren über die geschützte Rückrechnung H2 (`faktoren.historie()`). Belegte Veröffentlichungstage
+     gibt es erst seit Dezember 2026, für 2011 bis 2025 ändert das voraussichtlich wenig; die Zahl der abweichenden Werte wird
+     berichtet.
+  3. **Neue Nebenauswertung „später bekannt“:** alle Makrowerte (Inflation, Arbeitsmarkt, BIP, Leistungsbilanz) 30 Tage
+     später verfügbar als bisher (größte dokumentierte Lücke bisher 21 Tage).
+  Ergebnis in `daten/pruefung_score_z3v2.json`, wird in jedem Fall berichtet. Z3 und `daten/pruefung_score.json` bleiben
+  unverändert, die Seite zeigt bis auf Weiteres das Z3-Urteil.
+- 13.12.2026 (Claude): **Ergebnis Z3-v2** (`pruefung_score.py v2`, `daten/pruefung_score_z3v2.json`): **Haupthypothese
+  nicht bestanden.** +0,50 % pro Jahr nach Kosten (brutto +1,57 %, Kosten 1,07 %), Sharpe 0,10, einseitige Untergrenze
+  −1,20 %, p = 0,317. Kapital: Z3 lag an 290 Kurstagen über dem vollen Einsatz (bis 125 %), Z3-v2 an keinem. H2 ändert für
+  2011 bis 2025 keinen der 68.816 Faktorränge. Makro 30 Tage später: +0,40 % pro Jahr, p = 0,352. Kein Einzelfaktor nach
+  Holm signifikant, Ridge schlägt die Gleichgewichtung nicht. Das Urteil von Z3 bleibt damit gleich: keine Vorhersagekraft
+  belegt. Z3 selbst ließ sich mit dem geänderten Code unverändert nachrechnen.

@@ -13,6 +13,13 @@ Ablauf je Freitag (Signal) im Zeitraum 2011 bis 2025:
 
 Ausgabe: daten/pruefung_score.json und ein Textbericht auf dem Bildschirm.
 Start:   .venv/Scripts/python.exe pruefung_score.py
+
+Version Z3-v2 (13.12.2026, Verbesserungsplan 8c, Änderungsprotokoll in PRUEFPROTOKOLL.md):
+  Ausstieg   erstes Fixing ab Montag + 28 Tage (Nebenhorizonte 7 und 14 Tage), also genau beim Neustart der Tranche desselben
+             Platzes. Nie mehr als vier Viertel aktiv (Z3: an Feiertagen fünf, weil 20 Kurstage dann länger als 4 Wochen sind).
+  Faktoren   über die geschützte Rückrechnung H2 (faktoren.historie()), dazu Nebenauswertung "Makrowerte 30 Tage später".
+  Ausgabe    daten/pruefung_score_z3v2.json. Z3 bleibt unverändert.
+Start:   .venv/Scripts/python.exe pruefung_score.py v2
 """
 import json
 import sys
@@ -26,6 +33,10 @@ import fx_daten as fx
 
 DATEN = Path(__file__).parent / "daten"
 PFAD = DATEN / "pruefung_score.json"
+PFAD_V2 = DATEN / "pruefung_score_z3v2.json"
+WOCHEN_V2 = 4
+NEBEN_WOCHEN_V2 = (1, 2)
+SPAETER_TAGE = 30              # Nebenauswertung Z3-v2: Makrowerte so viel später verfügbar
 W = fx.WAEHRUNGEN
 
 HORIZONT = 20
@@ -69,15 +80,23 @@ def einstiege(freitage, renditetage):
     return pd.Series(e + 1, index=pd.DatetimeIndex(freitage))
 
 
-def ziel(R, freitage, horizont=HORIZONT):
+def ausstiege(freitage, renditetage, wochen):
+    """Z3-v2: Ende (exklusiv) der Renditezeilen einer Tranche. Ausstieg = erstes Fixing ab Montag + 7 × wochen Tage,
+    das ist derselbe Kurstag, an dem die Tranche des Freitags + 7 × wochen einsteigt. None-Werte gibt es nicht:
+    liegt der Ausstieg hinter den Daten, ist der Wert len(renditetage) + 1."""
+    return einstiege(pd.DatetimeIndex(freitage) + pd.Timedelta(days=7 * wochen), renditetage).set_axis(pd.DatetimeIndex(freitage))
+
+
+def ziel(R, freitage, horizont=HORIZONT, wochen=None):
     """Je Freitag und Währung: Summe der Tagesrenditen vom Einstieg bis zum Ausstieg, vom Durchschnitt der 8 bereinigt.
-    Nur Freitage, deren Ausstieg in den Daten liegt."""
+    Nur Freitage, deren Ausstieg in den Daten liegt. wochen (Z3-v2): Ausstieg nach Kalender statt nach Kurstagen."""
     kum = np.vstack([np.zeros(len(W)), np.cumsum(R.values, axis=0)])
     e = einstiege(freitage, R.index)
+    q = ausstiege(freitage, R.index, wochen) if wochen else None
     # Einstieg: Renditezeilen p .. p+h-1 (die ersten h Kurstage nach dem Einstiegstag)
     zeilen, idx = [], []
     for f, p in e.items():
-        a, b = p, p + horizont
+        a, b = p, (q[f] if wochen else p + horizont)
         if b > len(R):
             continue
         zeilen.append(kum[b] - kum[a])
@@ -96,14 +115,18 @@ def gewichte(werte, n=N_SEITE):
     return g
 
 
-def portfolio(R, signale, horizont=HORIZONT, kosten_seite=KOSTEN_SEITE, swap=SWAP_ABSCHLAG, bis=ENDE):
+def portfolio(R, signale, horizont=HORIZONT, kosten_seite=KOSTEN_SEITE, swap=SWAP_ABSCHLAG, bis=ENDE, wochen=None):
     """Tägliche Portfolio-Renditen (brutto, Kosten, netto) aus überlappenden Tranchen.
     signale: DataFrame Freitag x Währung mit dem Score (höher = stärker).
-    Tranche zu Freitag f: Einstieg am Kurstag e, hält die Renditezeilen e .. e+h-1, Gewicht 1/K mit K = h/5."""
-    K = horizont // 5
+    Tranche zu Freitag f: Einstieg am Kurstag e, hält die Renditezeilen e .. e+h-1, Gewicht 1/K mit K = h/5.
+    wochen (Z3-v2): K = wochen, Ausstieg nach Kalender (siehe ausstiege). Spalte belegung = genutzter Anteil des Kapitals
+    (Long-Seite aller aktiven Tranchen, 1 = voll)."""
+    K = wochen or horizont // 5
     n = len(R)
     brutto = np.zeros(n)
     kosten = np.zeros(n)
+    belegung = np.zeros(n)
+    q = ausstiege(signale.index, R.index, wochen) if wochen else None
     tage = np.r_[0, np.diff(R.index.values).astype("timedelta64[D]").astype(float)]
     tage[0] = 1
     e = einstiege(signale.index, R.index)
@@ -113,12 +136,13 @@ def portfolio(R, signale, horizont=HORIZONT, kosten_seite=KOSTEN_SEITE, swap=SWA
             break
         g = gewichte(signale.loc[f])
         platz = i % K
-        ende = min(p + horizont, n)
+        ende = min(q.iloc[i] if wochen else p + horizont, n)
         brutto[p:ende] += (R.values[p:ende] @ g.values) / K
+        belegung[p:ende] += float(g[g > 0].sum()) / K
         kosten[p] += kosten_seite * float((g - vorher[platz]).abs().sum()) / K
         kosten[p:ende] += swap * tage[p:ende] / 360 * float(g[g > 0].sum()) / K
         vorher[platz] = g
-    df = pd.DataFrame({"brutto": brutto, "kosten": kosten}, index=R.index)
+    df = pd.DataFrame({"brutto": brutto, "kosten": kosten, "belegung": belegung}, index=R.index)
     df["netto"] = df["brutto"] - df["kosten"]
     erster = R.index[e.iloc[0]] if len(e) and e.iloc[0] < n else R.index[0]
     return df[(df.index >= erster) & (df.index <= pd.Timestamp(bis))]
@@ -213,7 +237,8 @@ def signal_tabelle(fak, spalte):
     return fak.pivot(index="freitag", columns="waehrung", values=spalte)[W]
 
 
-def auswerten(fak=None, R=None):
+def auswerten(fak=None, R=None, wochen=None):
+    """wochen=None: Z3 wie registriert. wochen=4: Z3-v2 (Ausstieg nach Kalender, Nebenhorizonte 1 und 2 Wochen)."""
     fak = fk.lies() if fak is None else fak
     if R is None:
         R, _, _ = tagesrenditen(fx.lies_kurse(), fx.lies_leitzinsen())
@@ -222,7 +247,7 @@ def auswerten(fak=None, R=None):
     erg = {"protokoll": "PRUEFPROTOKOLL.md", "zeitraum": [SIGNAL_AB, ENDE], "freitage": int(len(fr))}
 
     # Haupthypothese
-    p = portfolio(R, fr)
+    p = portfolio(R, fr, wochen=wochen)
     haupt = kennzahlen(p["netto"])
     haupt["brutto_jahresrendite_pct"] = round(float(p["brutto"].mean() * HANDELSTAGE * 100), 3)
     haupt["kosten_pro_jahr_pct"] = round(float(p["kosten"].mean() * HANDELSTAGE * 100), 3)
@@ -234,21 +259,21 @@ def auswerten(fak=None, R=None):
     # Nebenauswertungen
     neben = {}
     alle_fr = signal_tabelle(fak, "score")
-    z20 = ziel(R, alle_fr.index)
+    z20 = ziel(R, alle_fr.index, wochen=wochen)
     ic = rang_korrelation(fr, z20)
     ic_k = kennzahlen(ic.values, block=13, periodisch=1)
     neben["rangkorrelation"] = {"mittel": round(float(ic.mean()), 4), "anteil_positiv": round(float((ic > 0).mean()), 3),
                                 "untergrenze": ic_k["untergrenze_pct"] / 100, "p_einseitig": ic_k["p_einseitig"], "wochen": int(len(ic))}
     neben["horizonte"] = {}
-    for h in NEBEN_HORIZONTE:
-        neben["horizonte"][h] = kennzahlen(portfolio(R, fr, horizont=h)["netto"])
-    neben["doppelte_kosten"] = kennzahlen(portfolio(R, fr, kosten_seite=2 * KOSTEN_SEITE, swap=2 * SWAP_ABSCHLAG)["netto"])
+    for h in (NEBEN_WOCHEN_V2 if wochen else NEBEN_HORIZONTE):
+        neben["horizonte"][h] = kennzahlen(portfolio(R, fr, horizont=h, wochen=h if wochen else None)["netto"])
+    neben["doppelte_kosten"] = kennzahlen(portfolio(R, fr, kosten_seite=2 * KOSTEN_SEITE, swap=2 * SWAP_ABSCHLAG, wochen=wochen)["netto"])
     neben["teilzeitraeume"] = {f"{a[:4]}-{b[:4]}": kennzahlen(p["netto"][(p.index >= a) & (p.index <= b)]) for a, b in TEILZEITRAEUME}
     einzel = {}
     for k in fk.KEYS:
         s = signal_tabelle(fak, k)
         s = s[(s.index >= SIGNAL_AB) & (s.index <= ENDE)]
-        einzel[k] = kennzahlen(portfolio(R, s)["netto"])
+        einzel[k] = kennzahlen(portfolio(R, s, wochen=wochen)["netto"])
     angepasst = holm({k: v["p_einseitig"] for k, v in einzel.items()})
     for k in einzel:
         einzel[k]["p_holm"] = round(float(angepasst[k]), 4)
@@ -257,10 +282,11 @@ def auswerten(fak=None, R=None):
 
     # ML-Herausforderer
     e = einstiege(z20.index, R.index)
-    ausstieg = pd.Series([R.index[min(i + HORIZONT - 1, len(R) - 1)] for i in e.values], index=z20.index)
+    ende = ausstiege(z20.index, R.index, wochen).values if wochen else e.values + HORIZONT
+    ausstieg = pd.Series([R.index[min(i - 1, len(R) - 1)] for i in ende], index=z20.index)
     jahre = range(int(SIGNAL_AB[:4]), int(ENDE[:4]) + 1)
     ml, gew = ml_signale(fak, z20, jahre, ausstieg)
-    pm = portfolio(R, ml)
+    pm = portfolio(R, ml, wochen=wochen)
     gemeinsam = p.index.intersection(pm.index)
     unterschied = pm.loc[gemeinsam, "netto"] - p.loc[gemeinsam, "netto"]
     erg["ml"] = {"ridge": kennzahlen(pm["netto"]), "unterschied_zu_gleich": kennzahlen(unterschied),
@@ -269,9 +295,38 @@ def auswerten(fak=None, R=None):
     return erg
 
 
+def auswerten_v2(R=None, fak_h2=None, fak_spaeter=None):
+    """Z3-v2: Faktoren über H2, Ausstieg nach Kalender, dazu Kapitalbelegung im Vergleich und die Variante "später bekannt"."""
+    if R is None:
+        R, _, _ = tagesrenditen(fx.lies_kurse(), fx.lies_leitzinsen())
+    bis = ENDE
+    if fak_h2 is None:
+        fak_h2 = fk.historie(bis=bis)
+    if fak_spaeter is None:
+        m = fx.makro_mit_zeitstempel()
+        m["verfuegbar_ab"] = m["verfuegbar_ab"] + pd.Timedelta(days=SPAETER_TAGE)
+        fak_spaeter = fk.historie(d=fk.bereite_vor(makro=m), bis=bis)
+    erg = auswerten(fak_h2, R, wochen=WOCHEN_V2)
+    erg.update({"version": "Z3-v2", "protokoll": "PRUEFPROTOKOLL.md (Änderungsprotokoll 13.12.2026)"})
+    fr = signal_tabelle(fak_h2, "score")
+    fr = fr[(fr.index >= SIGNAL_AB) & (fr.index <= ENDE)]
+    alt, neu = portfolio(R, fr)["belegung"], portfolio(R, fr, wochen=WOCHEN_V2)["belegung"]
+    erg["kapital"] = {"z3_tage_ueber_voll": int((alt > 1 + 1e-9).sum()), "z3_max": round(float(alt.max()), 3),
+                      "v2_tage_ueber_voll": int((neu > 1 + 1e-9).sum()), "v2_max": round(float(neu.max()), 3)}
+    a1 = fk.lies()
+    a1 = a1[(a1.freitag >= SIGNAL_AB) & (a1.freitag <= ENDE)].set_index(["freitag", "waehrung"])[fk.KEYS]
+    h2 = fak_h2[(fak_h2.freitag >= SIGNAL_AB) & (fak_h2.freitag <= ENDE)].set_index(["freitag", "waehrung"])[fk.KEYS].reindex(a1.index)
+    gleich = np.isclose(a1.values, h2.values, rtol=1e-4, atol=1e-6, equal_nan=True)
+    erg["h2_abweichende_raenge"] = {"anzahl": int((~gleich).sum()), "von": int(gleich.size)}
+    fs = signal_tabelle(fak_spaeter, "score")
+    fs = fs[(fs.index >= SIGNAL_AB) & (fs.index <= ENDE)]
+    erg["neben"]["spaeter_bekannt"] = kennzahlen(portfolio(R, fs, wochen=WOCHEN_V2)["netto"])
+    return erg
+
+
 def bericht(e):
     h = e["haupt"]
-    z = [f"Prüfung Fundamental-Score {e['zeitraum'][0][:4]} bis {e['zeitraum'][1][:4]} ({e['freitage']} Freitage)",
+    z = [f"Prüfung Fundamental-Score {e.get('version', 'Z3')} {e['zeitraum'][0][:4]} bis {e['zeitraum'][1][:4]} ({e['freitage']} Freitage)",
          "",
          f"HAUPTHYPOTHESE: {'BESTANDEN' if h['bestanden'] else 'NICHT BESTANDEN'}",
          f"  Rendite nach Kosten {h['jahresrendite_pct']:+.2f} % pro Jahr (brutto {h['brutto_jahresrendite_pct']:+.2f} %, Kosten {h['kosten_pro_jahr_pct']:.2f} %)",
@@ -283,9 +338,12 @@ def bericht(e):
     rk = n["rangkorrelation"]
     z.append(f"  Rangkorrelation Score/Rendite: Mittel {rk['mittel']:+.3f}, positiv in {rk['anteil_positiv']:.0%} der Wochen, p = {rk['p_einseitig']:.3f}")
     for hz, k in n["horizonte"].items():
-        z.append(f"  Horizont {hz} Tage: {k['jahresrendite_pct']:+.2f} % p. a., Sharpe {k['sharpe']:+.2f}, p = {k['p_einseitig']:.3f}")
+        z.append(f"  Horizont {hz} {'Wochen' if e.get('version') else 'Tage'}: {k['jahresrendite_pct']:+.2f} % p. a., Sharpe {k['sharpe']:+.2f}, p = {k['p_einseitig']:.3f}")
     k = n["doppelte_kosten"]
     z.append(f"  Doppelte Kosten: {k['jahresrendite_pct']:+.2f} % p. a., p = {k['p_einseitig']:.3f}")
+    if "spaeter_bekannt" in n:
+        k = n["spaeter_bekannt"]
+        z.append(f"  Makro {SPAETER_TAGE} Tage später bekannt: {k['jahresrendite_pct']:+.2f} % p. a., Sharpe {k['sharpe']:+.2f}, p = {k['p_einseitig']:.3f}")
     for t, k in n["teilzeitraeume"].items():
         z.append(f"  {t}: {k['jahresrendite_pct']:+.2f} % p. a., Sharpe {k['sharpe']:+.2f}, p = {k['p_einseitig']:.3f}")
     z.append("  Einzelfaktoren (nach Kosten, p einseitig / nach Holm):")
@@ -295,12 +353,18 @@ def bericht(e):
     z += ["", f"ML-HERAUSFORDERER (Ridge): {m['ridge']['jahresrendite_pct']:+.2f} % p. a., Sharpe {m['ridge']['sharpe']:+.2f}",
           f"  Unterschied zur Gleichgewichtung {m['unterschied_zu_gleich']['jahresrendite_pct']:+.2f} % p. a., Untergrenze "
           f"{m['unterschied_zu_gleich']['untergrenze_pct']:+.2f} %  -> {'schlägt' if m['schlaegt_gleichgewichtung'] else 'schlägt NICHT'} die Gleichgewichtung"]
+    if "kapital" in e:
+        k, h = e["kapital"], e["h2_abweichende_raenge"]
+        z += ["", f"KAPITAL: Z3 an {k['z3_tage_ueber_voll']} Tagen über voll (max {k['z3_max']:.2f}), "
+                  f"Z3-v2 an {k['v2_tage_ueber_voll']} Tagen (max {k['v2_max']:.2f})",
+              f"H2: {h['anzahl']} von {h['von']} Faktorrängen weichen von A1 ab"]
     return "\n".join(z)
 
 
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    ergebnis = auswerten()
-    PFAD.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
+    v2 = sys.argv[1:] == ["v2"]
+    ergebnis = auswerten_v2() if v2 else auswerten()
+    (PFAD_V2 if v2 else PFAD).write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
     print(bericht(ergebnis))

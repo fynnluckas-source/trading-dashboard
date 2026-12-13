@@ -59,6 +59,33 @@ def test_portfolio_kosten_und_rendite():
     assert -pk["netto"].sum() == pytest.approx(4 * 0.0003 * 2 / 4)
 
 
+def test_z3v2_nie_mehr_als_vier_viertel():
+    tage = pd.bdate_range("2026-01-05", periods=160)
+    tage = tage.drop([pd.Timestamp("2026-04-03"), pd.Timestamp("2026-04-06"), pd.Timestamp("2026-05-01")])   # Feiertage
+    R = pd.DataFrame(0.0, index=tage, columns=W)
+    R["EUR"] = 0.001
+    freitage = pd.date_range("2026-01-02", periods=26, freq="W-FRI")
+    sig = pd.DataFrame([dict(zip(W, [0, 8, 7, 6, 1, 2, 3, 4]))] * len(freitage), index=freitage)
+    alt = ps.portfolio(R, sig, kosten_seite=0.0, swap=0.0, bis="2027-01-01")
+    neu = ps.portfolio(R, sig, kosten_seite=0.0, swap=0.0, bis="2027-01-01", wochen=4)
+    assert alt["belegung"].max() == pytest.approx(1.25)                # Z3: an Feiertagen fünf Viertel
+    assert neu["belegung"].max() == pytest.approx(1.0)                 # Z3-v2: höchstens vier
+    voll = neu.loc["2026-02-10":"2026-06-01"]
+    assert (voll["belegung"].round(9) == 1).all()
+    assert voll["brutto"].mean() == pytest.approx(0.001 / 3)
+
+
+def test_z3v2_ausstieg_ist_einstieg_der_tranche_vier_wochen_spaeter():
+    tage = pd.bdate_range("2026-01-05", periods=60).drop(pd.Timestamp("2026-02-02"))   # Montag 02.02. kein Fixing
+    q = ps.ausstiege([pd.Timestamp("2026-01-02")], tage, 4)
+    e = ps.einstiege([pd.Timestamp("2026-01-30")], tage)
+    assert q.iloc[0] == e.iloc[0] and tage[q.iloc[0] - 1] == pd.Timestamp("2026-02-03")
+    R = pd.DataFrame(0.0, index=tage, columns=W)
+    R["AUD"] = 0.01
+    z = ps.ziel(R, [pd.Timestamp("2026-01-02")], wochen=4)
+    assert z.loc["2026-01-02", "AUD"] == pytest.approx(0.01 * 20 * 7 / 8)     # 06.01. bis 03.02. = 20 Kurstage
+
+
 def test_ziel_ist_querschnittsbereinigt():
     tage = pd.bdate_range("2026-01-05", periods=60)
     R = pd.DataFrame(0.0, index=tage, columns=W)
