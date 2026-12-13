@@ -1,0 +1,799 @@
+{
+  "regel": "U1-v1",
+  "festgelegt": "cc94a892a670d0edadd920d96f1eace3b1a22d6c",
+  "daten_commit": "cc94a892a670d0edadd920d96f1eace3b1a22d6c",
+  "archiv_sha256_lf": "add21e438cc409ee9d25a23e82612db719e6575c5978092312e61806a74dddd6",
+  "skript_sha256_lf": "f9242845aa4a61af560fe9f40800fc1090cba3ecbebd5241d3878876c169d112",
+  "von": "2011-01-07",
+  "bis": "2025-12-26",
+  "block": 13,
+  "ziehungen": 9999,
+  "seed": 20261213,
+  "einheit": "Netto in Prozent je Signalwoche bei 4 Wochen Haltedauer, Differenzen in Prozentpunkten",
+  "hinweis": "Deskriptiv. Bekannter Zeitraum, keine Freigabe. Unter 30 Wochen oder 5 Episoden nur Fallzahlen.",
+  "ohne_auswahl": {
+    "A1": [
+      "2015-06-05",
+      "2020-04-17"
+    ],
+    "A2": [
+      "2015-06-05"
+    ]
+  },
+  "standard": {
+    "freitage": 782,
+    "fehlend": {
+      "sp500": 0,
+      "kupfer": 0,
+      "kurve": 0,
+      "vix": 0,
+      "us2j": 0,
+      "us10j": 0,
+      "kredit": 0,
+      "be5": 0,
+      "oel": 4
+    },
+    "fehlend_vor_4w": {
+      "sp500": 0,
+      "kupfer": 0,
+      "kurve": 0,
+      "vix": 0,
+      "us2j": 0,
+      "us10j": 0,
+      "kredit": 0,
+      "be5": 0,
+      "oel": 4
+    },
+    "gruppen": {
+      "Risk-on": {
+        "wochen": 182,
+        "episoden": 62
+      },
+      "Risk-off": {
+        "wochen": 47,
+        "episoden": 12
+      },
+      "Neutral": {
+        "wochen": 440,
+        "episoden": 115
+      },
+      "vorläufig": {
+        "wochen": 113,
+        "episoden": 113
+      },
+      "unbekannt": {
+        "wochen": 0,
+        "episoden": 0
+      },
+      "inflationsdruck_bestätigt": {
+        "wochen": 7,
+        "episoden": 5
+      },
+      "inflationsdruck_inaktiv": {
+        "wochen": 760,
+        "episoden": 16
+      },
+      "inflationsdruck_vorläufig": {
+        "wochen": 15,
+        "episoden": 15
+      },
+      "inflationsdruck_unbekannt": {
+        "wochen": 0,
+        "episoden": 0
+      },
+      "rezessionssorgen_bestätigt": {
+        "wochen": 4,
+        "episoden": 1
+      },
+      "rezessionssorgen_inaktiv": {
+        "wochen": 776,
+        "episoden": 3
+      },
+      "rezessionssorgen_vorläufig": {
+        "wochen": 2,
+        "episoden": 2
+      },
+      "rezessionssorgen_unbekannt": {
+        "wochen": 0,
+        "episoden": 0
+      },
+      "stress_bestätigt": {
+        "wochen": 26,
+        "episoden": 4
+      },
+      "stress_inaktiv": {
+        "wochen": 756,
+        "episoden": 5
+      },
+      "stress_vorläufig": {
+        "wochen": 0,
+        "episoden": 0
+      },
+      "stress_unbekannt": {
+        "wochen": 0,
+        "episoden": 0
+      }
+    },
+    "ergebnisse": {
+      "gesamt": {
+        "A1": {
+          "wochen": 780,
+          "episoden": 3,
+          "ohne_auswahl": 2
+        },
+        "A2": {
+          "wochen": 781,
+          "episoden": 2,
+          "ohne_auswahl": 1
+        },
+        "A2_minus_A1": {
+          "wochen": 780,
+          "episoden": 3,
+          "ohne_auswahl": 2
+        }
+      },
+      "Risk-on": {
+        "A1": {
+          "wochen": 182,
+          "episoden": 62,
+          "ohne_auswahl": 0,
+          "mittel_pct": -0.04817,
+          "positiv": 89,
+          "positiv_pct": 48.9,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.38995,
+            0.29571
+          ]
+        },
+        "A2": {
+          "wochen": 182,
+          "episoden": 62,
+          "ohne_auswahl": 0,
+          "mittel_pct": -0.00848,
+          "positiv": 88,
+          "positiv_pct": 48.35,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.34832,
+            0.33893
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 182,
+          "episoden": 62,
+          "ohne_auswahl": 0,
+          "mittel_pct": 0.03969,
+          "positiv": 33,
+          "positiv_pct": 18.13,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.07585,
+            0.18388
+          ]
+        }
+      },
+      "Risk-off": {
+        "A1": {
+          "wochen": 46,
+          "episoden": 13,
+          "ohne_auswahl": 1,
+          "mittel_pct": -0.14465,
+          "positiv": 24,
+          "positiv_pct": 52.17,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -1.15769,
+            0.9651
+          ]
+        },
+        "A2": {
+          "wochen": 47,
+          "episoden": 12,
+          "ohne_auswahl": 0,
+          "mittel_pct": 0.31301,
+          "positiv": 28,
+          "positiv_pct": 59.57,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.82444,
+            1.61531
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 46,
+          "episoden": 13,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.4431,
+          "positiv": 15,
+          "positiv_pct": 32.61,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            0.091,
+            0.85072
+          ]
+        }
+      },
+      "Neutral": {
+        "A1": {
+          "wochen": 439,
+          "episoden": 116,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.15482,
+          "positiv": 228,
+          "positiv_pct": 51.94,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.09965,
+            0.41098
+          ]
+        },
+        "A2": {
+          "wochen": 439,
+          "episoden": 116,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.18092,
+          "positiv": 226,
+          "positiv_pct": 51.48,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.08246,
+            0.45684
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 439,
+          "episoden": 116,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.0261,
+          "positiv": 104,
+          "positiv_pct": 23.69,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.05533,
+            0.1085
+          ]
+        }
+      },
+      "inflationsdruck_bestätigt": {
+        "A1": {
+          "wochen": 7,
+          "episoden": 5,
+          "ohne_auswahl": 0
+        },
+        "A2": {
+          "wochen": 7,
+          "episoden": 5,
+          "ohne_auswahl": 0
+        },
+        "A2_minus_A1": {
+          "wochen": 7,
+          "episoden": 5,
+          "ohne_auswahl": 0
+        }
+      },
+      "inflationsdruck_inaktiv": {
+        "A1": {
+          "wochen": 758,
+          "episoden": 18,
+          "ohne_auswahl": 2,
+          "mittel_pct": 0.11091,
+          "positiv": 386,
+          "positiv_pct": 50.92,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.10312,
+            0.33373
+          ]
+        },
+        "A2": {
+          "wochen": 759,
+          "episoden": 17,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.17325,
+          "positiv": 389,
+          "positiv_pct": 51.25,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.0646,
+            0.41889
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 758,
+          "episoden": 18,
+          "ohne_auswahl": 2,
+          "mittel_pct": 0.06127,
+          "positiv": 178,
+          "positiv_pct": 23.48,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.00905,
+            0.13405
+          ]
+        }
+      },
+      "rezessionssorgen_bestätigt": {
+        "A1": {
+          "wochen": 4,
+          "episoden": 1,
+          "ohne_auswahl": 0
+        },
+        "A2": {
+          "wochen": 4,
+          "episoden": 1,
+          "ohne_auswahl": 0
+        },
+        "A2_minus_A1": {
+          "wochen": 4,
+          "episoden": 1,
+          "ohne_auswahl": 0
+        }
+      },
+      "rezessionssorgen_inaktiv": {
+        "A1": {
+          "wochen": 774,
+          "episoden": 5,
+          "ohne_auswahl": 2
+        },
+        "A2": {
+          "wochen": 775,
+          "episoden": 4,
+          "ohne_auswahl": 1
+        },
+        "A2_minus_A1": {
+          "wochen": 774,
+          "episoden": 5,
+          "ohne_auswahl": 2
+        }
+      },
+      "stress_bestätigt": {
+        "A1": {
+          "wochen": 25,
+          "episoden": 5,
+          "ohne_auswahl": 1
+        },
+        "A2": {
+          "wochen": 26,
+          "episoden": 4,
+          "ohne_auswahl": 0
+        },
+        "A2_minus_A1": {
+          "wochen": 25,
+          "episoden": 5,
+          "ohne_auswahl": 1
+        }
+      },
+      "stress_inaktiv": {
+        "A1": {
+          "wochen": 755,
+          "episoden": 6,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.08775,
+          "positiv": 381,
+          "positiv_pct": 50.46,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.12993,
+            0.31584
+          ]
+        },
+        "A2": {
+          "wochen": 755,
+          "episoden": 6,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.13304,
+          "positiv": 382,
+          "positiv_pct": 50.6,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.10275,
+            0.37917
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 755,
+          "episoden": 6,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.0453,
+          "positiv": 173,
+          "positiv_pct": 22.91,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.0197,
+            0.11245
+          ]
+        }
+      }
+    },
+    "hinweis_minus_inaktiv": {}
+  },
+  "spaeter": {
+    "freitage": 782,
+    "fehlend": {
+      "sp500": 0,
+      "kupfer": 0,
+      "kurve": 0,
+      "vix": 0,
+      "us2j": 0,
+      "us10j": 0,
+      "kredit": 0,
+      "be5": 0,
+      "oel": 4
+    },
+    "fehlend_vor_4w": {
+      "sp500": 0,
+      "kupfer": 0,
+      "kurve": 0,
+      "vix": 0,
+      "us2j": 0,
+      "us10j": 0,
+      "kredit": 0,
+      "be5": 0,
+      "oel": 4
+    },
+    "gruppen": {
+      "Risk-on": {
+        "wochen": 183,
+        "episoden": 62
+      },
+      "Risk-off": {
+        "wochen": 47,
+        "episoden": 12
+      },
+      "Neutral": {
+        "wochen": 439,
+        "episoden": 114
+      },
+      "vorläufig": {
+        "wochen": 113,
+        "episoden": 113
+      },
+      "unbekannt": {
+        "wochen": 0,
+        "episoden": 0
+      },
+      "inflationsdruck_bestätigt": {
+        "wochen": 8,
+        "episoden": 5
+      },
+      "inflationsdruck_inaktiv": {
+        "wochen": 759,
+        "episoden": 16
+      },
+      "inflationsdruck_vorläufig": {
+        "wochen": 15,
+        "episoden": 15
+      },
+      "inflationsdruck_unbekannt": {
+        "wochen": 0,
+        "episoden": 0
+      },
+      "rezessionssorgen_bestätigt": {
+        "wochen": 4,
+        "episoden": 1
+      },
+      "rezessionssorgen_inaktiv": {
+        "wochen": 776,
+        "episoden": 3
+      },
+      "rezessionssorgen_vorläufig": {
+        "wochen": 2,
+        "episoden": 2
+      },
+      "rezessionssorgen_unbekannt": {
+        "wochen": 0,
+        "episoden": 0
+      },
+      "stress_bestätigt": {
+        "wochen": 26,
+        "episoden": 4
+      },
+      "stress_inaktiv": {
+        "wochen": 756,
+        "episoden": 5
+      },
+      "stress_vorläufig": {
+        "wochen": 0,
+        "episoden": 0
+      },
+      "stress_unbekannt": {
+        "wochen": 0,
+        "episoden": 0
+      }
+    },
+    "ergebnisse": {
+      "gesamt": {
+        "A1": {
+          "wochen": 780,
+          "episoden": 3,
+          "ohne_auswahl": 2
+        },
+        "A2": {
+          "wochen": 781,
+          "episoden": 2,
+          "ohne_auswahl": 1
+        },
+        "A2_minus_A1": {
+          "wochen": 780,
+          "episoden": 3,
+          "ohne_auswahl": 2
+        }
+      },
+      "Risk-on": {
+        "A1": {
+          "wochen": 183,
+          "episoden": 62,
+          "ohne_auswahl": 0,
+          "mittel_pct": -0.03556,
+          "positiv": 83,
+          "positiv_pct": 45.36,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.37466,
+            0.31627
+          ]
+        },
+        "A2": {
+          "wochen": 183,
+          "episoden": 62,
+          "ohne_auswahl": 0,
+          "mittel_pct": -0.0239,
+          "positiv": 86,
+          "positiv_pct": 46.99,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.35112,
+            0.30688
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 183,
+          "episoden": 62,
+          "ohne_auswahl": 0,
+          "mittel_pct": 0.01166,
+          "positiv": 30,
+          "positiv_pct": 16.39,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.06745,
+            0.09276
+          ]
+        }
+      },
+      "Risk-off": {
+        "A1": {
+          "wochen": 46,
+          "episoden": 13,
+          "ohne_auswahl": 1,
+          "mittel_pct": -0.29154,
+          "positiv": 24,
+          "positiv_pct": 52.17,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -1.4882,
+            0.97333
+          ]
+        },
+        "A2": {
+          "wochen": 47,
+          "episoden": 12,
+          "ohne_auswahl": 0,
+          "mittel_pct": -0.02319,
+          "positiv": 25,
+          "positiv_pct": 53.19,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -1.34513,
+            1.43266
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 46,
+          "episoden": 13,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.24648,
+          "positiv": 15,
+          "positiv_pct": 32.61,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.01092,
+            0.57047
+          ]
+        }
+      },
+      "Neutral": {
+        "A1": {
+          "wochen": 438,
+          "episoden": 115,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.16435,
+          "positiv": 231,
+          "positiv_pct": 52.74,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.09393,
+            0.426
+          ]
+        },
+        "A2": {
+          "wochen": 438,
+          "episoden": 115,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.20723,
+          "positiv": 231,
+          "positiv_pct": 52.74,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.06373,
+            0.48569
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 438,
+          "episoden": 115,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.04288,
+          "positiv": 109,
+          "positiv_pct": 24.89,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.04047,
+            0.12589
+          ]
+        }
+      },
+      "inflationsdruck_bestätigt": {
+        "A1": {
+          "wochen": 8,
+          "episoden": 5,
+          "ohne_auswahl": 0
+        },
+        "A2": {
+          "wochen": 8,
+          "episoden": 5,
+          "ohne_auswahl": 0
+        },
+        "A2_minus_A1": {
+          "wochen": 8,
+          "episoden": 5,
+          "ohne_auswahl": 0
+        }
+      },
+      "inflationsdruck_inaktiv": {
+        "A1": {
+          "wochen": 757,
+          "episoden": 18,
+          "ohne_auswahl": 2,
+          "mittel_pct": 0.09746,
+          "positiv": 384,
+          "positiv_pct": 50.73,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.11937,
+            0.32317
+          ]
+        },
+        "A2": {
+          "wochen": 758,
+          "episoden": 17,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.15613,
+          "positiv": 386,
+          "positiv_pct": 50.92,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.08373,
+            0.40374
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 757,
+          "episoden": 18,
+          "ohne_auswahl": 2,
+          "mittel_pct": 0.05757,
+          "positiv": 175,
+          "positiv_pct": 23.12,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.01008,
+            0.12753
+          ]
+        }
+      },
+      "rezessionssorgen_bestätigt": {
+        "A1": {
+          "wochen": 4,
+          "episoden": 1,
+          "ohne_auswahl": 0
+        },
+        "A2": {
+          "wochen": 4,
+          "episoden": 1,
+          "ohne_auswahl": 0
+        },
+        "A2_minus_A1": {
+          "wochen": 4,
+          "episoden": 1,
+          "ohne_auswahl": 0
+        }
+      },
+      "rezessionssorgen_inaktiv": {
+        "A1": {
+          "wochen": 774,
+          "episoden": 4,
+          "ohne_auswahl": 2
+        },
+        "A2": {
+          "wochen": 775,
+          "episoden": 4,
+          "ohne_auswahl": 1
+        },
+        "A2_minus_A1": {
+          "wochen": 774,
+          "episoden": 4,
+          "ohne_auswahl": 2
+        }
+      },
+      "stress_bestätigt": {
+        "A1": {
+          "wochen": 25,
+          "episoden": 5,
+          "ohne_auswahl": 1
+        },
+        "A2": {
+          "wochen": 26,
+          "episoden": 4,
+          "ohne_auswahl": 0
+        },
+        "A2_minus_A1": {
+          "wochen": 25,
+          "episoden": 5,
+          "ohne_auswahl": 1
+        }
+      },
+      "stress_inaktiv": {
+        "A1": {
+          "wochen": 755,
+          "episoden": 6,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.0876,
+          "positiv": 380,
+          "positiv_pct": 50.33,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.13067,
+            0.31448
+          ]
+        },
+        "A2": {
+          "wochen": 755,
+          "episoden": 6,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.1403,
+          "positiv": 383,
+          "positiv_pct": 50.73,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.09543,
+            0.38531
+          ]
+        },
+        "A2_minus_A1": {
+          "wochen": 755,
+          "episoden": 6,
+          "ohne_auswahl": 1,
+          "mittel_pct": 0.0527,
+          "positiv": 174,
+          "positiv_pct": 23.05,
+          "leere_ziehungen": 0,
+          "spanne95": [
+            -0.01414,
+            0.12224
+          ]
+        }
+      }
+    },
+    "hinweis_minus_inaktiv": {}
+  }
+}
