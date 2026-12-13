@@ -22,6 +22,7 @@ import fx_daten
 import kurse
 import makro
 import rueckblick
+import umfeld
 import vorwaerts
 import vorwaerts_ampel
 import vorwaerts_realzins
@@ -61,6 +62,18 @@ def main():
     except Exception as e:
         fehler.append(f"Zinsen konnten nicht geladen werden (alte Datei bleibt): {e}")
         print(f"::error::{fehler[-1]}")
+
+    try:
+        n, aus, korr = umfeld.aktualisieren()  # Marktumfeld (Punkt 6a), fließt noch nicht in die Ampel
+        print(f"Umfeld: {n} neue Zeilen" if n else "Umfeld: nichts Neues")
+        for reihe, grund in aus.items():
+            fehler.append(f"Umfeld-Reihe {reihe} ausgefallen (alte Werte bleiben): {grund}")
+            print(f"::warning::{fehler[-1]}")
+        for reihe, k in korr.items():
+            print(f"Umfeld {reihe}: Quelle hat {k} Tage korrigiert, gespeicherte Werte bleiben")
+    except Exception as e:
+        fehler.append(f"Umfeld konnte nicht aktualisiert werden (alte Datei bleibt): {e}")
+        print(f"::warning::{fehler[-1]}")
 
     try:
         vorher = fx_daten.makro_mit_zeitstempel()

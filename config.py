@@ -25,6 +25,14 @@ FRISCHE = {
     "BIS Zinsen": (20, 40),  # BIS liefert einzelne Länder (z. B. AU) mit ca. 2 Wochen Verzug
 }
 
+# Vorläufige Obergrenzen für OK und GELB in abgeschlossenen Mo-Fr-Tagen
+# nach dem letzten Beobachtungstag. Ein Feiertag ist als Puffer enthalten.
+UMFELD_FRISCHE = {
+    "sp500": (1, 2), "kupfer": (1, 2), "kurve": (1, 2),
+    "vix": (2, 3), "us2j": (2, 3), "us10j": (2, 3), "kredit": (2, 3),
+    "oel": (4, 6),
+}
+
 # Reiter "Journal": Adresse des Helfers bei Cloudflare (worker/journal.js). Leer = Reiter zeigt den Einrichtungshinweis.
 # Die Adresse ist kein Geheimnis, der Helfer prüft den Journal-Schlüssel. Einrichtung: JOURNAL_EINRICHTEN.md
 JOURNAL_URL = "https://trading-journal.fynn-trading.workers.dev"

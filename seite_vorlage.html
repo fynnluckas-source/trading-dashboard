@@ -206,7 +206,10 @@ function hinweise() {
   if (stunden > 36) h.push(`Die Seite wurde zuletzt vor ${Math.round(stunden)} Stunden aktualisiert. Der tägliche Lauf bei GitHub ist vermutlich ausgefallen (GitHub, Reiter „Actions“ prüfen).`);
   if (DATA.ausfaelle?.length) h.push("Abruf oder Prüfung gestört · " + DATA.ausfaelle.map(ptEsc).join(", ") + ". Betroffene Reihen können ältere Werte enthalten.");
   if (DATA.stand_fehler) h.push("Die Datenstände konnten nicht bestätigt werden. Die bisherige Ampel kann veraltet sein.");
-  const rot = (DATA.quellen || []).filter(q => q.status === "ROT").map(q => q.quelle);
+  const kritisch = (DATA.quellen || []).filter(q => q.status === "ROT");
+  const umfeldRot = kritisch.filter(q => q.quelle.startsWith("Umfeld ")).map(q => q.quelle.slice(7));
+  if (umfeldRot.length) h.push(`Marktumfeld · Daten fehlen oder sind veraltet bei ${umfeldRot.join(", ")}. Die Währungsampel bleibt davon unabhängig.`);
+  const rot = kritisch.filter(q => !q.quelle.startsWith("Umfeld ")).map(q => q.quelle);
   if (rot.length) h.push(`Diese Quellen konnten beim letzten Lauf nicht geladen werden: ${rot.join(", ")}. Die Einstufung nutzt dort den letzten bekannten Wert. Meist klappt es beim nächsten Lauf wieder.`);
   document.getElementById("hinweise").innerHTML = h.map(t => `<div class="karte warn" style="margin-top:10px">${t}</div>`).join("");
 }

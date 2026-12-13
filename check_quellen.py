@@ -143,11 +143,29 @@ def ezb_eurostat():
         zeige("Eurostat", f"Fehler: {e}", "ROT ")
 
 
+def umfeld():
+    """Prüft das Umfeld-Archiv (Punkt 6a): letzter gespeicherter Tag je Reihe."""
+    import umfeld as uf
+    for r, stand in uf.stand(tag=HEUTE).items():
+        name = "Umfeld " + uf.REIHEN[r][2]
+        if stand is None:
+            zeige(name, "Keine Daten", "ROT ")
+            continue
+        datum, alter = stand
+        if alter <= 0:
+            zeige(name, f"Unzulässiger Datenstand {datum.date()}", "ROT ", alter)
+            continue
+        luecke = len(pd.bdate_range(datum + pd.Timedelta(days=1), HEUTE, inclusive="left")) if alter > 1 else 0
+        ok, gelb = config.UMFELD_FRISCHE[r]
+        status = "OK  " if luecke <= ok else "GELB" if luecke <= gelb else "ROT "
+        zeige(name, f"Stand {datum.date()}, seither {luecke} abgeschlossene Tage (Mo bis Fr)", status, alter)
+
+
 def alle():
     """Prüft alle Quellen und gibt die Einzelergebnisse zurück (Liste von Wörterbüchern)."""
     ERGEBNISSE.clear()
     DETAILS.clear()
-    for f in (cot, yahoo, fred, bis, ezb_eurostat):
+    for f in (cot, yahoo, fred, bis, ezb_eurostat, umfeld):
         try:
             f()
         except Exception as e:  # eine kaputte Prüfung darf die anderen nicht stoppen
