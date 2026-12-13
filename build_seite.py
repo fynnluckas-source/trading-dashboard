@@ -26,6 +26,7 @@ import ff_kalender
 import erwartungen
 import fundamental_seite
 import kalender
+import marktumfeld_seite
 import pruefung_t2
 import vorwaerts_ampel
 import wochenstand
@@ -123,6 +124,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         "stand": stand.strftime("%Y-%m-%d"), "alter": int(alter),
     }
     html = (HIER / "seite_vorlage.html").read_text(encoding="utf-8")
+    html = html.replace("__UMFELD__", marktumfeld_seite.render(speichern))
     html = html.replace("__DATEN__", json.dumps(daten, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
     DOCS.mkdir(exist_ok=True)
     ziel = DOCS / "index.html"

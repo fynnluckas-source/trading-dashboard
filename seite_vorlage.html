@@ -172,6 +172,19 @@
   .standrow > div:nth-child(2) { text-align:right; }
   .standzeit { grid-column:1/-1; }
   @media(max-width:560px) { .standrow { grid-template-columns:minmax(0,1fr); } .standrow > div:nth-child(2) { text-align:left; } }
+.u1{background:var(--karte);border:1px solid var(--linie2);border-radius:16px;padding:18px 22px;margin:18px 0;color:#aab3c1;font-size:13px}
+.u1 .utop,.u1 .urow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px}
+.u1 .utop b{color:var(--akzent);text-transform:uppercase;letter-spacing:.11em;font-size:12px}
+.u1 .ugrid{display:grid;grid-template-columns:1fr 1.12fr;gap:24px;align-items:center;margin:10px 0 15px}
+.u1 .utitel{font-size:21px;letter-spacing:-.03em;color:var(--text);font-weight:600;margin-bottom:3px}
+.u1 .ufelder{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.u1 .ufelder>div{background:var(--karte2);border-radius:10px;padding:13px 10px;font-size:12px;overflow-wrap:anywhere}
+.u1 strong{display:block;color:var(--text);font-size:15px;margin-top:3px;font-weight:550}
+.u1 details,.u1 .urow{border-top:1px solid var(--linie2);padding-top:10px}
+.u1 summary,.u1 a{color:var(--akzent);cursor:pointer}
+.u1 details[open] summary,.u1 .urow{margin-bottom:10px}
+@media(max-width:940px){.u1 .ugrid{grid-template-columns:1fr;gap:14px}}
+@media(max-width:560px){.u1{padding:14px}.u1 .ufelder{grid-template-columns:1fr;gap:4px}.u1 .ufelder>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px}.u1 strong{margin:0;font-size:13px}.u1 .utitel{font-size:18px}}
 </style>
 </head>
 <body>
@@ -188,7 +201,7 @@
     <button data-reiter="journal" role="tab">Journal</button>
   </nav>
 
-  <section data-panel="uebersicht"><div id="fundamental"></div></section>
+  <section data-panel="uebersicht">__UMFELD__<div id="fundamental"></div></section>
   <section data-panel="paare" hidden><div id="paareListe"></div></section>
   <section data-panel="termine" hidden><div id="kalender"></div></section>
   <section data-panel="vorwaerts" hidden><div id="vorwaerts"></div></section>
