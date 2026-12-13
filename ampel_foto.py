@@ -176,13 +176,31 @@ def archivieren(fak, jetzt=None, pfad=None, code=None, regel=REGEL):
     return len(zeilen)
 
 
+def journal_stabilitaet(z):
+    """Der Einzeltest hängt nur von den gespeicherten Stimmenzahlen ab."""
+    lang, kurz, neutral = int(z.long), int(z.short), int(z.neutral)
+    n = lang + kurz + neutral
+    if not 0 < n <= len(fk.KEYS) or min(lang, kurz, neutral) < 0:
+        return None
+    if str(lang - kurz) != z.netto or fs.richtung(lang - kurz) != z.ampel:
+        return None
+    if n < len(fk.KEYS):
+        return "Teiltest"
+    kippt = any(anzahl and fs.richtung(lang - kurz - stimme) != z.ampel
+                for stimme, anzahl in ((1, lang), (-1, kurz), (0, neutral)))
+    return "knapp" if kippt else "stabil"
+
+
 def fuer_journal(pfad=None):
     """Alle Fotos für den Abgleich im Journal: {"2026-12-11": [{"um": "2026-12-12T06:21Z", "ampeln": {"USD": "long", ...}}, ...]}
     je Freitag nach Aufnahmezeit sortiert."""
     log = lade(pfad)
     aus = {}
-    for (f, um), t in log.groupby(["signal_freitag", "aufgenommen_um"], sort=True):
-        aus.setdefault(f, []).append({"um": um, "regel": t["regel"].iloc[0], "ampeln": dict(zip(t["waehrung"], t["ampel"]))})
+    for (f, um), t in log[log.regel == REGEL].groupby(["signal_freitag", "aufgenommen_um"], sort=True):
+        stabil = {} if t.waehrung.duplicated().any() else {
+            z.waehrung: journal_stabilitaet(z) for z in t.itertuples()}
+        ampeln = {z.waehrung: z.ampel for z in t.itertuples() if stabil.get(z.waehrung)}
+        aus.setdefault(f, []).append({"um": um, "regel": REGEL, "ampeln": ampeln, "stabil": stabil})
     return aus
 
 

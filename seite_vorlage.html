@@ -813,29 +813,49 @@ function journalAnzeige() {
     S.laedt = false; zeichne();
   }
 
-  // ---------- Ampel-Abgleich: Stand des letzten Freitags vor dem Einstieg.
-  // Zuerst das Foto vom Wochenende (so, wie die Seite die Ampel damals zeigte, daten/ampel_fotos.csv).
-  // Gab es danach ein zweites Foto (Daten am Wochenende korrigiert), zählt das jüngste bis zum Einstiegstag.
-  // Ohne Foto (vor dem 12.12.2026): aus den heutigen Daten nachgerechnet.
-  const FOTOS = J.fotos || {};
-  const FREITAGE = [...new Set([...Object.keys(J.ampeln || {}), ...Object.keys(FOTOS)])].sort();
+  // ---------- Ampel-Abgleich mit dem Entscheidungszeitpunkt, ohne spätere Fotos.
   const STUFE = {long: 1, neutral: 0, short: -1};
-  function ampelAm(f, einstieg) {
-    const fotos = FOTOS[f] || [];
-    if (fotos.length) {
-      const bis = fotos.filter(x => x.um.slice(0, 10) <= einstieg);
-      return {ampeln: (bis.length ? bis[bis.length - 1] : fotos[0]).ampeln, foto: true};
-    }
-    return (J.ampeln || {})[f] ? {ampeln: J.ampeln[f], foto: false} : null;
+  const zeitMarke = /^Entscheidung UTC: *(.*)$/gm;
+  const berlinTag = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
+  function entscheidung(t) {
+    const zeilen = [...(t.vor || "").replace(/\r/g, "").matchAll(zeitMarke)];
+    if (zeilen.length !== 1) return null;
+    const iso = zeilen[0][1].trim(), ms = Date.parse(iso);
+    if (!Number.isFinite(ms) || new Date(ms).toISOString() !== iso || ms > Date.now()) return null;
+    if (t.einstieg && berlinTag.format(ms) > t.einstieg) return null;
+    return ms;
+  }
+  function signalFreitag(tag) {
+    const d = new Date(tag + "T00:00:00Z");
+    if (!Number.isFinite(+d) || d.toISOString().slice(0,10) !== tag) return null;
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay()+1)%7 + 1));
+    return d.toISOString().slice(0,10);
   }
   function abgleich(t) {
-    const [a, b] = (t.pair || "").toUpperCase().replace(/\s/g, "").split("/");
-    const f = FREITAGE.filter(x => t.einstieg && x < t.einstieg).pop();
-    const st = f ? ampelAm(f, t.einstieg) : null;
-    if (!st || !a || !b || !(a in st.ampeln) || !(b in st.ampeln) || !t.ls) return null;
-    const diff = STUFE[st.ampeln[a]] - STUFE[st.ampeln[b]];
-    const richtung = t.ls === "Long" ? 1 : -1;
-    return {freitag: f, a: st.ampeln[a], b: st.ampeln[b], foto: st.foto, art: diff === 0 ? "neutral" : Math.sign(diff) === richtung ? "mit" : "gegen"};
+    const paar = (t.pair || "").toUpperCase().replace(/\s/g, "").match(/^([A-Z]{3})\/([A-Z]{3})$/);
+    if (!paar || paar[1] === paar[2] || !["Long","Short"].includes(t.ls)) return null;
+    const [,a,b] = paar, ms = entscheidung(t);
+    const f = signalFreitag(ms == null ? t.einstieg : new Date(ms).toISOString().slice(0,10));
+    if (!f) return null;
+    let st;
+    if (f < "2026-12-11") {
+      // Historische Orientierung ohne Aufnahme, nie Teil des Fotovergleichs.
+      st = {ampeln:(J.ampeln || {})[f]};
+    } else {
+      if (ms == null) return null;
+      const grenze = Math.floor(ms/60000)*60000;
+      const fotos = ((J.fotos || {})[f] || []).filter(x => x.regel === "A1-v1");
+      // Die Aufnahme ist nur minutengenau. Innerhalb derselben Minute ist die Reihenfolge offen.
+      if (fotos.some(x => Date.parse(x.um) === grenze)) return null;
+      st = fotos.filter(x => Date.parse(x.um) < grenze).sort((x,y) => Date.parse(y.um)-Date.parse(x.um))[0];
+      if (!st) return null;
+    }
+    const links = st.ampeln?.[a], rechts = st.ampeln?.[b];
+    const diff = STUFE[links] - STUFE[rechts];
+    if (!Number.isFinite(diff)) return null;
+    const art = diff === 0 ? "neutral" : Math.sign(diff) === (t.ls === "Long" ? 1 : -1) ? "mit" : "gegen";
+    return {freitag:f,a:links,b:rechts,foto:!!st.um,um:st.um,art,klar:Math.abs(diff)===2,
+            stabil:st.stabil ? [st.stabil[a],st.stabil[b]] : null};
   }
   const ABGLEICH_TEXT = {mit: "mit der Ampel", gegen: "gegen die Ampel", neutral: "Ampel neutral"};
 
@@ -857,13 +877,16 @@ function journalAnzeige() {
     const kopf = `<thead><tr><th style="text-align:left"></th><th>Trades</th><th>Treffer</th><th>Summe</th><th>Ø Win</th><th>Ø Loss</th></tr></thead>`;
     const confs = [...new Set(gen.flatMap(t => t.conf))].map(c => [c, gen.filter(t => t.conf.includes(c))])
       .filter(([, l]) => kennzahlen(l).n).sort((x, y) => kennzahlen(y[1]).n - kennzahlen(x[1]).n);
-    const amp = ["mit", "gegen", "neutral"].map(a => [ABGLEICH_TEXT[a], gen.filter(t => abgleich(t)?.art === a)]);
-    const ohneAmp = gen.filter(t => !abgleich(t)).length, nachgerechnet = gen.filter(t => abgleich(t)?.foto === false).length;
+    const gruppen = gen.map(t => [t, abgleich(t)]);
+    const amp = [["Klar mit der Ampel","mit",true],["Eher mit","mit",false],
+                 ["Klar gegen die Ampel","gegen",true],["Eher gegen","gegen",false],["Neutral","neutral",false]]
+      .map(([name,art,klar]) => [name,gruppen.filter(([,a]) => a?.foto && a.art===art && a.klar===klar).map(([t])=>t)]);
+    const ohneAmp = gruppen.filter(([,a])=>!a).length, nachgerechnet = gruppen.filter(([,a])=>a?.foto===false).length;
     return `<h2>Auswertung</h2>
       <div class="karte scroll" style="padding:4px 6px"><table class="vt" style="min-width:520px">${kopf}<tbody>
         ${zeile("<b>Alle genommenen</b>", gen)}${zeile("Long", gen.filter(t => t.ls === "Long"))}${zeile("Short", gen.filter(t => t.ls === "Short"))}
         ${amp.map(([n, l]) => zeile(n, l)).join("")}</tbody></table></div>
-      <div class="leise kurz" style="margin-top:6px">Gezählt werden genommene Trades mit Ergebnis. Offen: ${offen}. Ideen: ${ideen}. Treffer = Anteil Win. Summe = alle Win/Loss % zusammen. Ampel: Stand des letzten Freitags vor dem Einstieg, so wie die Seite sie am Wochenende zeigte (festgehalten seit 12.12.2026)${nachgerechnet ? `. ${nachgerechnet} ältere Trades ohne festgehaltene Ampel, dort aus heutigen Daten nachgerechnet` : ""}${ohneAmp ? `. ${ohneAmp} Trades ohne Zuordnung (kein Währungspaar der 8 oder vor 2026)` : ""}.</div>
+      <div class="leise kurz" style="margin-top:6px">Gezählt werden genommene Trades mit Ergebnis. Offen: ${offen}. Ideen: ${ideen}. Treffer = Anteil Win. Summe = alle Win/Loss % zusammen. Der Ampelvergleich zählt nur A1-Fotos vor der erfassten Entscheidung. Klar bedeutet gegensätzliche Ampeln, bei „eher“ ist eine Währung neutral. Separat unter allen genommenen Trades · ${nachgerechnet} nachgerechnet, ${ohneAmp} nicht sicher zuordenbar (einschließlich offener Trades).</div>
       ${confs.length ? `<details style="margin-top:10px"><summary style="cursor:pointer">Nach Confluence</summary><div class="karte scroll" style="padding:4px 6px;margin-top:8px"><table class="vt" style="min-width:520px">${kopf}<tbody>${confs.map(([c, l]) => zeile(esc(c), l)).join("")}</tbody></table></div></details>` : ""}`;
   }
 
@@ -878,9 +901,11 @@ function journalAnzeige() {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <div style="display:flex;gap:8px;align-items:center"><b style="font-size:16px">${esc(t.pair) || "(ohne Paar)"}</b>${ls}<span class="leise" style="font-size:12px">${esc(t.status)}</span></div>
         <div>${erg}${t.wl && t.wlpct != null ? ` <span class="leise" style="font-size:12px">${esc(t.wl)}</span>` : ""}</div></div>
-      <div class="leise" style="font-size:13px;margin-top:4px">Einstieg ${d(t.einstieg)} · Ausstieg ${d(t.ausstieg)} · Risk ${t.risk == null ? "–" : zahl(t.risk, 2, false) + " %"}${ab ? ` · ${ABGLEICH_TEXT[ab.art]} (${ab.a} gegen ${ab.b}, Stand ${d(ab.freitag).slice(0, 6)}${ab.foto ? "" : ", nachgerechnet"})` : ""}</div>
+      <div class="leise" style="font-size:13px;margin-top:4px">Einstieg ${d(t.einstieg)} · Ausstieg ${d(t.ausstieg)} · Risk ${t.risk == null ? "–" : zahl(t.risk, 2, false) + " %"}</div>
+      <div class="kurz" style="margin-top:5px">${ab ? `A1 · ${ab.art !== "neutral" && !ab.klar ? "eher " : ""}${ABGLEICH_TEXT[ab.art]} · ${ab.a} / ${ab.b} · ${d(ab.freitag)}
+        ${ab.foto ? `· Foto ${esc(ab.um)}${ab.stabil ? " · Stabilität in Paarfolge " + esc(ab.stabil.join(" / ")) : ""}` : "· nachgerechnet, außerhalb des Fotovergleichs"}` : "A1 · nicht sicher zuordenbar"}</div>
       ${t.conf.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${t.conf.map(c => `<span class="jchip">${esc(c)}</span>`).join("")}</div>` : ""}
-      ${t.vor ? `<div style="font-size:14px;margin-top:8px"><span class="leise">Vor dem Trade:</span> ${esc(t.vor)}</div>` : ""}
+      ${t.vor ? `<div style="font-size:14px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere"><span class="leise">Vor dem Trade:</span> ${esc(t.vor)}</div>` : ""}
       ${t.nach ? `<div style="font-size:14px;margin-top:4px"><span class="leise">Nach dem Trade:</span> ${esc(t.nach)}</div>` : ""}
       ${t.bilder.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${t.bilder.map(b => `<a href="${esc(b.url)}" target="_blank" rel="noopener"><img src="${esc(b.url)}" alt="${esc(b.name)}" loading="lazy" class="jbild"></a>`).join("")}</div>` : ""}
       <div style="display:flex;gap:8px;margin-top:10px"><button data-jedit="${t.id}">Bearbeiten</button><a href="${esc(t.url)}" target="_blank" rel="noopener" style="align-self:center;font-size:13px;color:var(--akzent)">in Notion ↗</a></div></div>`;
@@ -918,8 +943,10 @@ function journalAnzeige() {
         ${feld("Win/Loss", knoepfe("wl", sc.wl))}
         ${feld("Win/Loss %", `<input type="number" step="any" inputmode="decimal" data-jin="wlpct" value="${esc(w.wlpct)}">`)}
       </div>
-      ${feld("Confluence", `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">${[...new Set([...sc.conf, ...w.conf])].map(c => `<button type="button" class="jchip" data-jconf="${esc(c)}" aria-pressed="${w.conf.includes(c)}">${esc(c)}</button>`).join("")}</div>`)}
-      ${feld("Anmerkung vor Trade", `<textarea data-jin="vor" rows="3">${esc(w.vor)}</textarea>`)}
+      ${feld("Confluences", `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">${[...new Set([...sc.conf, ...w.conf])].map(c => `<button type="button" class="jchip" data-jconf="${esc(c)}" aria-pressed="${w.conf.includes(c)}">${esc(c)}</button>`).join("")}</div>`)}
+      <div style="margin-top:12px"><button type="button" data-jaktion="entscheidung" ${/^Entscheidung UTC:/m.test(w.vor) ? "disabled" : ""}>Entscheidung jetzt festhalten</button>
+        <div class="kurz">Nur bei einer aktuellen Entscheidung anklicken. Ergänzt die Uhrzeit und eine optionale Vorlage in deiner Anmerkung. Erst „Speichern“ übernimmt sie in Notion.</div></div>
+      ${feld("Anmerkung vor Trade", `<textarea data-jin="vor" rows="6">${esc(w.vor)}</textarea>`)}
       ${feld("Anmerkung nach Trade", `<textarea data-jin="nach" rows="3">${esc(w.nach)}</textarea>`)}
       ${feld("Trade/Ergebnis (Bilder)", `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">
           ${S.form.bilderAlt.map((b, i) => `<span class="jbildrahmen${S.form.behalten.includes(i) ? "" : " weg"}"><img src="${esc(b.url)}" alt="${esc(b.name)}" class="jbild"><button type="button" data-jbildalt="${i}" title="${S.form.behalten.includes(i) ? "entfernen" : "wieder behalten"}">${S.form.behalten.includes(i) ? "×" : "↺"}</button></span>`).join("")}
@@ -1040,6 +1067,15 @@ function journalAnzeige() {
       if (a === "abmelden") { schreib("journal_schluessel", null); S.trades = []; S.meldung = null; zeichne(); return; }
       if (a === "laden") { laden(); return; }
       if (a === "neu") { oeffnen("neu"); return; }
+      if (a === "entscheidung" && F) {
+        const w = F.werte;
+        if (/^Entscheidung UTC:/m.test(w.vor)) return;
+        const vorlage = "Einstieg: … · Stop: … · Ziel: … · Gültig bis: …\nAmpel vorher bekannt: offen";
+        w.vor = [w.vor, "Entscheidung UTC: " + new Date().toISOString(), vorlage].filter(Boolean).join("\n");
+        if (!F.id) schreib("journal_entwurf", JSON.stringify(w));
+        zeichne();
+        return;
+      }
       if (a === "abbrechen") { S.form = null; zeichne(); return; }
       if (a === "entwurf-weg") { schreib("journal_entwurf", null); oeffnen("neu"); return; }
       if (a === "speichern") { speichern(); return; }

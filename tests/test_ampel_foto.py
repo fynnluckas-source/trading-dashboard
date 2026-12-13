@@ -109,7 +109,7 @@ def test_leere_datei(tmp_path):
 
 
 def test_journal_abgleich_auf_der_seite_nutzt_das_foto():
-    """Der Abgleich in seite_vorlage.html (JavaScript): Foto vor nachgerechnet, jüngstes Foto bis zum Einstiegstag."""
+    """Der Abgleich in seite_vorlage.html (JavaScript): Zeitgrenzen, Ersatzwerte und Richtung."""
     import json
     import subprocess
 
@@ -122,20 +122,48 @@ def test_journal_abgleich_auf_der_seite_nutzt_das_foto():
                     "2026-12-11": dict(neutral, EUR="short", USD="long")},       # nachgerechnet weicht vom Foto ab
          "fotos": {"2026-12-11": [{"um": "2026-12-12T06:21Z", "ampeln": dict(neutral, EUR="long", USD="short")},
                                   {"um": "2026-12-13T17:05Z", "ampeln": dict(neutral, EUR="neutral", USD="short")}]}}
-    trades = [{"pair": "EUR/USD", "ls": "Long", "einstieg": "2026-12-08"},      # Woche ohne Foto
-              {"pair": "EUR/USD", "ls": "Long", "einstieg": "2026-12-13"},      # Sonntag = Tag des 2. Fotos: ohne Uhrzeit zählt das jüngste
-              {"pair": "EUR/USD", "ls": "Long", "einstieg": "2026-12-12"},      # Samstag: nur das erste Foto
-              {"pair": "eur/usd", "ls": "Short", "einstieg": "2026-12-12"},
-              {"pair": "EUR/XYZ", "ls": "Long", "einstieg": "2026-12-12"}]
-    js = "const J=%s;%s;console.log(JSON.stringify(%s.map(abgleich)))" % (json.dumps(J), html[a:b], json.dumps(trades))
+    for foto in J["fotos"]["2026-12-11"]:
+        foto["regel"] = "A1-v1"
+        foto["stabil"] = {"EUR": "stabil", "USD": "knapp"}
+    J["fotos"]["2026-12-11"].append(dict(J["fotos"]["2026-12-11"][0], regel="A2-v1", um="2026-12-13T17:08Z"))
+    def trade(zeit, **kw):
+        return dict({"pair": "EUR/USD", "ls": "Long", "einstieg": "2026-12-14",
+                     "vor": "Plan\nEntscheidung UTC: " + zeit}, **kw)
+    trades = [trade("", einstieg="2026-12-08"), trade("2026-12-13T16:30:00.000Z"),
+              trade("2026-12-13T17:10:00.000Z"), trade("2026-12-13T16:30:00.000Z", ls="Short"),
+              trade("2026-12-12T06:20:59.999Z"), trade("2026-12-12T06:21:30.000Z"),
+              trade("2026-12-13T17:05:01.000Z"), trade(""), trade("ohne Uhrzeit"),
+              trade("2026-12-13T16:30:00.000Z", pair="EUR/XYZ"),
+              trade("2026-12-13T16:30:00.000Z", einstieg="2026-12-12"),
+              trade("2026-12-13T16:30:00.000Z", ls=""), trade("2026-12-13T16:30:00.000Z", vor=""),
+              trade("2026-12-13T16:30:00.000Z\nEntscheidung UTC: 2026-12-13T17:10:00.000Z"),
+              trade("2026-12-26T16:30:00.000Z", einstieg="")]
+    js = "Date.now=()=>Date.parse('2026-12-30T00:00Z');const J=%s;%s;console.log(JSON.stringify(%s.map(abgleich)))" % (
+        json.dumps(J), html[a:b], json.dumps(trades))
     try:
-        r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(["node", "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30)
     except FileNotFoundError:
         pytest.skip("Node nicht installiert")
     assert r.returncode == 0, r.stderr
     e = json.loads(r.stdout)
-    assert e[0] == {"freitag": "2026-12-04", "a": "long", "b": "short", "foto": False, "art": "mit"}
-    assert e[1]["foto"] and e[1]["a"] == "neutral" and e[1]["art"] == "mit"   # Einstiegstag = Tag des 2. Fotos: das jüngste zählt
-    assert e[2] == {"freitag": "2026-12-11", "a": "long", "b": "short", "foto": True, "art": "mit"}   # nicht das nachgerechnete "gegen"
+    assert e[0]["freitag"] == "2026-12-04" and not e[0]["foto"] and e[0]["art"] == "mit"
+    assert e[1]["foto"] and e[1]["a"] == "long" and e[1]["klar"] and e[1]["art"] == "mit"
+    assert e[2]["a"] == "neutral" and not e[2]["klar"] and e[2]["art"] == "mit"
+    assert e[2]["stabil"] == ["stabil", "knapp"]
     assert e[3]["art"] == "gegen"
-    assert e[4] is None
+    assert all(x is None for x in e[4:])
+
+
+def test_stabilitaet_aus_foto():
+    from types import SimpleNamespace
+    for lang in range(12):
+        for kurz in range(12-lang):
+            stimmen = [1]*lang + [-1]*kurz + [0]*(11-lang-kurz)
+            s = af.fs.stimmung(pd.Series(dict(zip(fk.KEYS, stimmen))))
+            z = SimpleNamespace(long=lang, short=kurz, neutral=11-lang-kurz,
+                                netto=str(lang-kurz), ampel=s["ampel"])
+            assert af.journal_stabilitaet(z) == af.fs.stabilitaet(s)["urteil"]
+    z = SimpleNamespace(long=1, short=0, neutral=0, netto="1", ampel="neutral")
+    assert af.journal_stabilitaet(z) == "Teiltest"
+    z.long = 0
+    assert af.journal_stabilitaet(z) is None
