@@ -1,0 +1,5 @@
+waehrung,reihe,periode,wert,veroeffentlicht_utc,belegt_bis_utc,commit,quelle
+USD,arbeitslos,2026-11-30,4.0,2026-12-04T13:30:00Z,2026-12-04T14:48:53Z,83a272d,https://www.bls.gov/news.release/archives/empsit_12042026.htm
+USD,inflation,2026-11-30,3.677,2026-12-10T13:30:00Z,2026-12-10T14:22:23Z,c433983,https://www.bls.gov/news.release/archives/cpi_12102026.htm
+USD,carry,2026-12-10,4.125,2026-12-09T19:00:00Z,2026-12-11T23:30:38Z,e0bbba5,https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a1.htm
+CAD,carry,2026-12-10,2.75,2026-12-09T14:45:00Z,2026-12-11T23:30:38Z,e0bbba5,https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/

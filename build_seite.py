@@ -23,16 +23,19 @@ import ampel_foto
 import check_quellen
 import config
 import ff_kalender
+import erwartungen
 import fundamental_seite
 import kalender
 import vorwaerts_ampel
+import wochenstand
 
 HIER = Path(__file__).parent
 DOCS = HIER / "docs"
 BERLIN = ZoneInfo("Europe/Berlin")   # der Lauf bei GitHub hat englische Zeit (UTC), die Seite zeigt deutsche
 
 
-def baue(quellen=None, ff_status=None):
+def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
+    ausfaelle = list(ausfaelle)
     legacy = pd.read_csv(HIER / "daten" / "cot_legacy.csv", usecols=["datum"], parse_dates=["datum"])
     stand = legacy["datum"].max()
     alter = (pd.Timestamp(datetime.now(timezone.utc).date()) - stand).days
@@ -43,6 +46,7 @@ def baue(quellen=None, ff_status=None):
         except Exception as e:
             print(f"::warning::Quellenprüfung fehlgeschlagen: {e}")
             quellen = []
+            ausfaelle.append("Quellenprüfung")
     jetzt = datetime.now(timezone.utc)
     heute = jetzt.astimezone(BERLIN).date()
     try:
@@ -60,6 +64,14 @@ def baue(quellen=None, ff_status=None):
     except Exception as e:
         print(f"::warning::Fundamental-Überblick konnte nicht berechnet werden: {e}")
         fund = None
+    vergleich = None
+    stand_fehler = fund is None or "Faktorberechnung" in ausfaelle
+    if not stand_fehler:
+        try:
+            vergleich = wochenstand.vergleich(fund, ausfaelle, speichern=speichern)
+        except Exception as e:
+            stand_fehler = True
+            print(f"::warning::Prüfung der Datenstände fehlgeschlagen: {e}")
     try:
         vt = vorwaerts_ampel.zusammenfassung(heute)
     except Exception as e:
@@ -74,8 +86,19 @@ def baue(quellen=None, ff_status=None):
         journal["fotos"] = ampel_foto.fuer_journal()                # so, wie die Seite die Ampel am Wochenende zeigte
     except Exception as e:
         print(f"::warning::Ampel-Fotos für das Journal fehlen: {e}")
+    erwartung, abstaende = None, {}
+    try:
+        erwartung = erwartungen.auswertung(erwartungen.utc(jetzt))
+        erwartung["warn"] = (ff_status or {}).get("erwartung_warn", [])
+        if fund:
+            abstaende = erwartungen.abstaende(erwartungen.fx.lies_renditen(),
+                [p["paar"] for p in fund["paare"]], pd.Timestamp(heute), ausfaelle)
+    except Exception as e:
+        print(f"::warning::Erwartungsdaten unvollständig ({type(e).__name__})")
     daten = {
+        "erwartung": erwartung, "abstaende": abstaende,
         "fundamental": fund,
+        "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
         "vorwaerts": vt,
         "kalender": kal,
@@ -87,7 +110,7 @@ def baue(quellen=None, ff_status=None):
         "stand": stand.strftime("%Y-%m-%d"), "alter": int(alter),
     }
     html = (HIER / "seite_vorlage.html").read_text(encoding="utf-8")
-    html = html.replace("__DATEN__", json.dumps(daten, ensure_ascii=False, separators=(",", ":")))
+    html = html.replace("__DATEN__", json.dumps(daten, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
     DOCS.mkdir(exist_ok=True)
     ziel = DOCS / "index.html"
     ziel.write_text(html, encoding="utf-8")

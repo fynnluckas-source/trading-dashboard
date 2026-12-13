@@ -13,12 +13,15 @@ import build_seite
 import check_quellen
 import config
 import cot
+import amtliche_daten
 import faktoren
 import ff_kalender
+import erwartungen
 import fundamental
 import fx_daten
 import kurse
 import makro
+import rueckblick
 import vorwaerts
 import vorwaerts_ampel
 import vorwaerts_realzins
@@ -27,11 +30,13 @@ import zinsen
 
 def main():
     fehler = []
+    ausfaelle = []  # Nur bekannte Reihennamen, keine technischen Fehlermeldungen an die Seite.
     for art in config.CFTC_DATASETS:
         try:
             df = cot.lade(art)
             print(f"COT {art}: {len(df)} Zeilen bis {df['datum'].max().date()}")
         except Exception as e:
+            ausfaelle.append(f"COT {art}")
             fehler.append(f"COT {art} konnte nicht geladen werden: {e}")
             print(f"::error::{fehler[-1]}")
 
@@ -39,6 +44,7 @@ def main():
         k = kurse.lade(neu=True)  # bei Fehler bleibt die alte Datei erhalten
         print(f"Kurse: {k.shape[1]} Märkte bis {k.index.max().date()}")
     except Exception as e:
+        ausfaelle.append("Tageskurse")
         fehler.append(f"Kurse konnten nicht geladen werden (alte Datei bleibt): {e}")
         print(f"::error::{fehler[-1]}")
 
@@ -57,12 +63,21 @@ def main():
         print(f"::error::{fehler[-1]}")
 
     try:
+        vorher = fx_daten.makro_mit_zeitstempel()
+    except Exception as e:
+        vorher = None
+        ausfaelle.append("Historischer Ausgangsstand")
+        print(f"::warning::Makro-Ausgangsstand fehlt ({type(e).__name__})")
+
+    try:
         mdf = makro.lade(neu=True)  # Inflation und Arbeitsmarkt, eine ausgefallene Reihe behält ihre alten Werte
         print(f"Makro: {len(mdf)} Zeilen, neueste Periode {mdf['periode'].max().date()}")
         for schluessel, grund in makro.LETZTE_FEHLER:
+            ausfaelle.append(f"Makro {schluessel[0]} {schluessel[1]}")
             fehler.append(f"Makro-Reihe {schluessel[0]} {schluessel[1]} ausgefallen (alte Werte bleiben): {grund}")
             print(f"::warning::{fehler[-1]}")
     except Exception as e:
+        ausfaelle.append("Makro")
         fehler.append(f"Makrodaten konnten nicht geladen werden (alte Datei bleibt): {e}")
         print(f"::error::{fehler[-1]}")
 
@@ -70,19 +85,30 @@ def main():
         fdf = fundamental.lade(neu=True)  # BIP und Leistungsbilanz (OECD), eine ausgefallene Reihe behält ihre alten Werte
         print(f"Fundamental: {len(fdf)} Zeilen, neuestes Quartal {pd.Timestamp(fdf['periode'].max()).date()}")
         for schluessel, grund in fundamental.LETZTE_FEHLER:
+            ausfaelle.append(f"OECD {schluessel[0]} {schluessel[1]}")
             fehler.append(f"OECD-Reihe {schluessel[0]} {schluessel[1]} ausgefallen (alte Werte bleiben): {grund}")
             print(f"::warning::{fehler[-1]}")
     except Exception as e:
+        ausfaelle.append("OECD")
         fehler.append(f"BIP/Leistungsbilanz konnten nicht geladen werden (alte Datei bleibt): {e}")
         print(f"::error::{fehler[-1]}")
+
+    if vorher is not None:
+        try:
+            rueckblick.protokolliere(vorher, fx_daten.makro_mit_zeitstempel())
+        except Exception as e:
+            ausfaelle.append("Historische Makrostände")
+            fehler.append(f"Änderungen an Makrodaten nicht protokolliert ({type(e).__name__})")
 
     try:
         erg = fx_daten.lade()  # Etappe Z1: EZB-Kurse, Leitzinsen, Renditen, reale Kurse mit Zeitstempel, ein Ausfall behält die alte Datei
         print("FX-Daten: " + ", ".join(f"{name} {len(df)} Zeilen" for name, df in erg.items()))
         for teil, grund in fx_daten.LETZTE_FEHLER:
+            ausfaelle.append(teil)
             fehler.append(f"FX-Daten {teil} ausgefallen (alte Werte bleiben): {grund}")
             print(f"::warning::{fehler[-1]}")
     except Exception as e:
+        ausfaelle.append("FX")
         fehler.append(f"FX-Daten konnten nicht geladen werden (alte Dateien bleiben): {e}")
         print(f"::error::{fehler[-1]}")
 
@@ -90,6 +116,7 @@ def main():
         fdf = faktoren.lade()  # Etappe Z2: 11 Faktoren als Wochenrang je Währung, alle Freitage neu
         print(f"Faktoren: {fdf['freitag'].nunique()} Freitage bis {fdf['freitag'].max().date()}")
     except Exception as e:
+        ausfaelle.append("Faktorberechnung")
         fehler.append(f"Faktoren konnten nicht gerechnet werden (alte Datei bleibt): {e}")
         print(f"::error::{fehler[-1]}")
 
@@ -121,20 +148,48 @@ def main():
         fehler.append(f"Vorwärtstest Ampel fehlgeschlagen: {e}")
         print(f"::error::{fehler[-1]}")
 
-    ff_status = ff_kalender.lade()   # Wirtschaftskalender von Forex Factory (laufende Woche), wirft nie
+    frisch = []
+    ff_status = ff_kalender.lade(frisch=frisch)   # Wirtschaftskalender von Forex Factory (laufende Woche), wirft nie
     if ff_status["fehler"]:
         fehler.append(f"Kalender Forex Factory: {ff_status['fehler']}")
         print(f"::warning::{fehler[-1]}")
     else:
         print(f"Kalender Forex Factory: geladen ({ff_status['quelle']})")
 
-    quellen = check_quellen.alle()
+    try:
+        quellen = check_quellen.alle()
+    except Exception as e:
+        quellen = []
+        ausfaelle.append("Quellenprüfung")
+        fehler.append(f"Quellenprüfung fehlgeschlagen: {e}")
+        print(f"::warning::{fehler[-1]}")
     for q in quellen:
         if q["status"] == "ROT":
             fehler.append(f"Quelle {q['quelle']} ROT: {q['text']}")
             print(f"::warning::{fehler[-1]}")
 
-    ziel, daten = build_seite.baue(quellen, ff_status)
+    try:
+        ausfaelle.extend(amtliche_daten.aktualisieren())
+    except Exception as e:
+        ausfaelle.extend(w + " Meldung" for w in amtliche_daten.ZONEN)
+        print(f"::warning::Amtliche Zusatzdaten nicht aktualisiert ({type(e).__name__})")
+    try:
+        ff_status["erwartung_warn"] = erwartungen.aktualisieren(dict(ff_status, frisch=frisch))
+    except Exception as e:
+        ff_status["erwartung_warn"] = ["Aktualisierung der Erwartungen fehlgeschlagen"]
+        print(f"::warning::Erwartungen ({type(e).__name__})")
+    for hinweis in ff_status["erwartung_warn"]:
+        print(f"::warning::{hinweis}")
+    ziel, daten = build_seite.baue(quellen, ff_status, ausfaelle, speichern=True)
+    # Nach dem Seitenbau sind auch neue Meldungen des laufenden Abrufs belegt.
+    if not daten["stand_fehler"] and not any(x.startswith("Historisch") for x in ausfaelle):
+        try:
+            rueck = rueckblick.aktualisieren()
+            print(f"H2: {rueck.freitag.nunique()} Freitage ab 2026, getrennt von A1")
+        except Exception as e:
+            fehler.append(f"Geschützte Rückrechnung fehlgeschlagen ({type(e).__name__})")
+    if daten["stand_fehler"]:
+        fehler.append("Datenstand der Faktoren konnte nicht geprüft werden.")
     print(f"Seite gebaut: {ziel}, COT-Stand {daten['stand']} (Alter {daten['alter']} Tage)")
     if fehler:
         print("\nProbleme:\n- " + "\n- ".join(fehler))

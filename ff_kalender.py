@@ -91,7 +91,7 @@ def zusammenfuehren(alt, neu):
     return df.sort_values(["zeit_utc", "waehrung", "titel"]).reset_index(drop=True)[SPALTEN]
 
 
-def lade(holen=None):
+def lade(holen=None, frisch=None):
     """Holt die laufende Woche und speichert. Gibt {"quelle": "xml"|"json"|"alt", "fehler": Text oder None} zurück. Wirft nie."""
     holen = holen or (lambda url: requests.get(url, timeout=30))
     df, fehler, quelle, termine = lies(), [], "alt", []
@@ -111,6 +111,8 @@ def lade(holen=None):
         df = zusammenfuehren(df, termine)
         DATEI.parent.mkdir(exist_ok=True)
         df.to_csv(DATEI, index=False)
+        if frisch is not None:
+            frisch.extend(termine)
     elif quelle != "alt":
         fehler.append("Export ohne Termine der 8 Währungen")
         quelle = "alt"

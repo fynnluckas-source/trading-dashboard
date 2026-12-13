@@ -1,0 +1,4 @@
+waehrung,titel,periode,termin,ist,quelle,gesehen
+USD,Unemployment Rate,2026-11,2026-12-04T13:30:00Z,4.0,https://www.bls.gov/news.release/archives/empsit_12042026.htm,2026-12-13T12:31:20Z
+USD,CPI y/y,2026-11,2026-12-10T13:30:00Z,3.7,https://www.bls.gov/news.release/archives/cpi_12102026.htm,2026-12-13T12:31:20Z
+GBP,GDP m/m,2026-10,2026-12-11T07:00:00Z,0.0,https://www.ons.gov.uk/economy/grossdomesticproductgdp/bulletins/gdpmonthlyestimateuk/october2026,2026-12-13T12:31:20Z

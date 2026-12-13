@@ -99,6 +99,9 @@
   .wz-name { font-size: 12px; color: var(--leise); }
   .wz-pct { font-size: 12.5px; color: var(--leise); margin-top: 7px; }
   .wz-pct b { font-weight: 600; } .wz-pct .l { color: var(--gruen); } .wz-pct .n { color: var(--text); } .wz-pct .s { color: var(--rot); }
+  .st-detail { font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+  .st-test { font-size: 11.5px; margin-top: 3px; color: var(--leise); }
+  .st-test.knapp { color: #e4b674; }
   .wz-ampel { text-align: right; }
   .wz-vw { font-size: 11px; color: var(--leise); margin-top: 3px; }
   .wz-vw b { font-weight: 600; } .wz-vw .long { color: var(--gruen); } .wz-vw .short { color: var(--rot); } .wz-vw .neutral { color: var(--leise); }
@@ -157,6 +160,18 @@
   input[type="file"] { font: inherit; font-size: 13px; color: var(--leise); }
   input[type="file"]::file-selector-button { font: inherit; font-size: 13px; color: var(--text); background: transparent; border: 1px solid var(--linie2); border-radius: 8px; padding: 5px 12px; margin-right: 10px; cursor: pointer; }
   .jfeld .reihe button { padding: 4px 10px; }
+  .auswahl { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin:16px 0 6px; color:#aab3c2; }
+  .auswahl .reihe { margin:0; }
+  .standwarn { font-size:12px; color:var(--gelb); margin-top:5px; font-weight:500; }
+  .standdiff { color:var(--akzent); }
+  .stand { color:#aab3c2; font-size:12px; margin-top:12px; line-height:1.55; }
+  .stand summary { color:var(--akzent); font-size:13px; padding:6px 0; cursor:pointer; }
+  .standrow { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:4px 16px; border-top:1px solid var(--linie2); padding:10px 0; }
+  .standrow:first-of-type, .stand > div + .standrow { margin-top:5px; }
+  .standrow b:not(.standwarn), .standrow strong { font-weight:500; font-size:13px; color:var(--text); }
+  .standrow > div:nth-child(2) { text-align:right; }
+  .standzeit { grid-column:1/-1; }
+  @media(max-width:560px) { .standrow { grid-template-columns:minmax(0,1fr); } .standrow > div:nth-child(2) { text-align:left; } }
 </style>
 </head>
 <body>
@@ -189,6 +204,8 @@ function hinweise() {
   const h = [];
   const stunden = (Date.now() - new Date(DATA.gebaut_iso).getTime()) / 36e5;
   if (stunden > 36) h.push(`Die Seite wurde zuletzt vor ${Math.round(stunden)} Stunden aktualisiert. Der tägliche Lauf bei GitHub ist vermutlich ausgefallen (GitHub, Reiter „Actions“ prüfen).`);
+  if (DATA.ausfaelle?.length) h.push("Abruf oder Prüfung gestört · " + DATA.ausfaelle.map(ptEsc).join(", ") + ". Betroffene Reihen können ältere Werte enthalten.");
+  if (DATA.stand_fehler) h.push("Die Datenstände konnten nicht bestätigt werden. Die bisherige Ampel kann veraltet sein.");
   const rot = (DATA.quellen || []).filter(q => q.status === "ROT").map(q => q.quelle);
   if (rot.length) h.push(`Diese Quellen konnten beim letzten Lauf nicht geladen werden: ${rot.join(", ")}. Die Einstufung nutzt dort den letzten bekannten Wert. Meist klappt es beim nächsten Lauf wieder.`);
   document.getElementById("hinweise").innerHTML = h.map(t => `<div class="karte warn" style="margin-top:10px">${t}</div>`).join("");
@@ -278,6 +295,30 @@ function kalenderAnzeige() {
       ${info(`Die Termine für Inflation und Arbeitsmarkt stammen aus den amtlichen Terminkalendern (BLS, EZB/Eurostat, ONS, Statistikämter Japan, Australien, Kanada, Neuseeland), Stand ${K.daten_stand ? datj(K.daten_stand) : "–"}. Manche Ämter legen nur wenige Monate im Voraus fest. Nachtragen: ${K.daten_pflege || "–"}.`, "Quellen und Pflege")}`;
   }
 
+  function erwartungKarte() {
+    const e = DATA.erwartung;
+    if (!e) return '<div class="karte warn">Erwartungsdaten fehlen.</div>';
+    const uhr = x => new Date(x).toLocaleString("de-DE",{timeZone:"Europe/Berlin", dateStyle:"short", timeStyle:"short"});
+    const pct = x => x ? esc(x.replace(".",",")) : "–";
+    const delta = x => x == null ? "–" : mitZeichen(x);
+    const zeilen = e.meldungen.map(m => `<tr><td style="text-align:left"><b>${m.waehrung} · ${m.name}</b>
+      <div class="leise kurz">${m.periode} · ${m.quelle.includes("alfred.stlouisfed.org") ? "ALFRED-Tagesstand · " : ""}<a href="${esc(m.quelle)}" target="_blank" rel="noopener">Meldung vom ${uhr(m.termin)}</a></div></td>
+      <td>${pct(m.prognose)}<div class="leise kurz">${m.stand ? uhr(m.stand) : "kein Vorabstand"}</div></td>
+      <td>${pct(m.ist+m.einheit)}</td><td><b>${delta(m.diff)}</b><div class="leise kurz">${m.text}</div></td><td>${delta(m.veraenderung)}</td></tr>`).join("");
+    const zins = e.zinsen.map(z => `<p><b>${z.w} · ${esc(z.titel)}</b> · ${uhr(z.termin)}<br>
+      Prognose ${pct(z.forecast)} · bisher ${pct(z.previous)} · ${z.delta == null ? "Verlauf noch offen" : delta(z.delta)+" Basispunkte seit "+uhr(z.seit)}
+      <br><span class="leise">Prognosestand ${uhr(z.stand)}</span></p>`).join("");
+    return `<h2>Erwartung und Erstmeldung</h2>
+      <div class="leise kurz">Letzte 35 Tage · unabhängig vom Kalenderfilter · ausgewählte Reihen aus den USA, Großbritannien, Kanada, Australien, Neuseeland und Japan. Abweichungen in Prozentpunkten, bei Beschäftigung in Tausend (K).</div>
+      ${e.warn.map(x=>'<div class="standwarn">'+esc(x)+'</div>').join("")}
+      ${zeilen ? '<div class="karte scroll"><table style="min-width:660px"><thead><tr><th style="text-align:left">Reihe und Zeitraum</th><th>Vorabprognose</th><th>Erstwert</th><th>Zur Prognose</th><th>Zum Vorwert</th></tr></thead><tbody id="erstwerte">'+zeilen+'</tbody></table></div>' : '<p>Keine passenden Erstmeldungen vorhanden.</p>'}
+      <div class="leise kurz">Vorabprognose und Vorwert stammen aus dem letzten gesicherten Kalenderstand vor der Meldung. Die Stimmen der Ampel bleiben unverändert.</div>
+      ${e.naechste.length ? `<details class="stand" id="vorab"><summary>${e.naechste.length} kommende Meldungen mit gesicherter Prognose</summary>
+        <div class="leise kurz">Stand ${uhr(e.naechste[0].stand)} · Nach dem Termin wird beim nächsten Datenabruf die amtliche Meldung geprüft.</div>
+        ${e.naechste.map(x=>`<p><b>${x.w} · ${x.name}</b> · ${pct(x.forecast)}<br>${uhr(x.termin)}</p>`).join("")}</details>` : ""}
+      ${zins ? '<details class="stand" id="zinserwartung"><summary>Anstehende Zinsentscheide · Analystenprognosen</summary>'+zins+'Die Änderung vergleicht den ersten mit dem letzten gesicherten Prognosestand für denselben Termin. Keine aus Marktpreisen abgeleiteten Wahrscheinlichkeiten.</details>' : ""}`;
+  }
+
   function zeichne() {
     const [von, bis] = zeitraum();
     const titel = von === bis ? `${WT[wnr(von)]}, ${datj(von)}` : `${WT[wnr(von)].slice(0, 2)} ${dat(von)} bis ${WT[wnr(bis)].slice(0, 2)} ${datj(bis)}`;
@@ -289,6 +330,7 @@ function kalenderAnzeige() {
       <div class="reihe kurz"><span class="leise" style="min-width:86px">Wichtigkeit</span>${knopf("wichtig", "h", '<span class="kimp" style="background:var(--rot)"></span> Hoch', S.wichtig === "h")}${knopf("wichtig", "hm", '<span class="kimp" style="background:var(--rot)"></span><span class="kimp" style="background:#f97316"></span> Hoch und mittel', S.wichtig === "hm")}${knopf("wichtig", "alle", "Alle", S.wichtig === "alle")}</div>
       <div class="reihe kurz"><span class="leise" style="min-width:86px">Währungen</span>${WL.map(w => knopf("waehrung", w, w, !S.aus.includes(w))).join("")}</div>
       ${tabelle(von, bis)}
+      ${erwartungKarte()}
       ${zinsTabelle()}
       ${info(`Termine, Forecast und Previous kommen aus dem offiziellen Wochen-Export von Forex Factory und werden jeden Tag neu geholt. Alle Zeiten in deutscher Zeit. <b>Das Actual ist nicht im Export enthalten</b>, und die Kalenderseite von Forex Factory erlaubt keinen automatischen Abruf. Ein Klick auf „auf FF ↗“ oder den Namen des Termins öffnet ihn bei Forex Factory, dort steht das Actual. Forecast ist die Prognose von Analysten, nicht die Erwartung des Marktes. „≈“ heißt, die Uhrzeit steht noch nicht genau fest. Die nächste Woche gibt es erst ab Sonntag. Der nächste Zinsentscheid je Währung stammt aus der eigenen Liste (von den Webseiten der Notenbanken, Stand ${K ? datj(K.stand_liste) : "–"}, reicht bis ${K ? datj(K.letzter_termin) : "–"}). Nur Anzeige, kein Teil der Bewertung.`, "Woher die Termine kommen")}`;
   }
@@ -354,16 +396,76 @@ function ptNeu() {
   document.querySelectorAll("[data-pt]").forEach(x => x.innerHTML = paarTermine(x.dataset.pt));
 }
 
+// A1 bleibt die Referenz für Journal und Vorwärtstest. W1 ist ein separater Vergleich.
+let wochenvergleich = false;
+function ansichtFund() {
+  return wochenvergleich && DATA.vergleich ? {...DATA.fundamental, ...DATA.vergleich} : DATA.fundamental;
+}
+const zeitDE = s => new Date(s).toLocaleString("de-DE", {timeZone: "Europe/Berlin",
+  day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"});
+const datumDE = s => s ? s.split("-").reverse().join(".") : "unbekannt";
+const messwert = n => n == null ? "–" : n.toLocaleString("de-DE", {maximumFractionDigits: 4});
+function wahl(F) {
+  const V = DATA.vergleich;
+  if (!V) return DATA.stand_fehler ? "" :
+    '<div class="leise kurz">Für diesen Freitag ist noch kein Wochenvergleich gespeichert. Die Erfassung läuft von Freitag bis Sonntag.</div>';
+  const ausgang = DATA.fundamental.waehrungen;
+  const unterschied = V.waehrungen.filter(w => w.ampel !== ausgang.find(a => a.waehrung === w.waehrung).ampel);
+  const aenderung = unterschied.length ? "Abweichende Ampel für " + unterschied.map(w => w.waehrung).join(", ") : "Gleiche Ampeln";
+  const stand = (V.vorschau ? "Lokale Vorschau" : "Erfasst") + " am " + zeitDE(V.zeit) + " Uhr";
+  const auffaellig = F.waehrungen.filter(w => w.stand && Object.values(w.stand).some(o => o.hinweis.length));
+  return `<div class="auswahl">
+    <div class="reihe"><button data-variante="a1" aria-pressed="${!wochenvergleich}">Bisherige Ampel</button>
+    <button data-variante="w1" aria-pressed="${wochenvergleich}">Wochenvergleich</button></div>
+    <div class="kurz">${wochenvergleich ? stand + " · " + aenderung + " gegenüber A1" : "A1 · Grundlage für Journal und Vorwärtstest"}</div></div>
+    ${wochenvergleich ? '<div class="kurz">W1 nutzt die bis zur Erfassung bekannten Werte für Zeiträume bis Freitag. Später eingegangene Meldungen können enthalten sein. Journal und Vorwärtstest laufen mit A1 weiter.</div>' : ""}
+    ${auffaellig.length ? `<div class="standwarn">Datenhinweise bei ${auffaellig.map(w => w.waehrung).join(", ")} · Details unter der jeweiligen Währung</div>` : ""}`;
+}
+
+function datenstand(w, F) {
+  if (!w.stand) return "";
+  const basis = DATA.fundamental.waehrungen.find(a => a.waehrung === w.waehrung);
+  const vergleich = DATA.vergleich?.waehrungen.find(a => a.waehrung === w.waehrung);
+  const zeilen = Object.entries(w.stand).map(([k, o]) => {
+    const a = basis.stand?.[k], b = vergleich?.stand?.[k];
+    const anders = a && b && (a.datum !== b.datum || a.wert !== b.wert);
+    const label = k === "zinsrichtung" && w.waehrung === "NZD" ? "Zinsrichtung (3-Monats-Ersatz)" : F.faktoren[k];
+    const wert = x => x.wert == null ? "fehlt" : messwert(x.wert) + " " + ptEsc(x.einheit);
+    const hinweis = o.hinweis.length ? `<b class="standwarn">${ptEsc(o.hinweis.join(" · "))}</b>` : "";
+    const diff = anders ? (wochenvergleich ? ["A1", a] : ["W1", b]) : null;
+
+    const grund = diff && a.datum && b.datum && a.datum < b.datum
+      ? (w.waehrung === "JPY" && k === "inflation" ? " · Unterschiedliche Quellen" : " · A1 mit Wartefrist") : "";
+    const meldung = o.veroeffentlicht ? "Veröffentlicht " + zeitDE(o.veroeffentlicht) + " Uhr"
+      : o.meldetag ? "Amtlich veröffentlicht am " + datumDE(o.meldetag) : "Veröffentlichungszeit unbekannt";
+    const frist = o.naechste ? "Nächste Veröffentlichung am " + datumDE(o.naechste) + " (Ortsdatum)"
+      : o.neu_ab ? "Neuere Meldung vom " + datumDE(o.neu_ab) : "Warnfrist " + o.frist + " Tage";
+    const bezug = x => x.zeitraum ? ptEsc(x.zeitraum) : datumDE(x.datum);
+    const text = diff ? `<div class="standdiff">${diff[0]} · ${wert(diff[1])} · ${bezug(diff[1])}</div>` : "";
+    const sicht = o.gesehen ? "Spätestens seit " + zeitDE(o.gesehen) + " Uhr im Bestand" : "Erster Nachweis offen";
+    const seit = o.wirksam ? "Satz seit " + datumDE(o.wirksam) + " · " : "";
+    const roh = o.roh == null ? "" : " · Faktorwert " + messwert(o.roh);
+    return `<div class="standrow"><div><b>${ptEsc(label)}</b> ${hinweis}
+      <div>${ptEsc(o.quelle)} · ${bezug(o)}${roh}</div></div>
+      <div><strong>${wert(o)}</strong>${text}</div>
+      <div class="standzeit">${seit}${meldung} · ${sicht} · ${frist}${grund}</div></div>`;
+  }).join("");
+  return `<details class="stand"><summary>Datenstand je Faktor · ${w.faktoren} von ${Object.keys(F.faktoren).length} gewertet</summary>
+    <div>Jeweils letzter Eingangswert, Berichts- oder Beobachtungstag und berechneter Faktorwert vor der Rangbildung. Bei Zinsen zählt der wirksame Satz. Zeiten in Deutschland.</div>
+    <div>Bei bekannten Terminen zählt der Kalender der Quelle zum Zeitpunkt der Erfassung. Sonst gilt die Warnfrist als Richtwert für das Alter am Freitag. Beim Momentum endet das Fenster einen Monat früher. Bei der Saisonalität steht der jüngste Kurs der Datenreihe, die Auswertung nutzt abgeschlossene Jahre.</div>
+    ${zeilen}</details>`;
+}
+
 function fundamentalAnzeige() {
-  const F = DATA.fundamental, el = document.getElementById("fundamental");
+  const F = ansichtFund(), el = document.getElementById("fundamental");
   const d = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.${j}`; };
   document.getElementById("kopfzeile").textContent = (F ? `Fundamentale Lage der 8 Währungen, Stand Freitag ${d(F.freitag)}. ` : "") + `Seite aktualisiert am ${DATA.gebaut}.`;
   if (!F) { el.innerHTML = `<div class="karte warn" style="margin-top:12px">Die Übersicht konnte heute nicht berechnet werden. Der nächste tägliche Lauf versucht es erneut.</div>`; return; }
   const dk = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.`; };
-  if (F.cot) {
+  if (F.cot && !wochenvergleich) {
     document.getElementById("kopfzeile").textContent += ` COT-Bericht vom ${d(F.cot.stichtag)}.`;
     if (!F.cot.aktuell) document.getElementById("hinweise").insertAdjacentHTML("beforeend",
-      `<div class="karte warn" style="margin-top:10px">Der COT-Bericht dieser Woche (Stichtag ${d(F.cot.erwartet)}) ist noch nicht da. Die CFTC veröffentlicht ihn normalerweise freitags gegen 21:30 Uhr, manchmal später. Bis dahin nutzt die Einstufung den Bericht vom ${d(F.cot.stichtag)}. Der nächste tägliche Lauf holt den neuen automatisch.</div>`);
+      `<div id="cotHinweis" class="karte warn" style="margin-top:10px">Der COT-Bericht dieser Woche (Stichtag ${d(F.cot.erwartet)}) ist noch nicht da. Die CFTC veröffentlicht ihn normalerweise freitags gegen 21:30 Uhr, manchmal später. Bis dahin nutzt die Einstufung den Bericht vom ${d(F.cot.stichtag)}. Der nächste tägliche Lauf holt den neuen automatisch.</div>`);
   }
   const wt = s => ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(s + "T12:00:00").getDay()];
   const typ = {zins: "Zinsentscheid", inflation: "Inflation", arbeit: "Arbeitsmarkt"};
@@ -372,44 +474,86 @@ function fundamentalAnzeige() {
   const alleF = Object.keys(F.faktoren || {});
   const liste = ks => ks.length ? `<ul>${ks.map(k => `<li>${F.faktoren[k].split(" (")[0]}</li>`).join("")}</ul>` : `<div class="leise" style="font-size:13px">keiner</div>`;
   const zeilen = F.waehrungen.map(w => {
-    const rest = alleF.filter(k => !w.faktoren_long.includes(k) && !w.faktoren_short.includes(k));
-    const neutral = rest.length === w.neutral ? liste(rest) : `<div class="leise" style="font-size:13px">der Rest</div>`;
+    const fehlt = w.fehlend || [];
+    const neutral = liste(alleF.filter(k => !fehlt.includes(k) && !w.faktoren_long.includes(k) && !w.faktoren_short.includes(k)));
+    const hinweis = w.stand && Object.values(w.stand).some(o => o.hinweis.length);
     return `<button type="button" class="wz" data-w="${w.waehrung}" aria-expanded="false">
-      <div><div class="wz-code">${w.waehrung}</div><div class="wz-name">${w.name}</div></div>
+      <div><div class="wz-code">${w.waehrung}</div><div class="wz-name">${w.name}</div>${hinweis || fehlt.length ? `<div class="standwarn">${fehlt.length ? `${w.faktoren} von ${alleF.length}` : "Datenhinweis"}</div>` : ""}</div>
       <div><div class="balken"><div style="width:${w.pct_long}%;background:var(--gruen)"></div><div style="width:${w.pct_neutral}%;background:var(--leise);opacity:.35"></div><div style="width:${w.pct_short}%;background:var(--rot)"></div></div>
         <div class="wz-pct"><b class="l">${w.pct_long} %</b> long · <b class="n">${w.pct_neutral} %</b> neutral · <b class="s">${w.pct_short} %</b> short</div></div>
-      <div class="wz-ampel">${ampel(w.ampel)}${w.ampel_vorwoche && w.ampel_vorwoche !== w.ampel ? `<div class="wz-vw">Vorwoche <b class="${w.ampel_vorwoche}">${AW[w.ampel_vorwoche] || w.ampel_vorwoche}</b></div>` : ""}</div></button>
-    <div class="wdetail" data-wd="${w.waehrung}" hidden><div class="wfak">
+      <div class="wz-ampel">${w.faktoren ? ampel(w.ampel) : "Keine Daten"}${w.stabilitaet && w.faktoren ? `<div class="st-test ${w.stabilitaet.urteil || ""}">${w.stabilitaet.urteil || "Teiltest"} · ${w.stabilitaet.gleich}/${w.faktoren}</div>` : ""}${w.ampel_vorwoche && w.ampel_vorwoche !== w.ampel ? `<div class="wz-vw">Vorwoche <b class="${w.ampel_vorwoche}">${AW[w.ampel_vorwoche] || w.ampel_vorwoche}</b></div>` : ""}</div></button>
+    <div class="wdetail" data-wd="${w.waehrung}" hidden>${stabilDetails(w, F)}<div class="wfak">
       <div><h4 style="color:var(--gruen)">Long · ${w.long}</h4>${liste(w.faktoren_long)}</div>
       <div><h4 class="leise">Neutral · ${w.neutral}</h4>${neutral}</div>
-      <div><h4 style="color:var(--rot)">Short · ${w.short}</h4>${liste(w.faktoren_short)}</div></div></div>`;
+      <div><h4 style="color:var(--rot)">Short · ${w.short}</h4>${liste(w.faktoren_short)}</div></div>
+      ${fehlt.length ? `<div class="standwarn">Ohne Wertung · ${fehlt.map(k => F.faktoren[k]).join(", ")}</div>` : ""}
+      ${datenstand(w, F)}</div>`;
   }).join("");
-  const karten = F.top_paare.map(p => `<div class="pz">
+  const karten = F.top_paare.filter(p => paarGedeckt(F, p)).map(p => `<div class="pz">
       <div><div class="pz-paar">${p.paar} <span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div>
-        <div class="pz-info">stark <b>${p.stark}</b> · schwach <b>${p.schwach}</b></div></div>
+        <div class="pz-info">stark <b>${p.stark}</b> · schwach <b>${p.schwach}</b></div>${paarStabil(F, p)}</div>
       <div class="pz-termine" data-pt="${p.paar}">${paarTermine(p.paar)}</div></div>`).join("");
-  const P = F.pruefung;
-  el.innerHTML = `<div class="wliste">${zeilen}</div>
-    <div class="leise kurz" style="margin-top:10px">Tippe auf eine Währung, dann siehst du, welche Faktoren für long, neutral und short sprechen.</div>
-    ${info(`Anteil der 11 Faktoren, bei denen die Währung zu den 3 stärksten (long) oder 3 schwächsten (short) gehört. Ampel Long oder Short ab 2 Faktoren Mehrheit. Die Prozente zählen Faktoren, sie sind keine Gewinnwahrscheinlichkeit. ${P ? `Im Test ${P.von} bis ${P.bis} hatte die Auswahl ${P.bestanden ? "einen belegten Vorsprung" : "keinen belegten Vorsprung"}.` : ""} Nutze sie zum Sortieren, das letzte Wort hat deine Technik.`)}
+  const P = wochenvergleich ? null : F.pruefung;
+  el.innerHTML = `${wahl(F)}<div class="wliste">${zeilen}</div>
+    <div class="leise kurz" style="margin-top:10px">Stabil bedeutet, dass die Ampel in allen Einzeltests gleich bleibt. Bei „knapp“ kann ein Faktor die Richtung ändern. 6/11 heißt, dass 6 von 11 Tests gleich ausgehen. Das misst keine Gewinnchance. Tippe auf die Währung für die Details.</div>
+    ${info(`Anteil der verfügbaren Faktoren, bei denen die Währung zu den 3 stärksten (long) oder 3 schwächsten (short) gehört. Ampel Long oder Short ab 2 Faktoren Mehrheit. Die Prozente zählen Faktoren, sie sind keine Gewinnwahrscheinlichkeit. ${P ? `Im Test ${P.von} bis ${P.bis} hatte die Auswahl ${P.bestanden ? "einen belegten Vorsprung" : "keinen belegten Vorsprung"}.` : ""} Nutze sie zum Sortieren, das letzte Wort hat deine Technik.`)}
     <h2>Stärkste Paare der Woche</h2>
     ${karten ? ptWahl() + ptReichweite() : ""}
-    ${karten ? `<div class="wliste" style="margin-top:4px">${karten}</div>` : `<div class="karte leise">Diese Woche ist keine Währung klar long oder short, deshalb gibt es kein starkes Paar.</div>`}`;
+    ${karten ? `<div class="wliste" style="margin-top:4px">${karten}</div>` : `<div class="karte leise">Für diese Auswahl gibt es kein starkes Paar mit ausreichenden Daten.</div>`}`;
   paareAnzeige();
 }
 
+function stabilDetails(w, F) {
+  const s = w.stabilitaet;
+  if (!s || !w.faktoren) return '<div class="leise kurz">Stabilität nicht prüfbar.</div>';
+  const gruppen = ["neutral", "long", "short"].map(ziel => {
+    const namen = Object.keys(s.wechsel).filter(k => s.wechsel[k] === ziel)
+      .map(k => F.faktoren[k].split(" (")[0]);
+    if (!namen.length) return "";
+    const liste = namen.length === 1 ? namen[0] : namen.slice(0,-1).join(", ") + " oder " + namen.at(-1);
+    return '<div>Ohne ' + liste + ' wird ' + w.waehrung + ' ' + ziel + '.</div>';
+  }).join("");
+  return '<div class="st-detail"><b>' + s.gleich + ' von ' + w.faktoren +
+    ' Einzeltests unverändert</b> · Jeweils ein Faktor entfällt.' +
+    (gruppen || '<div>Kein einzelner Faktor kippt die Ampel.</div>') +
+    (s.urteil ? "" : '<div>Für ein Gesamturteil fehlen Daten.</div>') + '</div>';
+}
+
+function mitZeichen(x) {
+  return x.toLocaleString("de-DE", {signDisplay:"exceptZero", maximumFractionDigits:2});
+}
+function renditeText(paar) {
+  const d = DATA.abstaende?.[paar];
+  const [a,b] = paar.split("/");
+  return '<div class="st-detail rendite"><b>Zweijahresrenditen · '+a+' minus '+b+'</b><br>' +
+    (!d || d.hinweis ? (d?.hinweis || "Keine Vergleichsdaten.") :
+    `Abstand am ${d.tag} <b>${mitZeichen(d.bp)} Basispunkte</b> · Änderung seit ${d.vorher} <b>${mitZeichen(d.delta)}</b><br>
+    ${a} ${mitZeichen(d.a)} · ${b} ${mitZeichen(d.b)} Basispunkte. Nur ein Anhaltspunkt für Zinserwartungen.`) + '</div>';
+}
+
+function paarStabil(F, p) {
+  return '<div class="pz-info st-paar">' + p.paar.split("/").map(code => {
+    const w = F.waehrungen.find(x => x.waehrung === code);
+    return code + " " + (w.stabilitaet?.urteil || "unvollständig");
+  }).join(" · ") + '</div>';
+}
+
+function paarGedeckt(F, p) {
+  return p.paar.split("/").every(w => F.waehrungen.find(x => x.waehrung === w)?.faktoren > 0);
+}
 function paareAnzeige() {
-  const F = DATA.fundamental, el = document.getElementById("paareListe");
+  const F = ansichtFund(), el = document.getElementById("paareListe");
   if (!F) return;
-  const zeile = p => `<div class="wl" data-pp="${p.paar}" style="grid-template-columns:minmax(0,1fr) 110px;cursor:pointer"><div><b>${p.paar}</b><div class="leise" style="font-size:12px">${p.richtung === "neutral" ? "beide Seiten gleich eingestuft" : `stark: ${p.stark} · schwach: ${p.schwach}`}</div></div>` +
+  const zeile = p => `<div class="wl" data-pp="${p.paar}" style="grid-template-columns:minmax(0,1fr) 110px;cursor:pointer"><div><b>${p.paar}</b><div class="leise" style="font-size:12px">${p.richtung === "neutral" ? "beide Seiten gleich eingestuft" : `stark: ${p.stark} · schwach: ${p.schwach}`}</div>${paarStabil(F, p)}</div>` +
     `<div style="text-align:right"><span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div></div>` +
-    `<div class="wdetail" data-ppd="${p.paar}" hidden style="font-size:12px;padding:0 0 10px"><div data-pt="${p.paar}">${paarTermine(p.paar)}</div></div>`;
+    `<div class="wdetail" data-ppd="${p.paar}" hidden style="font-size:12px;padding:0 0 10px">${renditeText(p.paar)}<div data-pt="${p.paar}">${paarTermine(p.paar)}</div></div>`;
   const gruppe = (titel, liste, leer) => `<h2>${titel}</h2>` + (liste.length ? `<div class="karte" style="padding:4px 16px">${liste.map(zeile).join("")}</div>` : `<div class="karte leise">${leer}</div>`);
-  const klar = F.paare.filter(p => p.klar), eher = F.paare.filter(p => !p.klar && p.richtung !== "neutral"), neutral = F.paare.filter(p => p.richtung === "neutral");
-  el.innerHTML = `<div style="margin-top:12px">${ptWahl()}${ptReichweite()}</div>` + gruppe("Klar: starke gegen schwache Währung", klar, "Diese Woche keine.") +
+  const paare = F.paare.filter(p => paarGedeckt(F, p));
+  const klar = paare.filter(p => p.klar), eher = paare.filter(p => !p.klar && p.richtung !== "neutral"), neutral = paare.filter(p => p.richtung === "neutral");
+  el.innerHTML = `${wahl(F)}${paare.length < F.paare.length ? `<div class="standwarn">${F.paare.length - paare.length} Paare ohne Datengrundlage ausgeblendet</div>` : ""}<div style="margin-top:12px">${ptWahl()}${ptReichweite()}</div>` + gruppe("Klar: starke gegen schwache Währung", klar, "Diese Woche keine.") +
     gruppe("Eher: eine Seite neutral", eher, "Diese Woche keine.") +
     gruppe("Neutral: beide Seiten gleich", neutral, "Keine.") +
-    `<div class="leise kurz" style="margin-top:10px">Tippe auf ein Paar, dann siehst du die Termine beider Währungen.</div>` +
+    `<div class="leise kurz" style="margin-top:10px">Tippe auf ein Paar für Renditeabstand und Termine. Die Renditen zeigen in beiden Ansichten den letzten gemeinsamen Datenstand.</div>` +
     info("Die Einstufung kommt aus den Ampeln der beiden Währungen in der Übersicht. Long heißt: das Paar kaufen, also die erste Währung stärker als die zweite.");
 }
 
@@ -758,6 +902,22 @@ function reiterZeigen(name, scrollen) {
 
 function aufbau() {
   document.addEventListener("click", e => {
+    const variante = e.target.closest("button[data-variante]");
+    if (variante) {
+      const offen = document.querySelector(".wz[aria-expanded=true]")?.dataset.w;
+      const details = document.querySelector(".wdetail:not([hidden]) details.stand")?.open;
+      wochenvergleich = variante.dataset.variante === "w1";
+      document.getElementById("cotHinweis")?.remove();
+      fundamentalAnzeige();
+      if (offen) {
+        const zeile = document.querySelector(`[data-w="${offen}"]`);
+        const inhalt = document.querySelector(`[data-wd="${offen}"]`);
+        zeile.setAttribute("aria-expanded", "true");
+        inhalt.hidden = false;
+        if (details && inhalt.querySelector(".stand")) inhalt.querySelector(".stand").open = true;
+      }
+      return;
+    }
     const z = e.target.closest(".wz[data-w]");
     if (z) {
       const auf = z.getAttribute("aria-expanded") !== "true";

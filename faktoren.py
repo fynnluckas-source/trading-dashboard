@@ -136,14 +136,14 @@ def _am(s, t):
 
 
 def f_carry(d, freitag):
-    bis = freitag - fx.LEITZINS_LAG * TAG
+    bis = freitag - d.get("leitzins_lag", fx.LEITZINS_LAG) * TAG
     return {w: _am(d["leitzins"][w], bis) for w in WAEHRUNGEN}
 
 
 def zinspfad(d, freitag):
     """Je Währung (Änderung 3 Monate, Änderung 3 Monate davor), nur mit am Freitag bekannten Leitzinsen."""
     import modell
-    jetzt_t = freitag - fx.LEITZINS_LAG * TAG
+    jetzt_t = freitag - d.get("leitzins_lag", fx.LEITZINS_LAG) * TAG
     aus = {}
     for w in WAEHRUNGEN:
         s = d["leitzins"][w]
@@ -323,13 +323,16 @@ def freitage(bis=None, ab=ERSTER_FREITAG):
 
 
 def historie(d=None, bis=None, ab=ERSTER_FREITAG):
-    d = d or bereite_vor()
+    """Ohne explizite Eingaben mit H2-Schutz. A1 übergibt seinen eingefrorenen Regelsatz."""
+    if d is None:
+        import rueckblick
+        return rueckblick.historie(freitage(bis, ab))
     return pd.concat([woche(d, f) for f in freitage(bis, ab)], ignore_index=True)
 
 
 def lade():
     """Alle Freitage neu rechnen und speichern."""
-    df = historie()
+    df = historie(d=bereite_vor())  # A1-v1 und registrierte Prüfung unverändert
     DATEN.mkdir(exist_ok=True)
     df.to_csv(PFAD, index=False, float_format="%.5g", date_format="%Y-%m-%d")
     return df

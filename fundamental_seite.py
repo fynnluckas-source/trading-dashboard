@@ -39,18 +39,38 @@ def wochen(fak):
     return pd.Timestamp(tage[-1]), jetzt, vorher
 
 
+def richtung(netto):
+    return "long" if netto >= MEHRHEIT else "short" if netto <= -MEHRHEIT else "neutral"
+
+
+def stabilitaet(s):
+    """Je eine vorhandene Stimme entfernen. Ränge und Mehrheit bleiben fest."""
+    wechsel = {}
+    n = s["faktoren"]
+    for k in fk.KEYS:
+        if k in s["fehlend"]:
+            continue
+        stimme = 1 if k in s["faktoren_long"] else -1 if k in s["faktoren_short"] else 0
+        neu = richtung(s["netto"] - stimme)
+        if neu != s["ampel"]:
+            wechsel[k] = neu
+    urteil = ("knapp" if wechsel else "stabil") if n == len(fk.KEYS) else None
+    return {"urteil": urteil, "gleich": n - len(wechsel), "wechsel": wechsel}
+
+
 def stimmung(zeile):
     """Eine Währung: Zahl der Faktoren long/neutral/short, Prozente und Ampel."""
     r = zeile[fk.KEYS].astype(float).dropna()
     lang, kurz = int((r >= GRENZE_RANG).sum()), int((r <= -GRENZE_RANG).sum())
     n = len(r)
     neutral = n - lang - kurz
-    ampel = "long" if lang - kurz >= MEHRHEIT else "short" if kurz - lang >= MEHRHEIT else "neutral"
+    ampel = richtung(lang - kurz)
     pz = (lambda x: round(100 * x / n)) if n else (lambda x: 0)
     p_lang, p_kurz = pz(lang), pz(kurz)
     return {"long": lang, "neutral": neutral, "short": kurz, "faktoren": n,
             "pct_long": p_lang, "pct_short": p_kurz, "pct_neutral": 100 - p_lang - p_kurz if n else 0,
             "netto": lang - kurz, "ampel": ampel,
+            "fehlend": [k for k in fk.KEYS if pd.isna(zeile[k])],
             "faktoren_long": [k for k in fk.KEYS if zeile[k] >= GRENZE_RANG],
             "faktoren_short": [k for k in fk.KEYS if zeile[k] <= -GRENZE_RANG]}
 
@@ -60,6 +80,7 @@ def waehrungen(jetzt, vorher=None):
     aus = []
     for w in W:
         s = stimmung(jetzt.loc[w])
+        s["stabilitaet"] = stabilitaet(s)
         s.update({"waehrung": w, "name": NAME[w], "score": round(float(jetzt.loc[w, "score"]), 3)})
         s["ampel_vorwoche"] = stimmung(vorher.loc[w])["ampel"] if vorher is not None else None
         aus.append(s)

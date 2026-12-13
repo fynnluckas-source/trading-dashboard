@@ -1,0 +1,4 @@
+waehrung,periode,wert,publiziert,naechste,quelle,gesehen
+GBP,2026-08-31,4.6,2026-11-17,2026-12-15,https://www.ons.gov.uk/generator?format=csv&uri=/employmentandlabourmarket/peoplenotinwork/unemployment/timeseries/mgsx/lms,2026-12-13T12:11:57Z
+NZD,2026-06-30,,2026-09-17,2026-12-17,https://www.stats.govt.nz/indicators/gross-domestic-product-gdp/,2026-12-13T12:11:58Z
+JPY,2026-10-31,2.3,2026-11-20,2026-12-18,https://www.stat.go.jp/data/cpi/sokuhou/tsuki/index-z.html,2026-12-13T12:12:01Z
