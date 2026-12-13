@@ -1,0 +1,82 @@
+"""J1 mit den echten JavaScript-Funktionen und erfundenen Daten testen."""
+import csv
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import build_seite
+
+
+def test_phasen_ohne_rueckrechnung(tmp_path):
+    p = tmp_path / "marktphasen.csv"
+    assert build_seite.journal_phasen(p) == {}
+    with p.open("w", newline="", encoding="utf-8") as file:
+        w = csv.writer(file)
+        w.writerow(["freitag", "regel", "erfasst_utc", "stand"])
+        for i, modus in enumerate(["historisch", "vorwaerts", "vorwaerts"]):
+            d = dict(freitag="2026-12-11", regel="U1-v1", erfasst=f"2026-12-12T0{i}:00:00Z",
+                     modus=modus, gespeichert=True, risiko="Neutral", risikostatus="bestätigt")
+            w.writerow([d["freitag"], d["regel"], d["erfasst"], json.dumps(d)])
+    assert build_seite.journal_phasen(p)["2026-12-11"]["erfasst"] == "2026-12-12T01:00:00Z"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node fehlt")
+def test_journal_vergleich():
+    html = (ROOT / "seite_vorlage.html").read_text(encoding="utf-8")
+    code = (ROOT / "journal_vergleich.js").read_text(encoding="utf-8")
+    code += html[html.index("// ---------- Ampel-Abgleich"):html.index("const ABGLEICH_TEXT")]
+    code += r"""
+const assert = require("node:assert/strict");
+Date.now=()=>Date.parse("2027-01-01T10:00Z");
+const f="2026-12-11", foto={um:"2026-12-12T07:27Z",regel:"A1-v1",
+  ampeln:{EUR:"neutral",AUD:"short",USD:"long",JPY:"neutral"}};
+const J={fotos:{[f]:[foto]},phasen:{[f]:{erfasst:"2026-12-12T11:00Z",risiko:"Neutral",status:"bestätigt"}}};
+const sim=journalVergleich(J,abgleich,entscheidung,signalFreitag);
+const s={...sim.leer(),stand:"fertig",bekannt:"nein",r:"1,5"};
+const nach=sim.text("Kommentar",s);
+assert.deepEqual(sim.lesen(nach),s);
+assert.equal(sim.text(nach,null),"Kommentar");
+assert.equal(sim.text(nach,s),nach);
+assert.ok(sim.lesen(nach+"\n"+nach).fehler);
+const t={status:"Idee",pair:"AUD/USD",ls:"Short",vor:"Entscheidung UTC: 2026-12-12T10:00:00.000Z",
+         conf:["A"],risk:0.5,nach};
+const folge={...t,status:"Genommen",pair:"EUR/USD",wl:"Win",wlpct:100,
+             vor:"Entscheidung UTC: 2026-12-12T12:00:00.000Z",nach:sim.text("",{...s,r:"-1"})};
+const a=sim.analyse([t,folge,{...t,nach:"nur Text"}]);
+assert.equal(a.gemeinsam.length,2);
+assert.deepEqual(a.fertig.map(x=>x.gruppe),["mit","eher-mit"]);
+assert.deepEqual(a.fertig.map(x=>x.umfeld),["Offen","Neutral"]);
+assert.equal(sim.statistik(a.fertig).mittel,0.25);
+assert.equal(sim.statistik(a.fertig).pf,1.5);
+assert.equal(sim.statistik(a.fertig).treffer,50);
+assert.equal(sim.wochen(a.gemeinsam,x=>x.gruppe==="mit").summe,1.5);
+assert.equal(sim.wochen(a.gemeinsam,()=>false).summe,0);
+assert.equal(sim.wochen([],()=>true).summe,null);
+assert.equal(sim.wochen([{f:"3",r:1},{f:"1",r:2},{f:"2",r:-3}],()=>true).rueckgang,3);
+assert.equal(sim.analyse([t,t]).fertig.length,0);
+for (const stand of ["offen","geplant","unklar"]) {
+  const b=sim.analyse([t,{...folge,nach:sim.text("",{...s,stand})}]);
+  assert.equal(b.fertig.length,1); assert.equal(b.gemeinsam.length,0);
+}
+for (const opts of [{bekannt:"ja"},{bekannt:"unbekannt"},{stand:"verfallen"}]) {
+  const b=sim.analyse([t,{...folge,status:"Idee",nach:sim.text("",{...s,...opts})}]);
+  assert.equal(b.gemeinsam.length,1);
+}
+for (const r of ["","NaN","-","2%","1.1.1"]) assert.ok(sim.pruefe(t,{...s,r}));
+assert.equal(sim.pruefe(t,{...s,r:"0"}),"");
+assert.ok(sim.pruefe({...t,risk:0},s));
+assert.ok(sim.pruefe({...t,conf:[]},s));
+assert.equal(sim.analyse([{...t,ls:"Long"}]).fertig[0].gruppe,"gegen");
+assert.equal(sim.analyse([{...t,pair:"EUR/JPY"}]).fertig[0].gruppe,"neutral");
+delete J.fotos[f];
+const b=sim.analyse([t]);
+assert.equal(b.fertig[0].gruppe,"unbekannt");
+assert.equal(b.gemeinsam.length,0);
+"""
+    subprocess.run(["node"], input=code, encoding="utf-8", check=True, timeout=30)

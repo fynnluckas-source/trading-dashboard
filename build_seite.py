@@ -37,6 +37,24 @@ DOCS = HIER / "docs"
 BERLIN = ZoneInfo("Europe/Berlin")   # der Lauf bei GitHub hat englische Zeit (UTC), die Seite zeigt deutsche
 
 
+def journal_phasen(pfad=marktumfeld_seite.PFAD):
+    """Erst erfasste U1-Wochen ohne spätere Rekonstruktion."""
+    import csv
+    aus = {}
+    if pfad.exists():
+        with pfad.open(encoding="utf-8", newline="") as datei:
+            for row in csv.DictReader(datei):
+                if row["regel"] != "U1-v1":
+                    continue
+                d = json.loads(row["stand"])
+                if (d.get("gespeichert") and d.get("modus") == "vorwaerts"
+                        and d.get("regel") == row["regel"] and d["freitag"] == row["freitag"]
+                        and d["erfasst"] == row["erfasst_utc"]):
+                    aus.setdefault(d["freitag"], {"risiko": d["risiko"], "status": d["risikostatus"],
+                                                   "erfasst": d["erfasst"]})
+    return aus
+
+
 def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     ausfaelle = list(ausfaelle)
     legacy = pd.read_csv(HIER / "daten" / "cot_legacy.csv", usecols=["datum"], parse_dates=["datum"])
@@ -133,6 +151,11 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     }
     html = (HIER / "seite_vorlage.html").read_text(encoding="utf-8")
     html = html.replace("__UMFELD__", marktumfeld_seite.render(speichern))
+    try:
+        journal["phasen"] = journal_phasen()
+    except Exception as e:
+        print(f"::warning::Journal ohne Marktphasen ({type(e).__name__})")
+    html = html.replace("/*__JOURNAL_VERGLEICH__*/", (HIER / "journal_vergleich.js").read_text(encoding="utf-8"))
     html = html.replace("__DATEN__", json.dumps(daten, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
     DOCS.mkdir(exist_ok=True)
     ziel = DOCS / "index.html"

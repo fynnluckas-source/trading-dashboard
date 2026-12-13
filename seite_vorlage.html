@@ -191,6 +191,17 @@
 .entwicklung summary b{color:var(--akzent)}
 .entwicklung summary span{float:right;color:#acb6c6;font-size:12px}
 @media(max-width:720px){.entwicklung summary span{display:block;float:none;margin-top:3px}}
+.simbox{margin:16px 0;padding:16px;border:1px solid var(--linie2);background:var(--karte2);border-radius:14px;font-size:14px}
+.simbox summary{color:var(--akzent);cursor:pointer;padding:5px 0}
+.simbox p,.simbox span{font-size:13px;color:#acb6c6}
+.simbox select{width:100%;font:inherit;color:var(--text);background:var(--bg);padding:8px;border-radius:8px;border:1px solid var(--linie2)}
+.simbox .vt{min-width:690px;margin:10px 0}
+.simbox .vt :is(td,th):first-child{text-align:left}
+.simwerte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.simwerte>div{background:var(--bg);border-radius:10px;padding:12px}
+.simwerte>div:nth-child(2){box-shadow:inset 0 0 0 1px var(--akzent)}
+.simwerte b{font-size:21px;display:block;margin:4px 0}
+@media(max-width:660px){.simwerte{grid-template-columns:1fr}.simbox{padding:10px}}
 </style>
 </head>
 <body>
@@ -775,6 +786,7 @@ function a2Anzeige(T, z, pz) {
     Ob A2 die Ampel ersetzt, entscheidest du frühestens nach 52 Wochen Vorwärtstest.</p>`;
 }
 
+/*__JOURNAL_VERGLEICH__*/
 function journalAnzeige() {
   const J = DATA.journal || {}, el = document.getElementById("journal");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -859,6 +871,59 @@ function journalAnzeige() {
   }
   const ABGLEICH_TEXT = {mit: "mit der Ampel", gegen: "gegen die Ampel", neutral: "Ampel neutral"};
 
+  const sim = journalVergleich(J, abgleich, entscheidung, signalFreitag);
+  function simForm(w) {
+    const s = sim.lesen(w.nach);
+    if (s?.fehler) return '<div class="standwarn">Simulation J1 ist mehrdeutig. Bitte die Anmerkung nach dem Trade prüfen.</div>';
+    if (!s) return '<button type="button" data-jaktion="simulation" style="margin-top:12px">+ Setup für den Ampelvergleich erfassen</button>';
+    const optionen = (name,k,wahl) => `<label class="jfeld"><span>${name}</span><select data-sim="${k}">${Object.entries(wahl).map(([v,t])=>`<option value="${v}" ${v===s[k]?"selected":""}>${t}</option>`).join("")}</select></label>`;
+    return `<div class="simbox"><b>Simulation · Technik und Ampel</b>
+      <p>Nur vorab geplante Setups eintragen. Verwende für Ideen und genommene Trades dieselben Regeln für Einstieg, Stop, Ziele, Zeitlimit und Kosten. Halte den Plan oben fest.</p>
+      <div class="jgitter">
+      ${optionen("Ampel vor der Idee bekannt?", "bekannt", {unbekannt:"Unbekannt",nein:"Nein",ja:"Ja"})}
+      ${optionen("Simulierter Verlauf","stand",{geplant:"Geplant",offen:"Ausgelöst, noch offen",fertig:"Abgeschlossen",verfallen:"Einstieg nie erreicht",unklar:"Reihenfolge unklar"})}
+      ${w.status==="Idee" ? optionen("Warum ausgelassen?","grund",{offen:"Noch offen",Ampel:"Ampel",Termin:"Termin","anderer Grund":"Anderer Grund"}) : ""}
+      ${s.stand==="fertig" ? `<label class="jfeld"><span>Netto nach Kosten in R</span><input data-sim="r" inputmode="text" placeholder="z. B. −1 oder 1,5" value="${esc(s.r)}"></label>` : ""}
+      </div>
+      <p>1 R entspricht deinem geplanten Anfangsrisiko. Bei unklarer Reihenfolge von Stop und Ziel „Reihenfolge unklar“ wählen. Die Simulation steht separat in der Anmerkung nach dem Trade.</p>
+      <button type="button" data-jaktion="simweg">Aus Vergleich entfernen</button></div>`;
+  }
+
+  function simAnzeige(trades) {
+    const {fertig,gemeinsam,zaehler,sperre}=sim.analyse(trades);
+    const fmt=(n,plus=true)=>n==null?"–":zahl(n,2,plus);
+    const block=(name,liste)=>{
+      const s=sim.statistik(liste);
+      return `<tr><td>${esc(name)}</td><td>${s.n}</td><td>${fmt(s.summe)}</td><td>${fmt(s.mittel)}</td><td>${s.treffer==null?"–":zahl(s.treffer,1,false)+" %"}</td><td>${fmt(s.gewinn)}</td><td>${fmt(s.verlust)}</td><td>${fmt(s.pf,false)}</td></tr>`;
+    };
+    const tabelle=zeilen=>`<div class="scroll"><table class="vt"><thead><tr><th>Setups</th><th>Anzahl</th><th>Summe R</th><th>Ø R</th><th>Treffer</th><th>Ø Gewinn</th><th>Ø Verlust</th><th>Profitfaktor</th></tr></thead><tbody>${zeilen}</tbody></table></div>`;
+    const teile=k=>tabelle([...new Set(fertig.map(x=>x[k]))].sort().map(v=>block(v,fertig.filter(x=>x[k]===v))).join(""));
+    const alle=sim.wochen(gemeinsam,()=>true);
+    const variante=(titel,filter)=>{
+      const s=sim.wochen(gemeinsam,filter);
+      return `<div><span>${titel}</span><b>${fmt(s.summe)} R</b><span>${gemeinsam.filter(filter).length} Setups · Ø ${fmt(s.mittel)} R/Woche<br>Rückgang ${fmt(s.rueckgang,false)} R</span></div>`;
+    };
+    const gruppen=[["mit","Klar mit"],["eher-mit","Eher mit"],["gegen","Klar gegen"],["eher-gegen","Eher gegen"],["neutral","Neutral"],["unbekannt","Ohne sicheres Foto"]];
+    const zaehlung=Object.entries(zaehler).map(([k,v])=>esc(k)+" "+v).join(" · ");
+    return `<details class="simbox"><summary>Simulation · Technik und Ampel <span> ${fertig.length} abgeschlossen</span></summary>
+      <p>Erfasse jede technische Idee vor dem Blick auf die Ampel. Trage später für alle ausgelösten Setups das simulierte Nettoergebnis in R ein. Das echte Ergebnis bleibt getrennt.</p>
+      ${zaehlung?`<p>${zaehlung}</p>`:""}
+      ${fertig.length ? `<b>Gleiche Signalwochen · ${alle.n} auswertbar</b>
+      ${alle.n ? `<div class="simwerte">
+        ${variante("Technik allein",()=>true)}
+        ${variante("Hauptvergleich · Klar bestätigt",x=>x.gruppe==="mit")}
+        ${variante("Zusatz · Klar oder eher bestätigt",x=>["mit","eher-mit"].includes(x.gruppe))}
+      </div>`:"<p>Noch keine vollständig vergleichbare Woche.</p>"}
+      <p>Bei klarer Bestätigung stützen beide Währungen deine Richtung. Bei „eher“ ist eine neutral. Vom Filter ausgeschlossene Setups zählen mit 0 R. Wochen mit offenen oder unklaren Fällen und fehlenden Fotos bleiben draußen (${sperre.size}). Rückgang misst den größten Verlust vom bisherigen Hoch der aufsummierten Wochenwerte. Die Summen sind keine Kontorendite.</p>
+      <b>Alle abgeschlossenen Simulationen · ${fertig.filter(x=>x.status==="Idee").length} Ideen und ${fertig.filter(x=>x.status==="Genommen").length} genommene Trades</b>
+      ${tabelle(block("Technik allein",fertig)+gruppen.map(([k,name])=>block(name,fertig.filter(x=>x.gruppe===k))).join(""))}
+      <p>Treffer zählen ab mehr als 0 R. Profitfaktor ist die Summe der Gewinne geteilt durch die absoluten Verluste. Ohne Verluste bleibt er offen. Kleine Stichproben erlauben keine verlässliche Aussage.</p>
+      <details><summary>Nach Währungspaar</summary>${teile("pair")}</details>
+      <details><summary>Nach Marktphase</summary><p>Nur vor der Entscheidung gespeicherte, bestätigte Marktphasen. Sonst bleibt die Phase offen.</p>${teile("umfeld")}</details>` :
+      "<p>Beginne mit „Neuer Trade“, wähle „Idee“ und erfasse das Setup für den Ampelvergleich. Ergänze nach der Auswertung das simulierte Nettoergebnis im selben Eintrag.</p>"}
+      </details>`;
+  }
+
   // ---------- Auswertung
   function kennzahlen(liste) {
     const fertig = liste.filter(t => t.wl || t.wlpct != null);
@@ -895,6 +960,11 @@ function journalAnzeige() {
   const FILTER = {alle: ["Alle", () => true], genommen: ["Genommen", t => t.status === "Genommen"], offen: ["Offen", t => t.status === "Genommen" && !t.wl && t.wlpct == null], ideen: ["Ideen", t => t.status === "Idee"]};
   function karte(t) {
     const ab = abgleich(t);
+    const simulation = sim.lesen(t.nach);
+    const notiz = simulation && !simulation.fehler ? sim.text(t.nach,null) : t.nach;
+    const problem = sim.pruefe(t,simulation);
+    const ergebnis = simulation && !problem ? ({geplant:"Geplant",offen:"Ausgelöst und offen",
+        unklar:"Reihenfolge unklar",verfallen:"Einstieg nie erreicht",fertig:simulation.r+" R"})[simulation.stand] : problem;
     const ls = t.ls ? `<span class="ampel ${t.ls.toLowerCase()}" style="min-width:0">${esc(t.ls)}</span>` : "";
     const erg = t.wlpct != null ? `<b class="${kl(t.wlpct)}">${zahl(t.wlpct)} %</b>` : t.wl ? `<b class="${t.wl === "Win" ? "plus" : "minus"}">${esc(t.wl)}</b>` : `<span class="leise">${t.status === "Idee" ? "Idee" : "offen"}</span>`;
     return `<div class="karte" style="padding:12px 14px;margin-top:10px">
@@ -906,7 +976,8 @@ function journalAnzeige() {
         ${ab.foto ? `· Foto ${esc(ab.um)}${ab.stabil ? " · Stabilität in Paarfolge " + esc(ab.stabil.join(" / ")) : ""}` : "· nachgerechnet, außerhalb des Fotovergleichs"}` : "A1 · nicht sicher zuordenbar"}</div>
       ${t.conf.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${t.conf.map(c => `<span class="jchip">${esc(c)}</span>`).join("")}</div>` : ""}
       ${t.vor ? `<div style="font-size:14px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere"><span class="leise">Vor dem Trade:</span> ${esc(t.vor)}</div>` : ""}
-      ${t.nach ? `<div style="font-size:14px;margin-top:4px"><span class="leise">Nach dem Trade:</span> ${esc(t.nach)}</div>` : ""}
+      ${notiz ? `<div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;margin-top:4px"><span class="leise">Nach dem Trade:</span> ${esc(notiz)}</div>` : ""}
+      ${simulation ? `<div class="kurz" style="margin-top:8px;color:var(--akzent)">Simulation · ${esc(ergebnis)}${problem ? "" : " · Ampel vorher bekannt? "+esc(simulation.bekannt)+(t.status==="Idee" && simulation.grund!=="offen" ? " · Ausgelassen wegen "+esc(simulation.grund) : "")}</div>` : ""}
       ${t.bilder.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${t.bilder.map(b => `<a href="${esc(b.url)}" target="_blank" rel="noopener"><img src="${esc(b.url)}" alt="${esc(b.name)}" loading="lazy" class="jbild"></a>`).join("")}</div>` : ""}
       <div style="display:flex;gap:8px;margin-top:10px"><button data-jedit="${t.id}">Bearbeiten</button><a href="${esc(t.url)}" target="_blank" rel="noopener" style="align-self:center;font-size:13px;color:var(--akzent)">in Notion ↗</a></div></div>`;
   }
@@ -940,14 +1011,15 @@ function journalAnzeige() {
         ${feld("Einstieg", `<input type="date" data-jin="einstieg" value="${esc(w.einstieg)}">`)}
         ${feld("Ausstieg", `<input type="date" data-jin="ausstieg" value="${esc(w.ausstieg)}">`)}
         ${feld("Risk %", `<input type="number" step="any" inputmode="decimal" data-jin="risk" value="${esc(w.risk)}">`)}
-        ${feld("Win/Loss", knoepfe("wl", sc.wl))}
-        ${feld("Win/Loss %", `<input type="number" step="any" inputmode="decimal" data-jin="wlpct" value="${esc(w.wlpct)}">`)}
+        ${feld("Win/Loss · real", knoepfe("wl", sc.wl))}
+        ${feld("Win/Loss % · real", `<input type="number" step="any" inputmode="decimal" data-jin="wlpct" value="${esc(w.wlpct)}">`)}
       </div>
       ${feld("Confluences", `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">${[...new Set([...sc.conf, ...w.conf])].map(c => `<button type="button" class="jchip" data-jconf="${esc(c)}" aria-pressed="${w.conf.includes(c)}">${esc(c)}</button>`).join("")}</div>`)}
       <div style="margin-top:12px"><button type="button" data-jaktion="entscheidung" ${/^Entscheidung UTC:/m.test(w.vor) ? "disabled" : ""}>Entscheidung jetzt festhalten</button>
         <div class="kurz">Nur bei einer aktuellen Entscheidung anklicken. Ergänzt die Uhrzeit und eine optionale Vorlage in deiner Anmerkung. Erst „Speichern“ übernimmt sie in Notion.</div></div>
       ${feld("Anmerkung vor Trade", `<textarea data-jin="vor" rows="6">${esc(w.vor)}</textarea>`)}
-      ${feld("Anmerkung nach Trade", `<textarea data-jin="nach" rows="3">${esc(w.nach)}</textarea>`)}
+      ${simForm(w)}
+      ${feld("Anmerkung nach Trade", `<textarea data-jin="nach" rows="3">${esc(sim.lesen(w.nach)?.fehler ? w.nach : sim.text(w.nach,null))}</textarea>`)}
       ${feld("Trade/Ergebnis (Bilder)", `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">
           ${S.form.bilderAlt.map((b, i) => `<span class="jbildrahmen${S.form.behalten.includes(i) ? "" : " weg"}"><img src="${esc(b.url)}" alt="${esc(b.name)}" class="jbild"><button type="button" data-jbildalt="${i}" title="${S.form.behalten.includes(i) ? "entfernen" : "wieder behalten"}">${S.form.behalten.includes(i) ? "×" : "↺"}</button></span>`).join("")}
           ${S.form.neu.map((f, i) => `<span class="jbildrahmen"><img src="${f.vorschau}" alt="${esc(f.datei.name)}" class="jbild"><button type="button" data-jbildneu="${i}" title="entfernen">×</button></span>`).join("")}
@@ -975,6 +1047,11 @@ function journalAnzeige() {
 
   async function speichern() {
     const F = S.form, w = F.werte;
+    const vergleich=sim.lesen(w.nach);
+    const fehler = vergleich && w.status==="Idee" && (w.wl || w.wlpct!=="")
+      ? "Für Ideen bitte nur das simulierte Ergebnis in R verwenden. Die echten Ergebnisfelder bleiben leer."
+      : sim.pruefe(w,vergleich);
+    if (fehler) { S.meldung={art:"fehler",text:fehler}; zeichne(); return; }
     if (!w.pair.trim()) { S.meldung = {art: "fehler", text: "Bitte ein Paar eintragen."}; zeichne(); return; }
     S.speichert = true; S.meldung = null; zeichne();
     try {
@@ -1031,17 +1108,48 @@ function journalAnzeige() {
         <button type="button" data-jaktion="laden" title="Neu aus Notion laden">↻</button></div>
       ${S.meldung ? `<div class="karte ${S.meldung.art === "fehler" ? "warn" : "ok"}" style="margin-top:8px">${esc(S.meldung.text)}</div>` : ""}
       ${S.form ? formular() : ""}
+      ${simAnzeige(S.trades)}
       ${S.laedt && !S.trades.length ? `<div class="karte leise" style="margin-top:10px">Lädt die Trades aus Notion …</div>` : ""}
       ${!S.laedt || S.trades.length ? liste.map(karte).join("") || `<div class="karte leise" style="margin-top:10px">Keine Trades in dieser Auswahl.</div>` : ""}
       ${S.trades.length ? auswertung() : ""}
       <div class="leise kurz" style="margin-top:14px">Alle Trades liegen in deiner Notion-Datenbank „Forward/Live Testing“. Was du dort direkt einträgst, erscheint hier nach ↻ ebenfalls. <a href="#" data-jaktion="abmelden" style="color:var(--akzent)">Schlüssel auf diesem Gerät vergessen</a></div>`;
   }
 
+  function simSetzen(s) {
+    const F=S.form;
+    F.werte.nach=sim.text(F.werte.nach,s);
+    if(!F.id) schreib("journal_entwurf",JSON.stringify(F.werte));
+  }
+  el.addEventListener("input", e=>{
+    if(e.target.dataset.sim!=="r" || !S.form) return;
+    const s=sim.lesen(S.form.werte.nach);
+    if(!s || s.fehler) return;
+    s.r=e.target.value;
+    simSetzen(s);
+  });
+  el.addEventListener("change", e=>{
+    const k=e.target.dataset.sim;
+    if(!S.form || !["stand","grund","bekannt"].includes(k)) return;
+    const s=sim.lesen(S.form.werte.nach);
+    if(!s || s.fehler) return;
+    s[k]=e.target.value;
+    if(s.stand!=="fertig") s.r="";
+    simSetzen(s);
+    zeichne();
+  });
   // ---------- Ereignisse
   el.addEventListener("input", e => {
     const f = e.target.dataset.jin;
     if (!f || !S.form) return;
-    S.form.werte[f] = e.target.value;
+    const eintrag=f==="nach" && sim.lesen(S.form.werte.nach);
+    if (eintrag && !eintrag.fehler && sim.lesen(e.target.value)) {
+      e.target.value=sim.text(S.form.werte.nach,null);
+      e.target.setCustomValidity("Simulation J1 ist für die Auswertung reserviert.");
+      e.target.reportValidity();
+      return;
+    }
+    if (f==="nach") e.target.setCustomValidity("");
+    S.form.werte[f] = eintrag && !eintrag.fehler ? sim.text(e.target.value,eintrag) : e.target.value;
     if (!S.form.id) schreib("journal_entwurf", JSON.stringify(S.form.werte));
   });
   el.addEventListener("change", e => {
@@ -1067,10 +1175,17 @@ function journalAnzeige() {
       if (a === "abmelden") { schreib("journal_schluessel", null); S.trades = []; S.meldung = null; zeichne(); return; }
       if (a === "laden") { laden(); return; }
       if (a === "neu") { oeffnen("neu"); return; }
+      if (a === "simulation" && F && !sim.lesen(F.werte.nach)) {
+        const s=sim.leer();
+        const alt=F.werte.vor.match(/^Ampel vorher bekannt: *(ja|nein) *$/im);
+        if (alt) s.bekannt=alt[1].toLowerCase();
+        simSetzen(s); zeichne(); return;
+      }
+      if (a === "simweg" && F) { simSetzen(null); zeichne(); return; }
       if (a === "entscheidung" && F) {
         const w = F.werte;
         if (/^Entscheidung UTC:/m.test(w.vor)) return;
-        const vorlage = "Einstieg: … · Stop: … · Ziel: … · Gültig bis: …\nAmpel vorher bekannt: offen";
+        const vorlage = "Einstieg: … · Stop: … · Ziel: … · Gültig bis: …";
         w.vor = [w.vor, "Entscheidung UTC: " + new Date().toISOString(), vorlage].filter(Boolean).join("\n");
         if (!F.id) schreib("journal_entwurf", JSON.stringify(w));
         zeichne();
