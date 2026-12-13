@@ -25,7 +25,19 @@ REIHEN = {("CAD", "CPI m/m"): "Inflation zum Vormonat",
           ("USD", "Unemployment Rate"): "Arbeitslosenquote",
           ("GBP", "CPI y/y"): "Inflation zum Vorjahr",
           ("GBP", "Unemployment Rate"): "Arbeitslosenquote (3 Monate)",
-          ("GBP", "GDP m/m"): "BIP zum Vormonat"}
+          ("GBP", "GDP m/m"): "BIP zum Vormonat",
+          ("EUR", "CPI Flash Estimate y/y"): "Inflation zum Vorjahr (Schnellschätzung)",
+          ("EUR", "Core CPI Flash Estimate y/y"): "Kerninflation zum Vorjahr (Schnellschätzung)",
+          ("EUR", "Unemployment Rate"): "Arbeitslosenquote",
+          ("EUR", "Prelim Flash GDP q/q"): "BIP zum Vorquartal (Schnellschätzung)",
+          ("CHF", "CPI m/m"): "Inflation zum Vormonat"}
+EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"
+HVPI = "prc_hicp_minr?geo=EA&unit=RCH_A&coicop18="
+EURO = {"CPI Flash Estimate y/y": HVPI + "TOTAL",
+        "Core CPI Flash Estimate y/y": HVPI + "TOT_X_NRG_FOOD",
+        "Unemployment Rate": "une_rt_m?geo=EA21&sex=T&age=TOTAL&unit=PC_ACT&s_adj=SA",
+        "Prelim Flash GDP q/q": "namq_10_gdp?geo=EA21&unit=CLV_PCH_PRE&s_adj=SCA&na_item=B1GQ"}
+BFS = "https://dam-api.bfs.admin.ch/hub/api/dam/assets"
 ZINS = {"Federal Funds Rate", "Official Bank Rate", "Main Refinancing Rate", "BOJ Policy Rate",
         "Cash Rate", "Overnight Rate", "Official Cash Rate", "SNB Policy Rate"}
 
@@ -199,11 +211,68 @@ def international(w, titel, termin, holen=ad.abruf):
     return meldung(w, titel, monat, stamp, wert, url)
 
 
+def _json(url):
+    import requests
+    r = requests.get(url, timeout=25)
+    r.raise_for_status()
+    return r.json()
+
+
+def eurostat(titel, termin, holen=_json):
+    """Neuester Wert im Datensatz. Der Stand muss vom Meldetag bis sechs Tage danach stammen."""
+    t = pd.Timestamp(termin)
+    seit = t - pd.DateOffset(months=8)
+    start = f"{seit.year}-Q{seit.quarter}" if "GDP" in titel else f"{seit:%Y-%m}"
+    url = EUROSTAT + EURO[titel] + "&sinceTimePeriod=" + start
+    j = holen(url)
+    stand = pd.Timestamp(j["updated"]).tz_convert("UTC")
+    if not 0 <= (stand.date() - t.date()).days <= 6:
+        raise ValueError("Eurostat-Stand passt nicht zum Termin")
+    zeiten = j["dimension"]["time"]["category"]["index"]
+    werte = {k: i for k, i in zeiten.items() if j["value"].get(str(i)) is not None}
+    periode = max(werte, key=werte.get)
+    i = str(werte[periode])
+    # Eine Inflations-Schnellschätzung ist mit "e" gekennzeichnet, der endgültige Wert nicht.
+    if "CPI" in titel and "e" not in j.get("status", {}).get(i, ""):
+        raise ValueError("Keine Schnellschätzung")
+    if "-Q" in periode:
+        periode = str(pd.Period(periode.replace("-", ""), "Q").asfreq("M", "end"))
+    return meldung("EUR", titel, periode, termin, Decimal(str(j["value"][i])), url)
+
+
+def schweiz(termin, holen=None):
+    """Landesindex aus der amtlichen Tabelle. Die Sperrfrist ist der Veröffentlichungszeitpunkt."""
+    import openpyxl
+    if holen is None:
+        def holen(url):
+            import requests
+            r = requests.get(url, timeout=25)
+            r.raise_for_status()
+            return r.content
+    import json
+    liste = json.loads(holen(BFS + "?orderNr=cc-d-05.02.08"))["data"]
+    a, = [d for d in liste if d["bfs"]["lifecycle"]["code"] == "CURRENT"]
+    if utc(pd.Timestamp(a["bfs"]["embargo"])) != termin:
+        raise ValueError("BFS-Tabelle passt nicht zum Termin")
+    url = f"{BFS}/{a['ids']['damId']}/master"
+    zeilen = list(openpyxl.load_workbook(io.BytesIO(holen(url)), read_only=True, data_only=True)
+                  ["Index_m"].iter_rows(values_only=True))
+    spalte, = [i for z in zeilen[:10] for i, v in enumerate(z) if v == "% m-1"]
+    periode, wert = [(z[0], z[spalte]) for z in zeilen
+                     if z and isinstance(z[0], datetime) and len(z) > spalte and z[spalte] is not None][-1]
+    wert = Decimal(str(wert)).quantize(Decimal("0.1"), rounding="ROUND_HALF_UP")
+    return meldung("CHF", "CPI m/m", f"{periode:%Y-%m}", termin, wert, url)
+
+
 def passt(z):
     # GBP Arbeitsmarkt ist das Enddatum des rollierenden Dreimonatsfensters.
     monate = 2 if z["waehrung"] == "GBP" and z["titel"] != "CPI y/y" else 1
     if z["waehrung"] == "NZD":
         monate = 3
+    if z["waehrung"] == "EUR" and z["titel"] == "Unemployment Rate":
+        monate = 2
+    elif z["waehrung"] == "EUR" and "CPI" in z["titel"] and z["periode"] == z["termin"][:7]:
+        monate = 0  # Die Schnellschätzung kommt am Monatsende oder Anfang des Folgemonats.
     wert = Decimal(z["ist"])
     if z["titel"] == "Employment Change":
         plausibel = -2000 <= wert <= 2000
@@ -238,6 +307,10 @@ def aktualisieren(status):
                     z = usa(titel, ad.abruf(url), termin, url)
                 except Exception:
                     z = alfred(titel, termin)
+            elif w == "EUR":
+                z = eurostat(titel, termin)
+            elif w == "CHF":
+                z = schweiz(termin)
             else:
                 z = international(w, titel, termin)
             if z["termin"] != termin or not passt(z):

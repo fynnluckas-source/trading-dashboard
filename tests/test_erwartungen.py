@@ -138,3 +138,47 @@ def test_bls():
     assert e.usa("Unemployment Rate", s, "2026-12-04T13:30:00Z", "BLS")["ist"] == "4.0"
     with pytest.raises(ValueError):
         e.usa("Unemployment Rate", s, "2026-12-04T12:30:00Z", "BLS")
+
+
+def _es(periode, wert, status="e", stand="2026-12-01T11:00:00+0100"):
+    return lambda url: {"updated": stand, "value": {"1": wert}, "status": {"1": status},
+                        "dimension": {"time": {"category": {"index": {"2026-09": 0, periode: 1}}}}}
+
+
+def test_eurozone_schnellschaetzung(archiv):
+    termin = "2026-12-01T10:00:00Z"
+    z = e.eurostat("CPI Flash Estimate y/y", termin, _es("2026-11", 3.7))
+    assert z["periode"] == "2026-11" and z["ist"] == "3.7" and e.passt(z)
+    with pytest.raises(ValueError):
+        e.eurostat("CPI Flash Estimate y/y", termin, _es("2026-11", 3.7, status=""))
+    with pytest.raises(ValueError):
+        e.eurostat("CPI Flash Estimate y/y", termin, _es("2026-11", 3.7, stand="2026-11-18T11:00:00+0100"))
+    # Ohne neuen Monat passt der alte Wert nicht zum Termin.
+    assert not e.passt(e.eurostat("CPI Flash Estimate y/y", termin, _es("2026-10", 4.0)))
+    u = e.eurostat("Unemployment Rate", termin, _es("2026-10", 6.6, status=""))
+    assert e.passt(u)
+    g = e.eurostat("Prelim Flash GDP q/q", "2026-10-30T10:00:00Z",
+                   _es("2026-Q3", 0.4, status="", stand="2026-10-30T11:00:00+0100"))
+    assert g["periode"] == "2026-09" and e.passt(g)
+
+
+def test_schweizer_inflation():
+    import io, json
+    from datetime import datetime
+    import openpyxl
+    wb = openpyxl.Workbook()
+    b = wb.active
+    b.title = "Index_m"
+    b.append(["Datum / Date", "Index", "% m-1"])
+    b.append([datetime(2026, 10, 1), 101.7, 0.2])
+    b.append([datetime(2026, 11, 1), 101.4, -0.3])
+    b.append([datetime(2026, 12, 1), None, None])
+    datei = io.BytesIO()
+    wb.save(datei)
+    liste = {"data": [{"ids": {"damId": 7}, "bfs": {"embargo": "2026-12-02T07:30:00Z",
+                                                   "lifecycle": {"code": "CURRENT"}}}]}
+    holen = lambda url: datei.getvalue() if url.endswith("master") else json.dumps(liste)
+    z = e.schweiz("2026-12-02T07:30:00Z", holen)
+    assert z["periode"] == "2026-11" and z["ist"] == "-0.3" and e.passt(z)
+    with pytest.raises(ValueError):
+        e.schweiz("2027-01-05T07:30:00Z", holen)
