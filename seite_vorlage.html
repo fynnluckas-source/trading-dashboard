@@ -487,6 +487,7 @@ function fundamentalAnzeige() {
       <div><h4 class="leise">Neutral · ${w.neutral}</h4>${neutral}</div>
       <div><h4 style="color:var(--rot)">Short · ${w.short}</h4>${liste(w.faktoren_short)}</div></div>
       ${fehlt.length ? `<div class="standwarn">Ohne Wertung · ${fehlt.map(k => F.faktoren[k]).join(", ")}</div>` : ""}
+      ${a2Details(w, F)}
       ${datenstand(w, F)}</div>`;
   }).join("");
   const karten = F.top_paare.filter(p => paarGedeckt(F, p)).map(p => `<div class="pz">
@@ -505,6 +506,19 @@ function fundamentalAnzeige() {
     ${gleichauf(F)}
     ${info("Zuerst kommen die klaren Paare (eine Währung Long, die andere Short). Danach zählt der Abstand: Jede Währung hat ihre Long-Stimmen minus ihre Short-Stimmen, der Abstand ist der Unterschied zwischen beiden. Bei gleichem Stand entscheidet nur das Alphabet. Stabil oder knapp ändert die Reihenfolge nicht, weil stabile Paare im Rückblick nicht nachweislich besser liefen.", "So wird ausgewählt")}`;
   paareAnzeige();
+}
+
+function a2Details(w, F) {
+  // PRUEFPROTOKOLL_A2.md: Gegenspieler nur als Hinweis, A2 nur wenn es von A1 abweicht. Ändert die Ampel oben nicht.
+  const kurzname = k => F.faktoren[k].split(" (")[0];
+  const AW = {long: "Long", short: "Short", neutral: "Neutral"};
+  let html = "";
+  if (w.gegenspieler && w.gegenspieler.length)
+    html += `<div class="st-detail" style="margin:10px 0 0"><b>Hebt sich auf</b> · ${w.gegenspieler.map(([a, b]) => `${kurzname(a)} gegen ${kurzname(b)}`).join(", ")}. Diese Faktoren stimmen meist gegeneinander, weil sie wirtschaftlich zusammenhängen. Ihre Stimmen heben sich hier auf.</div>`;
+  const a = w.a2;
+  if (a && w.faktoren && a.ampel !== w.ampel)
+    html += `<div class="st-detail" style="margin:10px 0 0"><b>Bereinigte Ampel A2 (im Test): <span style="color:var(--${a.ampel === "long" ? "gruen" : a.ampel === "short" ? "rot" : "leise"})">${AW[a.ampel]}</span></b> statt ${AW[w.ampel]}. Dort zählen Zentralbank-Bias und Zinsrichtung zusammen nur als ein Faktor (Zinsausblick${a.zinsausblick === "fehlt" ? " ohne Wert" : ": " + a.zinsausblick}), also ${a.long} long und ${a.short} short von ${a.faktoren}. Ob A2 besser ist, zeigt erst der Vorwärtstest.</div>`;
+  return html;
 }
 
 function stabilDetails(w, F) {
@@ -719,8 +733,22 @@ function t2Anzeige() {
     ${tabelle}
     <p style="margin-top:8px">Juli 2009 bis Dezember 2010 war vorher nie geprüft worden: Dort lag die Ampel bei ${z(u.mittel_netto_pct)} % je Woche nach Kosten (${pz(u.treffer_wochen)} der Wochen im Plus). Das sind nur ${u.wochen} Wochen und eine einzige Marktphase nach der Finanzkrise, also ein Hinweis, kein Nachweis.</p>
     ${vw}
+    ${a2Anzeige(T, z, pz)}
     <p style="margin-top:8px" class="leise">Das sind Durchschnitte aus der Vergangenheit, keine Gewinnwahrscheinlichkeit. Regeln und alle Zahlen: <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/PRUEFPROTOKOLL_T2.md" target="_blank" rel="noopener">PRUEFPROTOKOLL_T2.md</a>.</p>
   </div></details>`;
+}
+
+function a2Anzeige(T, z, pz) {
+  // PRUEFPROTOKOLL_A2.md: bereinigte Ampel läuft neben A1 mit, entschieden wird frühestens nach 52 Wochen.
+  const R = T.a2_rueckblick, V = T.vorwaerts_a2;
+  if (!R && !V) return "";
+  const u = V && V["a2_minus_a1_4w"];
+  const vorwaerts = !V ? "" : V.signale.length
+    ? ` Seit dem 18.12.2026 läuft A2 im Vorwärtstest mit Kosten mit: ${V.signale.length} Paare bisher, nach 4 Wochen abgeschlossen ${V["4w"].abgeschlossen}${u && u.wochen ? `, A2 minus A1 bisher ${z(u.mittel_netto_pct)} % je Woche aus ${u.wochen} Wochen` : ""}.`
+    : " Der Vorwärtstest von A2 beginnt mit den Signalen vom 18.12.2026.";
+  return `<p style="margin-top:8px"><b>Bereinigte Ampel A2 (im Test seit 13.12.2026).</b> Bei A2 zählen Zentralbank-Bias und Zinsrichtung zusammen nur als ein Faktor, weil beide meist dasselbe sagen. Die Seite zeigt weiter die bisherige Ampel.
+    ${R ? `Im selben Rückblick brachte A2 ${z(R.a2_netto_pct)} % je Woche nach Kosten, die bisherige Ampel ${z(R.a1_netto_pct)} %. A2 wählte in ${pz(R.andere_top_auswahl_anteil)} der Wochen andere Paare. Diese Jahre wurden schon für frühere Prüfungen benutzt, deshalb ist das nur ein Hinweis.` : ""}${vorwaerts}
+    Ob A2 die Ampel ersetzt, entscheidest du frühestens nach 52 Wochen Vorwärtstest.</p>`;
 }
 
 function journalAnzeige() {

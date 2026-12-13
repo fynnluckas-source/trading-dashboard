@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import ampel_a2
 import faktoren as fk
 import ff_kalender
 import fx_daten as fx
@@ -59,9 +60,10 @@ def stabilitaet(s):
     return {"urteil": urteil, "gleich": n - len(wechsel), "wechsel": wechsel}
 
 
-def stimmung(zeile):
-    """Eine Währung: Zahl der Faktoren long/neutral/short, Prozente und Ampel."""
-    r = zeile[fk.KEYS].astype(float).dropna()
+def stimmung(zeile, keys=None):
+    """Eine Währung: Zahl der Faktoren long/neutral/short, Prozente und Ampel. keys: Faktoren der Regel (A1: fk.KEYS)."""
+    keys = fk.KEYS if keys is None else keys
+    r = zeile[keys].astype(float).dropna()
     lang, kurz = int((r >= GRENZE_RANG).sum()), int((r <= -GRENZE_RANG).sum())
     n = len(r)
     neutral = n - lang - kurz
@@ -71,17 +73,38 @@ def stimmung(zeile):
     return {"long": lang, "neutral": neutral, "short": kurz, "faktoren": n,
             "pct_long": p_lang, "pct_short": p_kurz, "pct_neutral": 100 - p_lang - p_kurz if n else 0,
             "netto": lang - kurz, "ampel": ampel,
-            "fehlend": [k for k in fk.KEYS if pd.isna(zeile[k])],
-            "faktoren_long": [k for k in fk.KEYS if zeile[k] >= GRENZE_RANG],
-            "faktoren_short": [k for k in fk.KEYS if zeile[k] <= -GRENZE_RANG]}
+            "fehlend": [k for k in keys if pd.isna(zeile[k])],
+            "faktoren_long": [k for k in keys if zeile[k] >= GRENZE_RANG],
+            "faktoren_short": [k for k in keys if zeile[k] <= -GRENZE_RANG]}
+
+
+GEGENSPIELER = [("carry", "leistungsbilanz"), ("inflation", "leistungsbilanz"), ("momentum", "cot")]   # PRUEFPROTOKOLL_A2.md, 3
+
+
+def gegenspieler(s):
+    """Faktorpaare, die bei dieser Währung gegeneinander stimmen (einer long, der andere short). Nur Anzeige."""
+    l, k = s["faktoren_long"], s["faktoren_short"]
+    return [[a, b] for a, b in GEGENSPIELER if (a in l and b in k) or (a in k and b in l)]
+
+
+def a2_stimmung(zeile_a2):
+    """Kurzfassung der Ampel A2 einer Währung (Zeile mit Spalte zinsausblick)."""
+    s = stimmung(zeile_a2, ampel_a2.KEYS)
+    stimme = ("fehlt" if ampel_a2.NEU in s["fehlend"] else "long" if ampel_a2.NEU in s["faktoren_long"]
+              else "short" if ampel_a2.NEU in s["faktoren_short"] else "neutral")
+    return {"ampel": s["ampel"], "netto": s["netto"], "faktoren": s["faktoren"], "long": s["long"], "short": s["short"],
+            "zinsausblick": stimme}
 
 
 def waehrungen(jetzt, vorher=None):
     """Alle 8 Währungen, sortiert von der stärksten zur schwächsten (Netto, bei Gleichstand der Score)."""
     aus = []
+    a2 = ampel_a2.tabelle(jetzt)
     for w in W:
         s = stimmung(jetzt.loc[w])
         s["stabilitaet"] = stabilitaet(s)
+        s["gegenspieler"] = gegenspieler(s)
+        s["a2"] = a2_stimmung(a2.loc[w])
         s.update({"waehrung": w, "name": NAME[w], "score": round(float(jetzt.loc[w, "score"]), 3)})
         s["ampel_vorwoche"] = stimmung(vorher.loc[w])["ampel"] if vorher is not None else None
         aus.append(s)
@@ -210,6 +233,7 @@ def berechne(heute, fak=None, termine=None, daten=None, cot_stichtage=None, ff=N
         "freitag": freitag.strftime("%Y-%m-%d"), "einstieg": von.strftime("%Y-%m-%d"),
         "haltezeit_bis": (von + pd.Timedelta(days=HALTEZEIT_TAGE - 1)).strftime("%Y-%m-%d"),
         "faktoren": {k: n for k, n in fk.FAKTOREN},
+        "a2": {"regel": ampel_a2.REGEL, "faktoren": len(ampel_a2.KEYS), "name": ampel_a2.NAME},
         "waehrungen": liste, "top_paare": top, "paare": alle, "pruefung": pruefung(),
         "cot": cot_stand(freitag, cot_stichtage),
         "termine": termine_haltezeit(von, ereignisse, ff),

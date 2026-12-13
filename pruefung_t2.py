@@ -14,6 +14,10 @@ Vorwärts   ab dem 11.12.2026 aus dem Faktor-Archiv (daten/ampel_faktoren.csv), 
 Vergleich  (8e) Carry, Momentum, Makro und Score Z3 mit derselben Top-3-Bildung (3 stärkste gegen 3 schwächste, davon die 3 Paare
            mit dem größten Abstand), Unterschied Ampel minus Variante je Woche, gleicher Bootstrap, Holm.
 
+A2         (PRUEFPROTOKOLL_A2.md, ab 13.12.2026) Der Vorwärtsteil läuft für die bereinigte Ampel A2-v1 genauso, aus ihren
+           eigenen Archivzeilen, ab dem Signal-Freitag 18.12.2026. Dazu der Unterschied A2 minus A1 je Woche (4 Wochen, nach
+           Kosten); Bootstrap-Zahlen erst ab 26 gemeinsamen Wochen (Zwischenstand nach Protokoll).
+
 Ausgabe: daten/pruefung_t2.json und ein Textbericht.
 Start:   .venv/Scripts/python.exe pruefung_t2.py
 """
@@ -25,6 +29,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import ampel_a2
 import faktoren as fk
 import fundamental_seite as fs
 import fx_daten as fx
@@ -74,15 +79,17 @@ def pip(paar):
 
 # ---------------------------------------------------------------- Signale
 
-def auswahl(t, keys=None):
+def auswahl(t, keys=None, regel_keys=None):
     """Ein Freitag: Tabelle Währung x Faktor (skalierte Ränge). keys: nur diese Faktoren zählen (Variante Marktdaten).
+    regel_keys: Faktoren der Regel (A1: fk.KEYS, A2: ampel_a2.KEYS).
     Rückgabe {Gruppe: [(paar, richtung), ...]} in der Reihenfolge der Seite."""
+    regel_keys = fk.KEYS if regel_keys is None else regel_keys
     t = t.reindex(W).copy()
     if keys is not None:
-        for k in fk.KEYS:
+        for k in regel_keys:
             if k not in keys:
                 t[k] = np.nan
-    st = {w: dict(fs.stimmung(t.loc[w]), waehrung=w) for w in W}
+    st = {w: dict(fs.stimmung(t.loc[w], regel_keys), waehrung=w) for w in W}
     alle = fs.paare(list(st.values()))
     gedeckt = lambda p: all(st[w]["faktoren"] > 0 for w in p["paar"].split("/"))
     top = [p for p in alle[:fs.TOP_PAARE] if p["richtung"] != "neutral" and gedeckt(p)]
@@ -91,14 +98,14 @@ def auswahl(t, keys=None):
             "E": [(p["paar"], p["richtung"]) for p in alle if p["richtung"] != "neutral" and not p["klar"]]}
 
 
-def signale(fak, keys=None):
+def signale(fak, keys=None, regel_keys=None):
     """Alle Freitage: Tabelle freitag, gruppe, paar, richtung. Dazu die Liste aller Freitage (auch ohne Paar)."""
     zeilen = []
     tage = []
     for f, t in fak.groupby("freitag"):
         f = pd.Timestamp(f)
         tage.append(f)
-        for g, liste in auswahl(t.set_index("waehrung"), keys).items():
+        for g, liste in auswahl(t.set_index("waehrung"), keys, regel_keys).items():
             zeilen += [(f, g, p, r) for p, r in liste]
     return pd.DataFrame(zeilen, columns=["freitag", "gruppe", "paar", "richtung"]), pd.DatetimeIndex(tage)
 
@@ -212,10 +219,15 @@ def fixing_zeit(tag):
     return pd.Timestamp(f"{pd.Timestamp(tag):%Y-%m-%d} {FIXING_UHR}").tz_localize(FIXING_ZONE).tz_convert("UTC")
 
 
-def vorwaerts_signale(archiv, kurstage, ab=VORWAERTS_AB):
+REGELN = {REGEL: (fk.KEYS, VORWAERTS_AB), ampel_a2.REGEL: (ampel_a2.KEYS, ampel_a2.VORWAERTS_AB)}
+
+
+def vorwaerts_signale(archiv, kurstage, ab=None, regel=REGEL):
     """Aus dem Faktor-Archiv je Signal-Freitag den jüngsten Stand vor dem Einstieg. Einstieg nie vor der Erfassung.
     kurstage: bekannte Fixing-Tage (für Feiertage); fehlt das Fixing noch, zählt der Kalendertag ab Montag."""
-    a = archiv[(archiv["regel"] == REGEL) & (pd.to_datetime(archiv["signal_freitag"]) >= pd.Timestamp(ab))].copy()
+    keys, start = REGELN[regel]
+    ab = start if ab is None else ab
+    a = archiv[(archiv["regel"] == regel) & (pd.to_datetime(archiv["signal_freitag"]) >= pd.Timestamp(ab))].copy()
     a["um"] = pd.to_datetime(a["aufgenommen_um"], utc=True)
     a["rang"] = pd.to_numeric(a["rang"], errors="coerce")
     zeilen = []
@@ -231,26 +243,63 @@ def vorwaerts_signale(archiv, kurstage, ab=VORWAERTS_AB):
             tag = kandidat + TAG
         einstieg = kandidat
         stand = g[g["um"] <= fixing_zeit(einstieg)]["um"].max()
-        t = g[g["um"] == stand].pivot(index="waehrung", columns="faktor", values="rang").reindex(index=W, columns=fk.KEYS)
-        for gr, liste in auswahl(t).items():
+        t = g[g["um"] == stand].pivot(index="waehrung", columns="faktor", values="rang").reindex(index=W, columns=keys)
+        for gr, liste in auswahl(t, regel_keys=keys).items():
             zeilen += [(f, gr, p, r, einstieg, stand.strftime("%Y-%m-%dT%H:%MZ")) for p, r in liste]
     return pd.DataFrame(zeilen, columns=["freitag", "gruppe", "paar", "richtung", "einstieg_ab", "stand"])
 
 
-def vorwaerts(archiv=None, kurse=None, zins=None):
+def vorwaerts(archiv=None, kurse=None, zins=None, regel=REGEL, trades=None):
+    """trades: optional ein Dict, in das je Horizont die abgeschlossenen Top-Trades gelegt werden (für den A2-Vergleich)."""
     archiv = pd.read_csv(ARCHIV, dtype=str, keep_default_na=False) if archiv is None else archiv
     kurse = fx.lies_kurse() if kurse is None else kurse
     zins = fx.lies_leitzinsen() if zins is None else zins
     P = paarkurse(kurse)
-    sig = vorwaerts_signale(archiv, P.index)
+    sig = vorwaerts_signale(archiv, P.index, regel=regel)
     offen = sig[sig["gruppe"] == "T"]
-    erg = {"signale": [{"freitag": r.freitag.strftime("%Y-%m-%d"), "paar": r.paar, "richtung": r.richtung,
+    erg = {"regel": regel, "ab": REGELN[regel][1],
+           "signale": [{"freitag": r.freitag.strftime("%Y-%m-%d"), "paar": r.paar, "richtung": r.richtung,
                         "einstieg_ab": r.einstieg_ab.strftime("%Y-%m-%d"), "stand": r.stand} for r in offen.itertuples()]}
     for h in HORIZONTE:
         tr = handel(sig, P, zins, h)
         t = tr[tr["gruppe"] == "T"]
+        if trades is not None:
+            trades[h] = t
         erg[f"{h}w"] = {"abgeschlossen": int(len(t)), "wochen": int(t["freitag"].nunique()),
                         "mittel_netto_pct": round(float(je_woche(t)["netto"].mean()), 4) if len(t) else None}
+    return erg
+
+
+A2_MIN_WOCHEN = 26                        # Zwischenstand nach PRUEFPROTOKOLL_A2.md, 5
+
+
+def a2_unterschied(t_a2, t_a1, min_wochen=A2_MIN_WOCHEN):
+    """A2 minus A1 je gemeinsamer Signalwoche (Top-Auswahl, 4 Wochen, nach Kosten). Bootstrap erst ab min_wochen."""
+    a, b = je_woche(t_a2), je_woche(t_a1)
+    gemeinsam = a.index.intersection(b.index)
+    d = pd.DataFrame({"brutto": a.loc[gemeinsam, "brutto"] - b.loc[gemeinsam, "brutto"],
+                      "netto": a.loc[gemeinsam, "netto"] - b.loc[gemeinsam, "netto"], "trades": 0})
+    aus = {"wochen": int(len(d)), "mittel_netto_pct": round(float(d["netto"].mean()), 4) if len(d) else None,
+           "gleiche_paare_wochen": int(sum(set(zip(t_a2[t_a2["freitag"] == f]["paar"], t_a2[t_a2["freitag"] == f]["richtung"]))
+                                           == set(zip(t_a1[t_a1["freitag"] == f]["paar"], t_a1[t_a1["freitag"] == f]["richtung"]))
+                                           for f in gemeinsam))}
+    if len(d) >= min_wochen:
+        st = statistik(d)
+        aus.update({k: st[k] for k in ("spanne_pct", "untergrenze_pct", "p_einseitig")})
+    return aus
+
+
+def vorwaerts_a2(archiv=None, kurse=None, zins=None):
+    """Vorwärtsteil der Ampel A2 und der Unterschied zu A1 auf denselben Signalwochen (ab dem A2-Start)."""
+    archiv = pd.read_csv(ARCHIV, dtype=str, keep_default_na=False) if archiv is None else archiv
+    kurse = fx.lies_kurse() if kurse is None else kurse
+    zins = fx.lies_leitzinsen() if zins is None else zins
+    tr_a2, tr_a1 = {}, {}
+    erg = vorwaerts(archiv, kurse, zins, ampel_a2.REGEL, tr_a2)
+    vorwaerts(archiv, kurse, zins, REGEL, tr_a1)
+    a1 = tr_a1[HAUPT_WOCHEN]
+    a1 = a1[a1["freitag"] >= pd.Timestamp(ampel_a2.VORWAERTS_AB)]
+    erg["a2_minus_a1_4w"] = a2_unterschied(tr_a2[HAUPT_WOCHEN], a1)
     return erg
 
 
@@ -444,6 +493,13 @@ def fuer_seite(pfad=PFAD):
     except Exception as fehler:
         print(f"::warning::Vorwärtsteil T2 fehlt: {type(fehler).__name__}")
         aus["vorwaerts"] = None
+    try:
+        aus["vorwaerts_a2"] = vorwaerts_a2()
+    except Exception as fehler:
+        print(f"::warning::Vorwärtsteil A2 fehlt: {type(fehler).__name__}")
+        aus["vorwaerts_a2"] = None
+    a2 = HIER / "daten" / "pruefung_a2.json"
+    aus["a2_rueckblick"] = json.loads(a2.read_text(encoding="utf-8"))["seite"] if a2.exists() else None
     return aus
 
 

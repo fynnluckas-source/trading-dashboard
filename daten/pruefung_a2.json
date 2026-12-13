@@ -1,0 +1,157 @@
+{
+ "version": "A2-v1",
+ "protokoll": "PRUEFPROTOKOLL_A2.md",
+ "code_stand": "d7362ce18449+lokal",
+ "hinweis": "Einordnung, entscheidet nichts (Zeitraum benutzt). Entscheidend ist der Vorwärtsteil.",
+ "einheit": "Prozent je Signalwoche, Top-Auswahl, 4 Wochen",
+ "zinsausblick_min_waehrungen": 8,
+ "a2_2011_2025": {
+  "wochen": 781,
+  "trades": 2343,
+  "mittel_brutto_pct": 0.207,
+  "mittel_netto_pct": 0.1435,
+  "treffer_wochen": 0.51,
+  "spanne_pct": [
+   -0.096,
+   0.3935
+  ],
+  "untergrenze_pct": -0.0588,
+  "p_einseitig": 0.1251,
+  "wochen_ohne_paar": 1,
+  "jahre": {
+   "2011": {
+    "wochen": 52,
+    "mittel_netto_pct": -0.15
+   },
+   "2012": {
+    "wochen": 52,
+    "mittel_netto_pct": -0.623
+   },
+   "2013": {
+    "wochen": 52,
+    "mittel_netto_pct": 0.114
+   },
+   "2014": {
+    "wochen": 52,
+    "mittel_netto_pct": -0.108
+   },
+   "2015": {
+    "wochen": 51,
+    "mittel_netto_pct": 0.581
+   },
+   "2016": {
+    "wochen": 53,
+    "mittel_netto_pct": 1.327
+   },
+   "2017": {
+    "wochen": 52,
+    "mittel_netto_pct": 0.13
+   },
+   "2018": {
+    "wochen": 52,
+    "mittel_netto_pct": -0.278
+   },
+   "2019": {
+    "wochen": 52,
+    "mittel_netto_pct": -0.009
+   },
+   "2020": {
+    "wochen": 52,
+    "mittel_netto_pct": 1.279
+   },
+   "2021": {
+    "wochen": 53,
+    "mittel_netto_pct": -0.057
+   },
+   "2022": {
+    "wochen": 52,
+    "mittel_netto_pct": 0.547
+   },
+   "2023": {
+    "wochen": 52,
+    "mittel_netto_pct": -0.245
+   },
+   "2024": {
+    "wochen": 52,
+    "mittel_netto_pct": -0.038
+   },
+   "2025": {
+    "wochen": 52,
+    "mittel_netto_pct": -0.327
+   }
+  }
+ },
+ "a1_2011_2025": {
+  "wochen": 780,
+  "trades": 2340,
+  "mittel_brutto_pct": 0.1463,
+  "mittel_netto_pct": 0.0826,
+  "treffer_wochen": 0.505,
+  "spanne_pct": [
+   -0.1413,
+   0.3098
+  ],
+  "untergrenze_pct": -0.1032,
+  "p_einseitig": 0.2369,
+  "wochen_ohne_paar": 2
+ },
+ "a2_unbenutzt_2009_2010": {
+  "wochen": 79,
+  "trades": 237,
+  "mittel_brutto_pct": 1.1103,
+  "mittel_netto_pct": 1.0483,
+  "treffer_wochen": 0.696,
+  "spanne_pct": [
+   0.5228,
+   1.5524
+  ],
+  "untergrenze_pct": 0.6169,
+  "p_einseitig": 0.0,
+  "wochen_ohne_paar": 0
+ },
+ "a1_unbenutzt_2009_2010": {
+  "wochen": 79,
+  "trades": 237,
+  "mittel_brutto_pct": 1.0394,
+  "mittel_netto_pct": 0.9769,
+  "treffer_wochen": 0.646,
+  "spanne_pct": [
+   0.4619,
+   1.4101
+  ],
+  "untergrenze_pct": 0.5573,
+  "p_einseitig": 0.0,
+  "wochen_ohne_paar": 0
+ },
+ "a2_minus_a1_2011_2025": {
+  "wochen": 780,
+  "mittel_netto_pct": 0.0599,
+  "gleiche_paare_wochen": 437,
+  "spanne_pct": [
+   -0.0072,
+   0.1302
+  ],
+  "untergrenze_pct": 0.0028,
+  "p_einseitig": 0.0431
+ },
+ "abweichungen": {
+  "waehrungswochen": 6888,
+  "andere_ampel_anteil": 0.071,
+  "wochen": 861,
+  "andere_top_auswahl_anteil": 0.437
+ },
+ "seite": {
+  "wochen": 781,
+  "a2_netto_pct": 0.1435,
+  "a1_netto_pct": 0.0826,
+  "unterschied_pct": 0.0599,
+  "unterschied_spanne_pct": [
+   -0.0072,
+   0.1302
+  ],
+  "p_einseitig": 0.0431,
+  "a2_unbenutzt_pct": 1.0483,
+  "andere_ampel_anteil": 0.071,
+  "andere_top_auswahl_anteil": 0.437
+ }
+}

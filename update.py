@@ -142,8 +142,10 @@ def main():
         print(f"::error::{fehler[-1]}")
 
     try:
-        n = ampel_foto.archivieren(faktoren.lies())      # je Faktor Stimme und Rohwert des Wochenendes festhalten
-        print(f"Faktor-Archiv: {n} neue Zeilen" if n else "Faktor-Archiv: nichts Neues")
+        fak = faktoren.lies()
+        for regel in ampel_foto.REGELN:                    # je Faktor Stimme und Rohwert des Wochenendes festhalten (A1, A2)
+            n = ampel_foto.archivieren(fak, regel=regel)
+            print(f"Faktor-Archiv {regel}: {n} neue Zeilen" if n else f"Faktor-Archiv {regel}: nichts Neues")
     except Exception as e:
         fehler.append(f"Faktor-Archiv fehlgeschlagen: {e}")
         print(f"::error::{fehler[-1]}")

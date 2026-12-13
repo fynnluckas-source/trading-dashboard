@@ -19,6 +19,8 @@ späterer Test auf das stützen kann, was damals wirklich vorlag. Dasselbe Zeitf
 nur, wenn sich eine Stimme, ein Wert oder die Regelversion geändert hat. Nur anhängen, nichts nachtragen. Die kompletten
 Eingangsdaten liegen in dem Daten-Commit, der die Zeilen ins Repository gebracht hat.
   Datei:   daten/ampel_faktoren.csv
+Seit 13.12.2026 (PRUEFPROTOKOLL_A2.md) stehen dort zusätzlich die Stimmen der bereinigten Ampel A2-v1 (Spalte regel =
+"A2-v1", 10 Faktoren mit "zinsausblick"). Jede Regel wird für sich verglichen und angehängt; A1-Zeilen bleiben wie bisher.
 
 Start:  .venv/Scripts/python.exe ampel_foto.py
 """
@@ -29,6 +31,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import ampel_a2
 import faktoren as fk
 import fundamental_seite as fs
 import vorwaerts_ampel as va
@@ -127,14 +130,20 @@ def lade_faktoren(pfad=None):
     return pd.read_csv(pfad, dtype=str, keep_default_na=False).reindex(columns=SPALTEN_FAKTOREN, fill_value="")
 
 
-def faktorstimmen(fak, freitag):
-    """Je Währung und Faktor eines Freitags: Stimme, skalierter Rang und Rohwert (8 x 11 Zeilen)."""
+REGELN = {REGEL: fk.KEYS, ampel_a2.REGEL: ampel_a2.KEYS}
+
+
+def faktorstimmen(fak, freitag, regel=REGEL):
+    """Je Währung und Faktor eines Freitags: Stimme, skalierter Rang und Rohwert (A1: 8 x 11 Zeilen, A2: 8 x 10)."""
+    keys = REGELN[regel]
     t = fak[pd.to_datetime(fak["freitag"]) == pd.Timestamp(freitag)].set_index("waehrung").reindex(fs.W)
+    if regel == ampel_a2.REGEL:
+        t = ampel_a2.tabelle(t)
     zahl = lambda w, spalte: f"{float(t.loc[w, spalte]):.5g}" if spalte in t and pd.notna(t.loc[w, spalte]) else ""
     zeilen = []
     for w in fs.W:
-        s = fs.stimmung(t.loc[w])
-        for k in fk.KEYS:
+        s = fs.stimmung(t.loc[w], keys)
+        for k in keys:
             stimme = ("fehlt" if k in s["fehlend"] else "long" if k in s["faktoren_long"]
                       else "short" if k in s["faktoren_short"] else "neutral")
             momentum = k == "momentum"
@@ -144,16 +153,17 @@ def faktorstimmen(fak, freitag):
     return zeilen
 
 
-def archivieren(fak, jetzt=None, pfad=None, code=None):
-    """Hält die Faktorstimmen des letzten Freitags fest (Samstag bis Montag). Gibt die Zahl neuer Zeilen zurück (0 oder 88)."""
+def archivieren(fak, jetzt=None, pfad=None, code=None, regel=REGEL):
+    """Hält die Faktorstimmen des letzten Freitags fest (Samstag bis Montag). Gibt die Zahl neuer Zeilen zurück
+    (A1: 0 oder 88, A2: 0 oder 80). Verglichen wird nur mit dem letzten Stand derselben Regel."""
     zeit = _faellig(fak, jetzt)
     if zeit is None:
         return 0
     jetzt, fr = zeit
     f = fr.strftime("%Y-%m-%d")
-    neu = [dict(z, regel=REGEL) for z in faktorstimmen(fak, fr)]
+    neu = [dict(z, regel=regel) for z in faktorstimmen(fak, fr, regel)]
     log = lade_faktoren(pfad)
-    alt = log[log["signal_freitag"] == f]
+    alt = log[(log["signal_freitag"] == f) & (log["regel"] == regel)]
     if not alt.empty:
         alt = alt[alt["aufgenommen_um"] == alt["aufgenommen_um"].max()]
         werte = {(r["waehrung"], r["faktor"]): [r[k] for k in VERGLEICH_FAKTOREN] for _, r in alt.iterrows()}
@@ -186,5 +196,7 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8")
     n = lauf()
     print(f"Ampel-Foto: {n} neue Zeilen" if n else "Ampel-Foto: nichts Neues (kein Wochenende oder Ampel unverändert)")
-    n = archivieren(fk.lies())
-    print(f"Faktor-Archiv: {n} neue Zeilen" if n else "Faktor-Archiv: nichts Neues (kein Wochenende oder unverändert)")
+    fak = fk.lies()
+    for regel in REGELN:
+        n = archivieren(fak, regel=regel)
+        print(f"Faktor-Archiv {regel}: {n} neue Zeilen" if n else f"Faktor-Archiv {regel}: nichts Neues (kein Wochenende oder unverändert)")
