@@ -26,6 +26,7 @@ import ff_kalender
 import erwartungen
 import fundamental_seite
 import kalender
+import entwicklung
 import marktumfeld_seite
 import pruefung_t2
 import vorwaerts_ampel
@@ -107,7 +108,14 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
                 [p["paar"] for p in fund["paare"]], pd.Timestamp(heute), ausfaelle)
     except Exception as e:
         print(f"::warning::Erwartungsdaten unvollständig ({type(e).__name__})")
+    verlauf = {}
+    if fund and "Faktorberechnung" not in ausfaelle:
+        try:
+            verlauf = entwicklung.fuer_seite(fund)
+        except Exception as e:
+            print(f"::warning::Entwicklung fehlt ({type(e).__name__})")
     daten = {
+        "entwicklung": verlauf,
         "erwartung": erwartung, "abstaende": abstaende,
         "fundamental": fund,
         "korrelation": korrelation,

@@ -185,6 +185,12 @@
 .u1 details[open] summary,.u1 .urow{margin-bottom:10px}
 @media(max-width:940px){.u1 .ugrid{grid-template-columns:1fr;gap:14px}}
 @media(max-width:560px){.u1{padding:14px}.u1 .ufelder{grid-template-columns:1fr;gap:4px}.u1 .ufelder>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px}.u1 strong{margin:0;font-size:13px}.u1 .utitel{font-size:18px}}
+.entwicklung{margin:14px 0;padding:14px 16px;border:1px solid var(--linie2);border-radius:12px;background:var(--karte2);color:var(--text);font-size:14px;text-align:left}
+.entwicklung p,.entwicklung details>div,.entwicklung .ewleer{font-size:13px;color:#acb6c6;margin:7px 0;line-height:1.55}
+.entwicklung summary{cursor:pointer;color:var(--text);padding:10px 0;border-top:1px solid var(--linie2)}
+.entwicklung summary b{color:var(--akzent)}
+.entwicklung summary span{float:right;color:#acb6c6;font-size:12px}
+@media(max-width:720px){.entwicklung summary span{display:block;float:none;margin-top:3px}}
 </style>
 </head>
 <body>
@@ -372,7 +378,7 @@ const ptPlus = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.
 const ptTag = s => `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(s + "T12:00:00Z").getUTCDay()]} ${s.slice(8, 10)}.${s.slice(5, 7)}.`;
 const PT_ZT = {"All Day": "ganztägig", "Tentative": "vorläufig"};
 function ptWahl() {
-  return `<div class="reihe" style="margin:0 0 6px">${[1, 2, 4].map(w => `<button data-ptw="${w}" aria-pressed="${PT.wochen === w}">${w} ${w === 1 ? "Woche" : "Wochen"}</button>`).join("")}</div>`;
+  return `<div class="kurz">Anstehende Termine ab Einstieg · Die Auswahl ändert nur den Kalender.</div><div class="reihe" style="margin:0 0 6px">${[1, 2, 4].map(w => `<button data-ptw="${w}" aria-pressed="${PT.wochen === w}">${w} ${w === 1 ? "Woche" : "Wochen"}</button>`).join("")}</div>`;
 }
 function ptReichweite() {
   const T = DATA.fundamental && DATA.fundamental.termine, K = DATA.kalender;
@@ -490,6 +496,8 @@ function fundamentalAnzeige() {
   const alleF = Object.keys(F.faktoren || {});
   const liste = ks => ks.length ? `<ul>${ks.map(k => `<li>${F.faktoren[k].split(" (")[0]}</li>`).join("")}</ul>` : `<div class="leise" style="font-size:13px">keiner</div>`;
   const zeilen = F.waehrungen.map(w => {
+    const ew = wochenvergleich ? null : DATA.entwicklung?.[w.waehrung];
+    const vorwoche = wochenvergleich ? w.ampel_vorwoche : ew?.vorwoche;
     const fehlt = w.fehlend || [];
     const neutral = liste(alleF.filter(k => !fehlt.includes(k) && !w.faktoren_long.includes(k) && !w.faktoren_short.includes(k)));
     const hinweis = w.stand && Object.values(w.stand).some(o => o.hinweis.length);
@@ -497,8 +505,8 @@ function fundamentalAnzeige() {
       <div><div class="wz-code">${w.waehrung}</div><div class="wz-name">${w.name}</div>${hinweis || fehlt.length ? `<div class="standwarn">${fehlt.length ? `${w.faktoren} von ${alleF.length}` : "Datenhinweis"}</div>` : ""}</div>
       <div><div class="balken"><div style="width:${w.pct_long}%;background:var(--gruen)"></div><div style="width:${w.pct_neutral}%;background:var(--leise);opacity:.35"></div><div style="width:${w.pct_short}%;background:var(--rot)"></div></div>
         <div class="wz-pct"><b class="l">${w.pct_long} %</b> long · <b class="n">${w.pct_neutral} %</b> neutral · <b class="s">${w.pct_short} %</b> short</div></div>
-      <div class="wz-ampel">${w.faktoren ? ampel(w.ampel) : "Keine Daten"}${w.stabilitaet && w.faktoren ? `<div class="st-test ${w.stabilitaet.urteil || ""}">${w.stabilitaet.urteil || "Teiltest"} · ${w.stabilitaet.gleich}/${w.faktoren}</div>` : ""}${w.ampel_vorwoche && w.ampel_vorwoche !== w.ampel ? `<div class="wz-vw">Vorwoche <b class="${w.ampel_vorwoche}">${AW[w.ampel_vorwoche] || w.ampel_vorwoche}</b></div>` : ""}</div></button>
-    <div class="wdetail" data-wd="${w.waehrung}" hidden>${stabilDetails(w, F)}<div class="wfak">
+      <div class="wz-ampel">${w.faktoren ? ampel(w.ampel) : "Keine Daten"}${w.stabilitaet && w.faktoren ? `<div class="st-test ${w.stabilitaet.urteil || ""}">${w.stabilitaet.urteil || "Teiltest"} · ${w.stabilitaet.gleich}/${w.faktoren}</div>` : ""}${vorwoche && vorwoche !== w.ampel ? `<div class="wz-vw">Vorwoche <b class="${vorwoche}">${AW[vorwoche] || vorwoche}</b></div>` : ""}</div></button>
+    <div class="wdetail" data-wd="${w.waehrung}" hidden>${stabilDetails(w, F)}${wochenvergleich ? "" : ew?.html || '<div class="kurz">A1-Verlauf derzeit nicht verfügbar.</div>'}<div class="wfak">
       <div><h4 style="color:var(--gruen)">Long · ${w.long}</h4>${liste(w.faktoren_long)}</div>
       <div><h4 class="leise">Neutral · ${w.neutral}</h4>${neutral}</div>
       <div><h4 style="color:var(--rot)">Short · ${w.short}</h4>${liste(w.faktoren_short)}</div></div>
