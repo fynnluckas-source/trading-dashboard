@@ -33,6 +33,7 @@ REIHEN = {
     "us10j":  ("fred",  "DGS10",      "US-Rendite 10 Jahre",               "Zinsumfeld langfristig"),
     "kurve":  ("fred",  "T10Y2Y",     "Zinskurve 10 minus 2 Jahre",        "Verhältnis lang- zu kurzfristigen Zinsen"),
     "kredit": ("fred",  "BAA10Y",     "Kreditaufschlag Baa minus 10 Jahre", "Finanzierungsstress (Ersatz für ICE-Aufschläge, die FRED nur ab 2023 hat)"),
+    "be5":    ("fred",  "T5YIE",      "US-Inflationsausgleich 5 Jahre",      "Federal Reserve Bank of St. Louis, T5YIE über FRED"),
     "oel":    ("fred",  "DCOILWTICO", "Ölpreis WTI",                       "Zusatz für CAD"),
     "sp500":  ("yahoo", "^GSPC",      "S&P 500",                           "Risikobereitschaft"),
     "kupfer": ("yahoo", "HG=F",       "Kupfer",                            "Zusatz für AUD (Future, kleine Sprünge beim Kontraktwechsel)"),

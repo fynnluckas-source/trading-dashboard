@@ -30,6 +30,7 @@ FRISCHE = {
 UMFELD_FRISCHE = {
     "sp500": (1, 2), "kupfer": (1, 2), "kurve": (1, 2),
     "vix": (2, 3), "us2j": (2, 3), "us10j": (2, 3), "kredit": (2, 3),
+    "be5": (2, 3),
     "oel": (4, 6),
 }
 
