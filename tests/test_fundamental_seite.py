@@ -45,6 +45,21 @@ def test_fehlende_faktoren_zaehlen_nicht():
     assert s["faktoren"] == 10 and s["pct_long"] == 100
 
 
+def test_gleichlauf_der_paare():
+    tage = pd.bdate_range("2026-01-01", periods=120)
+    zufall = np.random.default_rng(1).normal(0, 0.005, (120, 7)).cumsum(axis=0)
+    k = pd.DataFrame(np.exp(zufall), index=tage, columns=[w for w in W if w != "EUR"])
+    k["NZD"] = k["AUD"] * 1.2                                        # AUD/USD und NZD/USD laufen damit exakt gleich
+    k["verfuegbar_ab"] = tage
+    aus = fs.korrelationen(k, tage[-1])
+    i, j = aus["paare"].index("AUD/USD"), aus["paare"].index("NZD/USD")
+    assert aus["30"][i][j] == 1 and aus["90"][i][j] == 1 and aus["30"][i][i] == 1
+    assert aus["stand"] == tage[-1].strftime("%Y-%m-%d")
+    kurz = fs.korrelationen(k, tage[50])                             # nur 50 Renditen: 90 Tage fehlen
+    assert kurz["30"][i][j] == 1 and kurz["90"][i][j] is None
+    assert kurz["stand"] == tage[50].strftime("%Y-%m-%d")            # spätere Kurse zählen nicht mit
+
+
 def test_paare_aus_ampeln():
     liste = fs.waehrungen(woche())
     assert [x["waehrung"] for x in liste[:3]] == ["USD", "EUR", "GBP"]

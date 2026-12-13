@@ -29,6 +29,7 @@ GRENZE_RANG = 0.4          # skalierte Ränge: ±1, ±0,71, ±0,43 = Platz 1 bis
 MEHRHEIT = 2               # so viele Faktoren mehr long als short (oder umgekehrt) braucht die Ampel
 TOP_PAARE = 3
 HALTEZEIT_TAGE = 28
+KORR_FENSTER = (30, 90)     # Handelstage für den Gleichlauf der Paare
 
 
 def wochen(fak):
@@ -107,6 +108,20 @@ def paare(liste):
     st = {x["waehrung"]: x for x in liste}
     alle = [paar(p, st) for p in fx.PAARE]
     return sorted(alle, key=lambda x: (x["richtung"] == "neutral", not x["klar"], -x["abstand"], x["paar"]))
+
+
+def korrelationen(kurse, heute):
+    """Korrelation der täglichen Renditen aller 28 Paare (EZB-Kurse, alle zur selben Uhrzeit), je Fenster als Matrix
+    in der Reihenfolge von fx.PAARE. Gerechnet für "Paar kaufen"; die Richtung der Ideen verrechnet die Seite.
+    Fehlt in den letzten N Handelstagen auch nur eine Rendite, steht dort None (zu wenig Daten)."""
+    tag = pd.Timestamp(heute).normalize()
+    k = kurse[(kurse.index <= tag) & (kurse["verfuegbar_ab"] <= tag)].sort_index()
+    renditen = pd.DataFrame({p: np.log(fx.paar(k, p)) for p in fx.PAARE}).diff()
+    aus = {"stand": k.index[-1].strftime("%Y-%m-%d") if len(k) else None, "paare": fx.PAARE}
+    for n in KORR_FENSTER:
+        matrix = renditen.tail(n).corr(min_periods=n)
+        aus[str(n)] = [[None if pd.isna(x) else round(float(x), 2) for x in zeile] for zeile in matrix.to_numpy()]
+    return aus
 
 
 def einstieg(freitag, heute):

@@ -64,6 +64,11 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     except Exception as e:
         print(f"::warning::Fundamental-Überblick konnte nicht berechnet werden: {e}")
         fund = None
+    try:
+        korrelation = fundamental_seite.korrelationen(fundamental_seite.fx.lies_kurse(), heute)
+    except Exception as e:
+        print(f"::warning::Gleichlauf der Paare konnte nicht berechnet werden: {e}")
+        korrelation = None
     vergleich = None
     stand_fehler = fund is None or "Faktorberechnung" in ausfaelle
     if not stand_fehler:
@@ -98,6 +103,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     daten = {
         "erwartung": erwartung, "abstaende": abstaende,
         "fundamental": fund,
+        "korrelation": korrelation,
         "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
         "vorwaerts": vt,

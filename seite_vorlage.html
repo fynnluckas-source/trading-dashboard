@@ -491,15 +491,19 @@ function fundamentalAnzeige() {
   }).join("");
   const karten = F.top_paare.filter(p => paarGedeckt(F, p)).map(p => `<div class="pz">
       <div><div class="pz-paar">${p.paar} <span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span></div>
-        <div class="pz-info">stark <b>${p.stark}</b> · schwach <b>${p.schwach}</b></div>${paarStabil(F, p)}</div>
+        <div class="pz-info">stark <b>${p.stark}</b> · schwach <b>${p.schwach}</b> · Abstand <b>${p.abstand}</b></div>${paarStabil(F, p)}</div>
       <div class="pz-termine" data-pt="${p.paar}">${paarTermine(p.paar)}</div></div>`).join("");
   const P = wochenvergleich ? null : F.pruefung;
   el.innerHTML = `${wahl(F)}<div class="wliste">${zeilen}</div>
     <div class="leise kurz" style="margin-top:10px">Stabil bedeutet, dass die Ampel in allen Einzeltests gleich bleibt. Bei „knapp“ kann ein Faktor die Richtung ändern. 6/11 heißt, dass 6 von 11 Tests gleich ausgehen. Das misst keine Gewinnchance. Tippe auf die Währung für die Details.</div>
     ${info(`Anteil der verfügbaren Faktoren, bei denen die Währung zu den 3 stärksten (long) oder 3 schwächsten (short) gehört. Ampel Long oder Short ab 2 Faktoren Mehrheit. Die Prozente zählen Faktoren, sie sind keine Gewinnwahrscheinlichkeit. ${P ? `Im Test ${P.von} bis ${P.bis} hatte die Auswahl ${P.bestanden ? "einen belegten Vorsprung" : "keinen belegten Vorsprung"}.` : ""} Nutze sie zum Sortieren, das letzte Wort hat deine Technik.`)}
     <h2>Stärkste Paare der Woche</h2>
+    ${klumpen(F)}
+    ${gleichlauf(F)}
     ${karten ? ptWahl() + ptReichweite() : ""}
-    ${karten ? `<div class="wliste" style="margin-top:4px">${karten}</div>` : `<div class="karte leise">Für diese Auswahl gibt es kein starkes Paar mit ausreichenden Daten.</div>`}`;
+    ${karten ? `<div class="wliste" style="margin-top:4px">${karten}</div>` : `<div class="karte leise">Für diese Auswahl gibt es kein starkes Paar mit ausreichenden Daten.</div>`}
+    ${gleichauf(F)}
+    ${info("Zuerst kommen die klaren Paare (eine Währung Long, die andere Short). Danach zählt der Abstand: Jede Währung hat ihre Long-Stimmen minus ihre Short-Stimmen, der Abstand ist der Unterschied zwischen beiden. Bei gleichem Stand entscheidet nur das Alphabet. Stabil oder knapp ändert die Reihenfolge nicht, weil stabile Paare im Rückblick nicht nachweislich besser liefen.", "So wird ausgewählt")}`;
   paareAnzeige();
 }
 
@@ -541,6 +545,78 @@ function paarStabil(F, p) {
 function paarGedeckt(F, p) {
   return p.paar.split("/").every(w => F.waehrungen.find(x => x.waehrung === w)?.faktoren > 0);
 }
+// Paare, die nach der Regel genauso gut sind wie das letzte angezeigte, aber wegen des Alphabets fehlen.
+function gleichauf(F) {
+  const top = F.top_paare.filter(p => paarGedeckt(F, p)), letztes = top.at(-1);
+  if (!letztes) return "";
+  const rest = F.paare.filter(p => paarGedeckt(F, p) && p.richtung !== "neutral" && p.klar === letztes.klar
+    && p.abstand === letztes.abstand && !F.top_paare.some(t => t.paar === p.paar));
+  if (!rest.length) return `<div class="leise kurz" style="margin-top:10px">Kein Gleichstand am Rand der Auswahl.</div>`;
+  return `<details class="stand" id="gleichauf"><summary>${rest.length === 1 ? "1 weiteres Paar ist" : rest.length + " weitere Paare sind"} gleich gut bewertet wie ${letztes.paar}</summary>
+    <div class="leise kurz">Abstand ${letztes.abstand}. Hier hat nur das Alphabet entschieden.</div>
+    ${rest.map(p => `<div class="standrow"><div><b>${p.paar}</b> <span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span><div class="pz-info">stark <b>${p.stark}</b> · schwach <b>${p.schwach}</b></div>${paarStabil(F, p)}</div></div>`).join("")}</details>`;
+}
+
+// Gleichlauf: Korrelation der täglichen Renditen, mit der Richtung beider Ideen verrechnet (+1 = gewinnen und verlieren gemeinsam).
+function korrWert(a, b, tage) {
+  const K = DATA.korrelation;
+  if (!K) return null;
+  const r = K[tage]?.[K.paare.indexOf(a.paar)]?.[K.paare.indexOf(b.paar)];
+  return r == null ? null : r * (a.richtung === b.richtung ? 1 : -1);
+}
+const korrZahl = r => r == null ? "zu wenig Daten" : (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(2).replace(".", ",");
+const korrWort = r => r == null ? "" : " · " + (r >= .7 ? "stark gemeinsam" : r >= .4 ? "teils gemeinsam" : r > -.4 ? "kaum verbunden" : r > -.7 ? "teils gegenläufig" : "stark gegenläufig");
+
+function gleichlauf(F) {
+  const top = F.top_paare.filter(p => paarGedeckt(F, p));
+  if (top.length < 2) return "";
+  const K = DATA.korrelation;
+  if (!K) return `<div class="leise kurz" style="margin-top:8px">Der Gleichlauf konnte nicht berechnet werden.</div>`;
+  const kombis = top.flatMap((a, i) => top.slice(i + 1).map(b => [a, b]));
+  const werte = kombis.flatMap(([a, b]) => [30, 90].map(t => ({a, b, t, r: korrWert(a, b, t)}))).filter(x => x.r != null);
+  const max = werte.sort((x, y) => y.r - x.r)[0];
+  const kopf = max ? `höchster Wert ${korrZahl(max.r)} (${max.a.paar} und ${max.b.paar}, ${max.t} Tage)` : "zu wenig Daten";
+  const zeilen = kombis.map(([a, b]) => `<div class="standrow"><div><b>${a.paar}</b> ${a.text}<br><b>${b.paar}</b> ${b.text}</div><div class="pz-info">${[30, 90].map(t => {
+    const r = korrWert(a, b, t);
+    return `${t} Tage <b>${korrZahl(r)}</b>${korrWort(r)}`;
+  }).join("<br>")}</div></div>`).join("");
+  return `<details class="stand" id="gleichlauf"><summary>Gleichlauf der Ideen: ${kopf}</summary>
+    <div class="leise kurz">+1 heißt: beide Trades gewinnen und verlieren fast immer zusammen. 0: kein Zusammenhang. −1: sie laufen gegeneinander. Long und Short sind eingerechnet. Tägliche EZB-Kurse bis ${K.stand ? K.stand.split("-").reverse().join(".") : "unbekannt"}. Ein Rückblick, keine Vorhersage.</div>${zeilen}</details>`;
+}
+
+// Höchster Gleichlauf eines Ersatzpaars mit einer der angezeigten Ideen.
+function korrErsatz(p, top) {
+  return `<div class="pz-info">Gleichlauf mit deinen Ideen: ` + [30, 90].map(t => {
+    const x = top.map(a => ({a, r: korrWert(a, p, t)})).filter(x => x.r != null).sort((x, y) => y.r - x.r)[0];
+    return `${t} Tage <b>${korrZahl(x ? x.r : null)}</b>` + (x ? ` (${x.a.paar})` : "");
+  }).join(" · ") + `</div>`;
+}
+
+// Gemeinsames Risiko: mehrere der angezeigten Ideen setzen in dieselbe Richtung auf eine Währung.
+function klumpen(F) {
+  const top = F.top_paare.filter(p => paarGedeckt(F, p)), zahl = {};
+  top.forEach(p => {
+    const [a, b] = p.paar.split("/");
+    [[a, p.richtung === "long"], [b, p.richtung === "short"]].forEach(([w, stark]) => {
+      const k = w + (stark ? " stärkeren" : " schwächeren");
+      zahl[k] = (zahl[k] || 0) + 1;
+    });
+  });
+  const gemeinsam = Object.entries(zahl).filter(([, n]) => n > 1).sort((x, y) => y[1] - x[1]);
+  if (!gemeinsam.length) return "";
+  const meiden = gemeinsam.map(([k]) => k.split(" ")[0]);
+  const saetze = gemeinsam.map(([k, n]) => {
+    const [w, art] = k.split(" ");
+    return `<div>${n === top.length ? "Alle " + n : n + " der " + top.length} Ideen hängen an einem ${art} <b>${w}</b>.</div>`;
+  }).join("");
+  const ersatz = F.paare.filter(p => paarGedeckt(F, p) && p.richtung !== "neutral" && !p.paar.split("/").some(w => meiden.includes(w))).slice(0, 3);
+  const liste = ersatz.map(p => `<div class="standrow"><div><b>${p.paar}</b> <span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span><div class="pz-info">stark <b>${p.stark}</b> · schwach <b>${p.schwach}</b> · Abstand <b>${p.abstand}</b></div>${paarStabil(F, p)}${korrErsatz(p, top)}</div></div>`).join("");
+  const ohne = meiden.join(" und ");
+  return `<div class="karte warn" id="klumpen" style="margin-top:10px">${saetze}</div>` + (ersatz.length
+    ? `<details class="stand" id="ersatz"><summary>Ersatzpaare ohne ${ohne}</summary>${liste}</details>`
+    : `<div class="leise kurz" style="margin-top:8px">Kein anderes Paar mit Richtung ohne ${ohne}.</div>`);
+}
+
 function paareAnzeige() {
   const F = ansichtFund(), el = document.getElementById("paareListe");
   if (!F) return;
