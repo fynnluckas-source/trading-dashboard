@@ -142,9 +142,79 @@ Der Vorwärtstest A1-v1 läuft unverändert daneben.
   Durchschnitt positiv ist. Sonst bleibt der Hinweis „keine Vorhersagekraft belegt“.
 - Ergebnisse werden in jedem Fall berichtet, auch wenn sie schlecht sind.
 
+## 12. Ergebnis (Verbesserungsplan 8d, 13.12.2026, Claude)
+
+Gerechnet mit `pruefung_t2.py`, Ergebnis in `daten/pruefung_t2.json`, zweiter Lauf identisch. Alle Werte je Signalwoche,
+Durchschnitt der Trades einer Woche, in Prozent.
+
+**Haupthypothese: nicht bestanden.** Top-Auswahl, 4 Wochen, 2011 bis 2025: 780 Wochen (2 ohne Paar), 2.340 Trades.
+Vor Kosten +0,146 %, nach Kosten +0,083 % je Woche (Kurs +0,143 %, Zins +0,003 %, Kosten 0,064 % je Trade). 95-%-Spanne
+−0,141 % bis +0,310 %, einseitige Untergrenze −0,103 %, p = 0,237. Positive Wochen 50 %, positive Trades 51 %.
+Jahre nach Kosten: 2011 −0,41, 2012 −0,63, 2013 +0,12, 2014 +0,00, 2015 +0,29, 2016 +0,94, 2017 +0,16, 2018 −0,14,
+2019 −0,03, 2020 +1,00, 2021 −0,03, 2022 +0,43, 2023 −0,17, 2024 +0,12, 2025 −0,42.
+
+Nebenauswertungen (nach Kosten, p einseitig, nach Holm):
+
+| Auswertung | Wochen | vor Kosten | nach Kosten | p | p Holm |
+|---|---:|---:|---:|---:|---:|
+| Klare Paare, 4 Wochen | 747 | +0,153 % | +0,091 % | 0,213 | 1,000 |
+| Eher-Paare, 4 Wochen | 777 | +0,103 % | +0,040 % | 0,236 | 1,000 |
+| Top-Auswahl, 1 Woche | 780 | +0,038 % | +0,003 % | 0,469 | 1,000 |
+| Klare Paare, 1 Woche | 747 | +0,062 % | +0,028 % | 0,230 | 1,000 |
+| Eher-Paare, 1 Woche | 777 | +0,043 % | +0,010 % | 0,313 | 1,000 |
+| Top-Auswahl, 2 Wochen | 780 | +0,089 % | +0,044 % | 0,247 | 1,000 |
+| Klare Paare, 2 Wochen | 747 | +0,103 % | +0,060 % | 0,176 | 1,000 |
+| Eher-Paare, 2 Wochen | 777 | +0,064 % | +0,021 % | 0,267 | 1,000 |
+| Top, 4 Wochen, höhere Kosten | 780 | +0,146 % | −0,020 % | 0,571 | 1,000 |
+| Top, 4 Wochen, 2011 bis 2017 | 364 | +0,135 % | +0,071 % | 0,328 | 1,000 |
+| Top, 4 Wochen, 2018 bis 2025 | 416 | +0,157 % | +0,092 % | 0,291 | 1,000 |
+| Top, 4 Wochen, Makro und COT 7 Tage später | 781 | +0,124 % | +0,060 % | 0,299 | 1,000 |
+| Top, 4 Wochen, nur Marktdaten | 771 | +0,086 % | +0,023 % | 0,425 | 1,000 |
+| Top, 4 Wochen, unbenutzt 07/2009 bis 12/2010 | 79 | +1,039 % | +0,977 % | 0,000 | 0,000 |
+
+Einordnung:
+- Die klaren Paare vor Kosten (+0,153 %) treffen die Gegenprüfung vom 13.12.2026 (+0,150 %). Die Rechnung passt zusammen.
+- Alles liegt leicht im Plus, aber nie belastbar. Die Kosten nehmen gut 40 % des Ertrags, mit doppelten Spreads ist er weg.
+- Der unbenutzte Zeitraum ist deutlich positiv (2009 +1,46 %, 2010 +0,74 % je Woche, 65 % positive Wochen). Getragen wird
+  das vor allem von starken Australischen und Neuseeland-Dollars gegen Euro und Yen nach der Finanzkrise. 79 Wochen sind
+  eine einzige Marktphase, und die Makrodaten sind heutige, revidierte Stände. Das ist ein Hinweis, kein Nachweis.
+- **Seite:** Die Haupthypothese ist nicht bestanden, deshalb bleibt nach Abschnitt 11 „keine Vorhersagekraft belegt“.
+- **Vorwärtsteil:** Funktionsprüfung läuft. Erster Stand 11.12.2026 (erfasst 13.12. 14:19 UTC): AUD/USD short,
+  AUD/CAD short, GBP/AUD long, Einstieg 14.12.2026. Noch kein Trade abgeschlossen.
+
+## 13. Vergleich mit einfachen Varianten (Verbesserungsplan 8e, 13.12.2026, Claude)
+
+Gleiche Kurse, Einstiege, 4 Wochen und Standardkosten, Signale 2011 bis 2025, je Variante die Top-3-Bildung aus Abschnitt 8.
+„Ampel minus Variante“ ist der Wochen-Unterschied nach Kosten, gleicher Bootstrap, p nach Holm über die 4 Vergleiche.
+
+| Variante | Wochen | vor Kosten | nach Kosten | Wochen im Plus | Ampel minus Variante | p Holm |
+|---|---:|---:|---:|---:|---:|---:|
+| Ampel (Gruppe T) | 780 | +0,146 % | +0,083 % | 50 % | – | – |
+| Carry (Leitzins) | 782 | +0,215 % | +0,146 % | 56 % | −0,067 % | 1,000 |
+| Momentum | 782 | −0,069 % | −0,132 % | 47 % | +0,211 % | 0,410 |
+| Makro | 782 | +0,075 % | +0,012 % | 50 % | +0,072 % | 0,745 |
+| Score Z3 | 782 | +0,142 % | +0,079 % | 52 % | −0,000 % | 1,000 |
+
+Einordnung: Die Ampel ist gegen keine Variante belegt besser. Die reine Zinsauswahl lag vorn, ist für sich aber auch nicht
+belastbar (p = 0,133 ohne Korrektur). Das ist Einordnung, kein neuer Test (Abschnitt 8). Die Seite zeigt Rückblick, Vergleich
+und den Vorwärtsteil seit 8e aufklappbar im Reiter „Vorwärtstest“; der Vorwärtsteil wird bei jedem Lauf frisch gerechnet.
+
 ## Änderungsprotokoll
 
 - 13.12.2026 (Claude): Mit Fynns Freigabe eingefroren mit dem ersten Commit dieser Datei. Vorher keine Rendite für T2 gerechnet.
 - 13.12.2026 (Claude, auf Fynns Wunsch, weiterhin vor jeder Rendite-Rechnung): Gebühr von 0,005 % je Trade gestrichen. Fynn
   kennt bei seinem Konto keine Gebühr von etwa 5 US-Dollar je Lot. Die Variante mit höheren Kosten verdoppelt nur noch die
   Spreads und erhöht den Swap-Aufschlag.
+- 13.12.2026 (Claude, Verbesserungsplan 8d, **vor** jeder Rendite-Rechnung): Abdeckung nach Abschnitt 9 festgehalten. Mit
+  der Rückrechnung H2 liegen alle 11 Faktoren an allen 861 Freitagen vom 03.07.2009 bis 26.12.2025 vor, je Faktor für
+  mindestens 7 der 8 Währungen. H2 weicht in diesem Zeitraum bei keinem der 75.768 Faktorränge von A1 ab. Leitzinsen und
+  Renditen werden nicht nach hinten verlängert, der unbenutzte Zeitraum bleibt 03.07.2009 bis 25.12.2010.
+  Auslegung ohne Regeländerung: „Später bekannt“ (Abschnitt 5) verschiebt Inflation, Arbeitsmarkt, BIP, Leistungsbilanz,
+  reale Wechselkurse und COT um 7 Tage; Leitzinsen, Renditen und Kurse sind Tageswerte des Marktes und bleiben. Der
+  Leitzins für den Swap ist der am Einstiegstag gültige Satz. Im Vorwärtsteil gilt als Fixing 14:15 Uhr deutscher Zeit.
+  Hinweis zur Ehrlichkeit: Der ML-Herausforderer in Z3 hat 2009 und 2010 als Trainingsdaten für seine Gewichte genutzt.
+  Die Ampel und ihre Paare wurden dort nie mit Renditen gemessen.
+- 13.12.2026 (Claude, Verbesserungsplan 8e, **vor** der Rechnung der Vergleichsvarianten): Auslegung ohne Regeländerung.
+  Haben Währungen bei einer Variante denselben Wert (etwa gleiche Leitzinsen), entscheidet bei der Wahl der 3 stärksten und
+  3 schwächsten das Alphabet der Währung. Fehlt einer Währung der Wert, nimmt sie nicht teil; unter 6 Währungen mit Wert gibt
+  es in dieser Woche keine Auswahl. Makro ist der Durchschnitt der vorhandenen der vier Ränge.

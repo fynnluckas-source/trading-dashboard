@@ -677,6 +677,7 @@ function vorwaertsAnzeige() {
     const w = V.diese_woche, rest = V.verlauf.slice(1);
     el.innerHTML = `<h2>Signale vom Freitag ${d(w.freitag)}</h2><div class="leise kurz" style="margin:-4px 0 8px">festgehalten am ${d(w.erfasst_am)}, Test läuft seit ${d(V.beginn)}</div>${tabelle(w)}
       <h2>Zwischenstand</h2>${stand()}
+      ${t2Anzeige()}
       ${rest.length ? `<h2>Frühere Wochen</h2>` + rest.map(x => `<div class="leise kurz" style="margin:12px 0 6px">Signale vom Freitag ${d(x.freitag)}</div>${tabelle(x)}`).join("") : ""}
       ${erklaerung}`;
   };
@@ -688,6 +689,38 @@ function vorwaertsAnzeige() {
     zeichne();
   });
   zeichne();
+}
+
+function t2Anzeige() {
+  // Verbesserungsplan 8e: Rückblick nach PRUEFPROTOKOLL_T2.md, nur aufgeklappt sichtbar.
+  const T = DATA.t2;
+  if (!T || !T.haupt) return "";
+  const z = (x, st = 2) => { if (x == null) return "–"; const s = x.toFixed(st); return (/^-0[,.]?0*$/.test(s) ? s.slice(1) : (x > 0 && Number(s) !== 0 ? "+" : "") + s).replace(".", ","); };
+  const pz = x => x == null ? "–" : Math.round(x * 100) + " %";
+  const kl = x => x > 0 ? "plus" : x < 0 ? "minus" : "";
+  const d = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.${j}`; };
+  const h = T.haupt, u = T.unbenutzt, hk = T.hohe_kosten;
+  const gestuetzt = T.seite === "historisch gestützt";
+  const zeile = (name, k, diff, fett) => `<tr><td class="markt" style="text-align:left">${fett ? "<b>" + name + "</b>" : name}</td>
+    <td>${z(k.mittel_brutto_pct)} %</td><td class="${kl(k.mittel_netto_pct)}">${z(k.mittel_netto_pct)} %</td><td>${pz(k.treffer_wochen)}</td>
+    <td>${diff == null ? "–" : `${z(diff.unterschied_pct)} %<small>${diff.ampel_besser ? "Ampel besser" : "Ampel nicht belegt besser"}</small>`}</td></tr>`;
+  const tabelle = `<div class="karte scroll" style="padding:4px 6px;margin-top:8px"><table class="vt" style="min-width:600px"><thead><tr>
+    <th class="markt" style="text-align:left">Auswahl der 3 Paare</th><th>vor Kosten</th><th>nach Kosten</th><th>Wochen im Plus</th><th>Ampel minus Variante</th></tr></thead>
+    <tbody>${zeile("Ampel (Stärkste Paare der Woche)", h, null, true)}${(T.vergleich || []).map(v => zeile(v.name, v.eigen, v)).join("")}</tbody></table></div>`;
+  const V = T.vorwaerts;
+  const vw = !V ? "" : V.signale.length
+    ? `<p style="margin-top:10px">Seit dem 11.12.2026 läuft derselbe Test mit Kosten weiter, mit den Paaren, die die Seite am Wochenende festgehalten hat: ${V.signale.length} Paare bisher, nach 4 Wochen abgeschlossen ${V["4w"].abgeschlossen}${V["4w"].mittel_netto_pct != null ? ` (Ø ${z(V["4w"].mittel_netto_pct)} % je Woche nach Kosten)` : ""}. Erste Ergebnisse nach 1 Woche: ${V["1w"].abgeschlossen ? `${V["1w"].abgeschlossen} Paare, Ø ${z(V["1w"].mittel_netto_pct)} %` : "noch keine"}.</p>`
+    : "";
+  return `<details class="info" style="margin-top:18px"><summary>Rückblick ${T.zeitraum[0].slice(0, 4)} bis ${T.zeitraum[1].slice(0, 4)}: Hätte sich die Ampel nach Kosten gelohnt?</summary><div style="color:var(--text)">
+    <p><b>${gestuetzt ? "Historisch gestützt." : "Keine Vorhersagekraft belegt."}</b> Jeden Freitag von ${T.zeitraum[0].slice(0, 4)} bis ${T.zeitraum[1].slice(0, 4)} wurden genau die Paare genommen, die hier unter „Stärkste Paare der Woche“ gestanden hätten, mit Einstieg am Montag und 4 Wochen gehalten.
+    Im Schnitt brachten die Paare einer Woche <b>${z(h.mittel_brutto_pct)} % vor Kosten</b> und <b>${z(h.mittel_netto_pct)} % nach Kosten</b> (Spread und Swap). ${pz(h.treffer_wochen)} der Wochen lagen im Plus.
+    ${h.p_einseitig >= 0.05 ? `Das kann gut Zufall sein (p = ${z(h.p_einseitig, 2).replace("+", "")}).` : ""} Mit doppelt so hohen Spreads blieben ${z(hk.mittel_netto_pct)} %.</p>
+    <p style="margin-top:8px">Die einfachen Varianten wählen ebenfalls 3 Paare, nur nach einer einzigen Größe: 3 stärkste gegen 3 schwächste Währungen, davon die 3 Paare mit dem größten Abstand. „Ampel minus Variante“ ist der Unterschied je Woche nach Kosten. ${(T.vergleich || []).some(v => v.ampel_besser) ? `Belegt besser ist die Ampel nur gegen: ${T.vergleich.filter(v => v.ampel_besser).map(v => v.name).join(", ")}.` : "Gegen keine Variante ist die Ampel belegt besser."}</p>
+    ${tabelle}
+    <p style="margin-top:8px">Juli 2009 bis Dezember 2010 war vorher nie geprüft worden: Dort lag die Ampel bei ${z(u.mittel_netto_pct)} % je Woche nach Kosten (${pz(u.treffer_wochen)} der Wochen im Plus). Das sind nur ${u.wochen} Wochen und eine einzige Marktphase nach der Finanzkrise, also ein Hinweis, kein Nachweis.</p>
+    ${vw}
+    <p style="margin-top:8px" class="leise">Das sind Durchschnitte aus der Vergangenheit, keine Gewinnwahrscheinlichkeit. Regeln und alle Zahlen: <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/PRUEFPROTOKOLL_T2.md" target="_blank" rel="noopener">PRUEFPROTOKOLL_T2.md</a>.</p>
+  </div></details>`;
 }
 
 function journalAnzeige() {

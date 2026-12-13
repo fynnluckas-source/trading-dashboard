@@ -26,6 +26,7 @@ import ff_kalender
 import erwartungen
 import fundamental_seite
 import kalender
+import pruefung_t2
 import vorwaerts_ampel
 import wochenstand
 
@@ -82,6 +83,11 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     except Exception as e:
         print(f"::warning::Vorwärtstest konnte nicht aufbereitet werden: {e}")
         vt = None
+    try:
+        t2 = pruefung_t2.fuer_seite()
+    except Exception as e:
+        print(f"::warning::Rückblick T2 konnte nicht geladen werden: {e}")
+        t2 = None
     journal = {"url": config.JOURNAL_URL, "ampeln": {}, "fotos": {}}
     try:
         journal["ampeln"] = fundamental_seite.ampel_verlauf()      # nachgerechnet, nur für Wochen ohne Foto
@@ -107,6 +113,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
         "vorwaerts": vt,
+        "t2": t2,
         "kalender": kal,
         "ff": ff,
         "quellen": quellen,
