@@ -182,3 +182,22 @@ def test_schweizer_inflation():
     assert z["periode"] == "2026-11" and z["ist"] == "-0.3" and e.passt(z)
     with pytest.raises(ValueError):
         e.schweiz("2027-01-05T07:30:00Z", holen)
+
+
+def test_erstwert_folgt(archiv):
+    t = termin()
+    e.sichere([t], "2026-12-02T13:00:00Z", "xml")
+    assert not e.auswertung("2026-12-04T13:00:00Z")["offen"]
+    o, = e.auswertung("2026-12-04T14:00:00Z")["offen"]
+    assert o["forecast"] == "4.1%" and o["termin"] == t["zeit_utc"]
+    assert not e.auswertung("2026-12-11T14:00:00Z")["offen"]          # Abruf versucht es nicht mehr
+    z = e.meldung("USD", t["titel"], "2026-11", t["zeit_utc"], "4.0", "BLS")
+    e.ergaenze(e.WERTE, [dict(z, gesehen="2026-12-04T15:00:00Z")])
+    assert not e.auswertung("2026-12-04T16:00:00Z")["offen"]
+
+
+def test_erstwert_folgt_nicht_fuer_verschobene_meldung(archiv):
+    t = termin()
+    e.sichere([t], "2026-12-01T10:00:00Z", "xml")
+    e.sichere([dict(t, zeit_utc="2026-12-08T13:30:00Z", id="neu")], "2026-12-02T10:00:00Z", "xml")
+    assert not e.auswertung("2026-12-05T10:00:00Z")["offen"]

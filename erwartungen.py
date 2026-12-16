@@ -376,7 +376,22 @@ def auswertung(zeit):
                 for (w, titel, termin), liste in gruppen.items()
                 if (w, titel) in REIHEN and termin > zeit and liste[-1]["gesehen"] == aktuell
                 and liste[-1]["forecast"]]
+    # Termin vorbei, amtlicher Erstwert noch nicht geholt: sichtbar halten, so lange der Abruf ihn noch versucht.
+    offen = []
+    for (w, titel, termin), liste in gruppen.items():
+        if ((w, titel) not in REIHEN or (w, titel, termin) in erledigt or termin > zeit
+                or (pd.Timestamp(zeit)-pd.Timestamp(termin)).days > 6):
+            continue
+        # Ein später gesicherter Stand mit anderem Termin heißt: Die Meldung wurde verschoben.
+        spaeter = [t["gesehen"] for (w2, titel2, termin2), l2 in gruppen.items()
+                   if (w2, titel2) == (w, titel) and termin2 != termin for t in l2
+                   if liste[-1]["gesehen"] < t["gesehen"] < termin]
+        if spaeter:
+            continue
+        offen.append(dict(w=w, name=REIHEN[w, titel], termin=termin, stand=liste[-1]["gesehen"],
+                          forecast=liste[-1]["forecast"]))
     return dict(naechste=sorted(naechste, key=lambda x: x["termin"]),
+                offen=sorted(offen, key=lambda x: x["termin"], reverse=True),
                 meldungen=sorted(aus, key=lambda x: x["termin"], reverse=True),
                 zinsen=sorted(zinsen, key=lambda x: x["termin"]))
 

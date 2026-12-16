@@ -341,14 +341,19 @@ function kalenderAnzeige() {
     const zins = e.zinsen.map(z => `<p><b>${z.w} · ${esc(z.titel)}</b> · ${uhr(z.termin)}<br>
       Prognose ${pct(z.forecast)} · bisher ${pct(z.previous)} · ${z.delta == null ? "Verlauf noch offen" : delta(z.delta)+" Basispunkte seit "+uhr(z.seit)}
       <br><span class="leise">Prognosestand ${uhr(z.stand)}</span></p>`).join("");
+    // Die Seite ist ein fester Stand: Termine, die seit dem letzten Lauf vorbei sind, erkennt erst der Browser.
+    const jetzt = Date.now();
+    const kommend = e.naechste.filter(x => Date.parse(x.termin) > jetzt);
+    const folgt = (e.offen || []).concat(e.naechste.filter(x => Date.parse(x.termin) <= jetzt));
     return `<h2>Erwartung und Erstmeldung</h2>
       <div class="leise kurz">Letzte 35 Tage · unabhängig vom Kalenderfilter · ausgewählte Reihen aus den USA, Eurozone, Großbritannien, Schweiz, Kanada, Australien, Neuseeland und Japan. Abweichungen in Prozentpunkten, bei Beschäftigung in Tausend (K).</div>
       ${e.warn.map(x=>'<div class="standwarn">'+esc(x)+'</div>').join("")}
+      ${folgt.length ? '<div class="karte" id="erstwertfolgt"><b>Erstwert folgt</b><div class="leise kurz">Der Termin ist vorbei, der amtliche Wert kommt mit einem der nächsten Datenabrufe.</div>'+folgt.map(x=>`<p><b>${x.w} · ${x.name}</b> · Prognose ${pct(x.forecast)}<br>${uhr(x.termin)}</p>`).join("")+'</div>' : ""}
       ${zeilen ? '<div class="karte scroll"><table style="min-width:660px"><thead><tr><th style="text-align:left">Reihe und Zeitraum</th><th>Vorabprognose</th><th>Erstwert</th><th>Zur Prognose</th><th>Zum Vorwert</th></tr></thead><tbody id="erstwerte">'+zeilen+'</tbody></table></div>' : '<p>Keine passenden Erstmeldungen vorhanden.</p>'}
       <div class="leise kurz">Vorabprognose und Vorwert stammen aus dem letzten gesicherten Kalenderstand vor der Meldung. Die Stimmen der Ampel bleiben unverändert.</div>
-      ${e.naechste.length ? `<details class="stand" id="vorab"><summary>${e.naechste.length} kommende Meldungen mit gesicherter Prognose</summary>
-        <div class="leise kurz">Stand ${uhr(e.naechste[0].stand)} · Nach dem Termin wird beim nächsten Datenabruf die amtliche Meldung geprüft.</div>
-        ${e.naechste.map(x=>`<p><b>${x.w} · ${x.name}</b> · ${pct(x.forecast)}<br>${uhr(x.termin)}</p>`).join("")}</details>` : ""}
+      ${kommend.length ? `<details class="stand" id="vorab"><summary>${kommend.length === 1 ? "1 kommende Meldung" : kommend.length+" kommende Meldungen"} mit gesicherter Prognose</summary>
+        <div class="leise kurz">Stand ${uhr(kommend[0].stand)} · Nach dem Termin wird beim nächsten Datenabruf die amtliche Meldung geprüft.</div>
+        ${kommend.map(x=>`<p><b>${x.w} · ${x.name}</b> · ${pct(x.forecast)}<br>${uhr(x.termin)}</p>`).join("")}</details>` : ""}
       ${zins ? '<details class="stand" id="zinserwartung"><summary>Anstehende Zinsentscheide · Analystenprognosen</summary>'+zins+'Die Änderung vergleicht den ersten mit dem letzten gesicherten Prognosestand für denselben Termin. Keine aus Marktpreisen abgeleiteten Wahrscheinlichkeiten.</details>' : ""}`;
   }
 
