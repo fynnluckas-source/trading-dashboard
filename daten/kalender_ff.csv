@@ -129,8 +129,8 @@ e2f7a620230c,2026-12-15T13:15:00Z,CAD,niedrig,Housing Starts,,248K,245K,https://
 c209e31342ca,2026-12-15T13:30:00Z,USD,hoch,Core PPI m/m,,0.2%,0.3%,https://www.forexfactory.com/calendar/87-us-core-ppi-mm
 6a61ba9626b2,2026-12-15T13:30:00Z,USD,niedrig,Empire State Manufacturing Index,,10.4,7.8,https://www.forexfactory.com/calendar/207-us-empire-state-manufacturing-index
 cf3eb2764d4e,2026-12-15T13:30:00Z,USD,hoch,PPI m/m,,-0.1%,0.3%,https://www.forexfactory.com/calendar/86-us-ppi-mm
+5688e8259dd1,2026-12-15T14:13:00Z,NZD,niedrig,GDT Price Index,,,-3.6%,https://www.forexfactory.com/calendar/602-nz-gdt-price-index
 b570c95fccd1,2026-12-15T15:00:00Z,USD,niedrig,FOMC Member Bowman Speaks,,,,https://www.forexfactory.com/calendar/812-us-fomc-member-bowman-speaks
-042f0f149b97,2026-12-15T15:50:00Z,NZD,niedrig,GDT Price Index,,,-3.6%,https://www.forexfactory.com/calendar/602-nz-gdt-price-index
 7ea8c21f10ff,2026-12-15T18:15:00Z,USD,niedrig,FOMC Member Williams Speaks,,,,https://www.forexfactory.com/calendar/518-us-fomc-member-williams-speaks
 931e1e700071,2026-12-15T19:20:00Z,CAD,mittel,BOC Gov Macklem Speaks,,,,https://www.forexfactory.com/calendar/840-ca-boc-gov-macklem-speaks
 3b665447a138,2026-12-15T20:00:00Z,NZD,niedrig,Westpac Consumer Sentiment,,,89.5,https://www.forexfactory.com/calendar/339-nz-westpac-consumer-sentiment
@@ -139,9 +139,9 @@ e2d8143ca231,2026-12-15T21:00:00Z,USD,niedrig,TIC Long-Term Purchases,,164.2B,15
 82b7b9b9e8c0,2026-12-15T21:45:00Z,NZD,niedrig,Current Account,,-9.14B,-1.67B,https://www.forexfactory.com/calendar/215-nz-current-account
 c2c9911457cc,2026-12-15T22:00:00Z,AUD,niedrig,Flash Manufacturing PMI,,,48.7,https://www.forexfactory.com/calendar/817-au-flash-manufacturing-pmi
 b23e3e55265b,2026-12-15T22:00:00Z,AUD,niedrig,Flash Services PMI,,,46.2,https://www.forexfactory.com/calendar/818-au-flash-services-pmi
-82b738f5cec1,2026-12-15T23:30:00Z,AUD,niedrig,MI Leading Index m/m,,,0.0%,https://www.forexfactory.com/calendar/303-au-mi-leading-index-mm
 888347134659,2026-12-15T23:50:00Z,JPY,niedrig,Core Machinery Orders m/m,,1.6%,-0.3%,https://www.forexfactory.com/calendar/354-jn-core-machinery-orders-mm
 017544382e11,2026-12-15T23:50:00Z,JPY,niedrig,Trade Balance,,-0.78T,-0.77T,https://www.forexfactory.com/calendar/123-jn-trade-balance
+827f1bc891a8,2026-12-16T00:02:00Z,AUD,niedrig,MI Leading Index m/m,,,0.0%,https://www.forexfactory.com/calendar/303-au-mi-leading-index-mm
 17d718685e36,2026-12-16T00:30:00Z,JPY,niedrig,Flash Manufacturing PMI,,53.5,53.7,https://www.forexfactory.com/calendar/595-jn-flash-manufacturing-pmi
 0141f9c213b2,2026-12-16T04:30:00Z,JPY,niedrig,Tertiary Industry Activity m/m,,0.7%,-0.5%,https://www.forexfactory.com/calendar/382-jn-tertiary-industry-activity-mm
 0f0fd3b05a12,2026-12-16T07:00:00Z,GBP,hoch,CPI y/y,,3.7%,3.6%,https://www.forexfactory.com/calendar/82-uk-cpi-yy
@@ -167,10 +167,10 @@ cfc1953ba3f7,2026-12-16T14:00:00Z,CHF,niedrig,SNB Quarterly Bulletin,,,,https://
 5bd723b07ad7,2026-12-16T14:15:00Z,USD,niedrig,Capacity Utilization Rate,,76.7%,76.4%,https://www.forexfactory.com/calendar/192-us-capacity-utilization-rate
 5337a786c35b,2026-12-16T14:15:00Z,USD,niedrig,Industrial Production m/m,,0.1%,-0.4%,https://www.forexfactory.com/calendar/191-us-industrial-production-mm
 8c7302520d3f,2026-12-16T14:45:00Z,USD,niedrig,Flash Manufacturing PMI,,54.0,54.5,https://www.forexfactory.com/calendar/552-us-flash-manufacturing-pmi
-16d96f74a76f,2026-12-16T14:45:00Z,USD,niedrig,Flash Services PMI,,54.4,54.7,https://www.forexfactory.com/calendar/583-us-flash-services-pmi
+16d96f74a76f,2026-12-16T14:45:00Z,USD,niedrig,Flash Services PMI,,54.5,54.7,https://www.forexfactory.com/calendar/583-us-flash-services-pmi
 76da70f3e396,2026-12-16T15:00:00Z,USD,niedrig,Business Inventories m/m,,0.7%,0.5%,https://www.forexfactory.com/calendar/153-us-business-inventories-mm
-47a187ef9ecd,2026-12-16T15:00:00Z,USD,niedrig,NAHB Housing Market Index,,26,25,https://www.forexfactory.com/calendar/162-us-nahb-housing-market-index
-3494f5e5fdf3,2026-12-16T15:30:00Z,USD,niedrig,Crude Oil Inventories,,,2.4M,https://www.forexfactory.com/calendar/10-us-crude-oil-inventories
+47a187ef9ecd,2026-12-16T15:00:00Z,USD,niedrig,NAHB Housing Market Index,,25,25,https://www.forexfactory.com/calendar/162-us-nahb-housing-market-index
+3494f5e5fdf3,2026-12-16T15:30:00Z,USD,niedrig,Crude Oil Inventories,,2.1M,2.4M,https://www.forexfactory.com/calendar/10-us-crude-oil-inventories
 77a8eee08c98,2026-12-16T21:45:00Z,NZD,hoch,GDP q/q,,0.5%,0.2%,https://www.forexfactory.com/calendar/30-nz-gdp-qq
 01a7f681154c,2026-12-17T00:00:00Z,AUD,niedrig,MI Inflation Expectations,,,5.3%,https://www.forexfactory.com/calendar/293-au-mi-inflation-expectations
 b68c5e668794,2026-12-17T00:30:00Z,AUD,hoch,Employment Change,,23.0K,-43.5K,https://www.forexfactory.com/calendar/73-au-employment-change
@@ -180,6 +180,7 @@ b68c5e668794,2026-12-17T00:30:00Z,AUD,hoch,Employment Change,,23.0K,-43.5K,https
 60bc9058e96f,2026-12-17T10:00:00Z,EUR,niedrig,Final CPI y/y,,3.7%,3.7%,https://www.forexfactory.com/calendar/166-ez-final-cpi-yy
 4b9372a26454,2026-12-17T10:00:00Z,EUR,niedrig,Final Core CPI y/y,,2.4%,2.4%,https://www.forexfactory.com/calendar/167-ez-final-core-cpi-yy
 7ee693bc6a3f,2026-12-17T11:15:00Z,EUR,mittel,EU Economic Summit,,,,https://www.forexfactory.com/calendar/369-ez-eu-economic-summit
+f59e1c7c1d2a,2026-12-17T12:00:00Z,GBP,niedrig,BOE Inflation Letter,,,,https://www.forexfactory.com/calendar/160-uk-boe-inflation-letter
 618230d458db,2026-12-17T12:00:00Z,GBP,hoch,MPC Official Bank Rate Votes,,5-0-4,9-0-0,https://www.forexfactory.com/calendar/305-uk-mpc-official-bank-rate-votes
 c1a887f9f257,2026-12-17T12:00:00Z,GBP,hoch,Monetary Policy Summary,,,,https://www.forexfactory.com/calendar/628-uk-monetary-policy-summary
 372acbc6a29e,2026-12-17T12:00:00Z,GBP,hoch,Official Bank Rate,,4.25%,4.00%,https://www.forexfactory.com/calendar/15-uk-official-bank-rate
@@ -187,7 +188,7 @@ cf4df26a83eb,2026-12-17T13:15:00Z,EUR,hoch,Main Refinancing Rate,,2.90%,2.65%,ht
 f73a117b00be,2026-12-17T13:15:00Z,EUR,hoch,Monetary Policy Statement,,,,https://www.forexfactory.com/calendar/825-ez-monetary-policy-statement
 397f9f55ee57,2026-12-17T13:30:00Z,CAD,niedrig,Foreign Securities Purchases,,15.48B,19.46B,https://www.forexfactory.com/calendar/374-ca-foreign-securities-purchases
 bc2cee9f3075,2026-12-17T13:30:00Z,CAD,niedrig,IPPI m/m,,-0.1%,0.3%,https://www.forexfactory.com/calendar/90-ca-ippi-mm
-e1aa4ba0e2ff,2026-12-17T13:30:00Z,CAD,niedrig,NHPI m/m,,,-0.2%,https://www.forexfactory.com/calendar/259-ca-nhpi-mm
+e1aa4ba0e2ff,2026-12-17T13:30:00Z,CAD,niedrig,NHPI m/m,,-0.1%,-0.2%,https://www.forexfactory.com/calendar/259-ca-nhpi-mm
 41dce823a3df,2026-12-17T13:30:00Z,CAD,niedrig,RMPI m/m,,-2.3%,-1.0%,https://www.forexfactory.com/calendar/91-ca-rmpi-mm
 ae1baa193aa9,2026-12-17T13:30:00Z,USD,niedrig,Building Permits,,1.31M,1.30M,https://www.forexfactory.com/calendar/198-us-building-permits
 d2f48e83c71f,2026-12-17T13:30:00Z,USD,niedrig,Housing Starts,,1.26M,1.31M,https://www.forexfactory.com/calendar/199-us-housing-starts
@@ -195,8 +196,8 @@ ca0961e7e4ea,2026-12-17T13:30:00Z,USD,niedrig,Import Prices m/m,,-0.4%,1.1%,http
 3419e1584b18,2026-12-17T13:30:00Z,USD,mittel,Philly Fed Manufacturing Index,,12.3,6.3,https://www.forexfactory.com/calendar/325-us-philly-fed-manufacturing-index
 26bc509f8a31,2026-12-17T13:30:00Z,USD,niedrig,Unemployment Claims,,195K,193K,https://www.forexfactory.com/calendar/11-us-unemployment-claims
 75365241a904,2026-12-17T13:45:00Z,EUR,hoch,ECB Press Conference,,,,https://www.forexfactory.com/calendar/7-ez-ecb-press-conference
-3573ccdc60f6,2026-12-17T15:00:00Z,USD,niedrig,Pending Home Sales m/m,,-0.1%,-4.7%,https://www.forexfactory.com/calendar/233-us-pending-home-sales-mm
-078600e21bc3,2026-12-17T15:30:00Z,USD,niedrig,Natural Gas Storage,,,-23B,https://www.forexfactory.com/calendar/26-us-natural-gas-storage
+3573ccdc60f6,2026-12-17T15:00:00Z,USD,niedrig,Pending Home Sales m/m,,0.2%,-4.7%,https://www.forexfactory.com/calendar/233-us-pending-home-sales-mm
+078600e21bc3,2026-12-17T15:30:00Z,USD,niedrig,Natural Gas Storage,,-43B,-23B,https://www.forexfactory.com/calendar/26-us-natural-gas-storage
 f51b71cf16d8,2026-12-17T19:00:00Z,GBP,niedrig,MPC Member Mann Speaks,,,,https://www.forexfactory.com/calendar/848-uk-mpc-member-mann-speaks
 556f04879bba,2026-12-17T21:45:00Z,NZD,niedrig,FPI m/m,,,-0.4%,https://www.forexfactory.com/calendar/101-nz-fpi-mm
 67a0c6345380,2026-12-17T21:45:00Z,NZD,niedrig,Trade Balance,,-1630M,-2772M,https://www.forexfactory.com/calendar/121-nz-trade-balance
@@ -214,7 +215,7 @@ b4f95253241d,2026-12-18T07:00:00Z,EUR,niedrig,German GfK Consumer Climate,,-29.7
 d1cb1358e2ef,2026-12-18T11:15:00Z,EUR,mittel,EU Economic Summit,,,,https://www.forexfactory.com/calendar/369-ez-eu-economic-summit
 9fa2b79e2320,2026-12-18T13:30:00Z,CAD,niedrig,Core Retail Sales m/m,,-1.1%,1.0%,https://www.forexfactory.com/calendar/103-ca-core-retail-sales-mm
 1626ca119edc,2026-12-18T13:30:00Z,CAD,niedrig,Retail Sales m/m,,-1.4%,0.8%,https://www.forexfactory.com/calendar/104-ca-retail-sales-mm
-e2a7799b235e,2026-12-18T13:30:00Z,USD,niedrig,Current Account,,-327B,-246B,https://www.forexfactory.com/calendar/195-us-current-account
+e2a7799b235e,2026-12-18T13:30:00Z,USD,niedrig,Current Account,,-328B,-246B,https://www.forexfactory.com/calendar/195-us-current-account
 4b6c05c6d23d,2026-12-18T14:00:00Z,EUR,niedrig,Belgian NBB Business Climate,,-14.1,-14.7,https://www.forexfactory.com/calendar/317-be-nbb-business-climate
 cff5dc3b87c7,2026-12-18T15:00:00Z,USD,niedrig,CB Leading Index m/m,,-0.1%,-0.3%,https://www.forexfactory.com/calendar/297-us-cb-leading-index-mm
 abeb6e7ba1e3,2026-12-18T15:00:00Z,USD,mittel,Revised UoM Consumer Sentiment,,55.8,55.7,https://www.forexfactory.com/calendar/54-us-revised-uom-consumer-sentiment
