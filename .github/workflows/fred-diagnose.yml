@@ -1,0 +1,21 @@
+name: FRED-Diagnose
+on:
+  push:
+    branches: [diagnose/fred-20261219]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pandas requests scipy
+      - run: python -u diagnose_fred.py
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
