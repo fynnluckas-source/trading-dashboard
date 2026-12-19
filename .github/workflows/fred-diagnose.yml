@@ -15,7 +15,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install pandas requests scipy
-      - run: python -u diagnose_fred.py
+      - run: pip install -r requirements.txt
+      - run: python diagnose_fred.py "$RUNNER_TEMP/stand.json"
+      - run: python -u update.py
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      - if: always()
+        run: python diagnose_fred.py "$RUNNER_TEMP/stand.json"

@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
-import requests
+import fred_daten
 
 DATEN = Path(__file__).parent / "daten"
 PFAD = DATEN / "umfeld.csv"
@@ -46,9 +46,7 @@ def heute():
 
 
 def fred(kennung):
-    t = requests.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={kennung}", timeout=90)
-    t.raise_for_status()
-    d = pd.read_csv(io.StringIO(t.text))
+    d = pd.read_csv(io.StringIO(fred_daten.text(kennung)))
     s = pd.to_numeric(d.iloc[:, 1], errors="coerce")
     s.index = pd.to_datetime(d.iloc[:, 0])
     return s.dropna()

@@ -12,7 +12,7 @@ import warnings
 from pathlib import Path
 
 import pandas as pd
-import requests
+import fred_daten
 
 import config
 
@@ -24,9 +24,7 @@ START = "1999-01-01"
 
 
 def fred(serie):
-    t = requests.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={serie}", timeout=90)
-    t.raise_for_status()
-    d = pd.read_csv(io.StringIO(t.text))
+    d = pd.read_csv(io.StringIO(fred_daten.text(serie)))
     s = pd.to_numeric(d.iloc[:, 1], errors="coerce")
     s.index = pd.to_datetime(d.iloc[:, 0])
     s = s.dropna()
@@ -52,14 +50,25 @@ def ausreisser_entfernen(s, grenze=0.3):
     return s[(log - med).abs() < grenze]
 
 
-def lade(neu=False):
+def lade(neu=False, fehler=None):
     """Gibt die Tageskurse zurück (aus der Datei, oder neu geladen und gespeichert)."""
     if PFAD.exists() and not neu:
         return pd.read_csv(PFAD, index_col=0, parse_dates=True)
+    alt = lade() if PFAD.exists() else None
     reihen = {}
     for m, c in config.MAERKTE.items():
-        s = yahoo(c["yahoo"]) if c["fred"] is None else fred(c["fred"])
-        reihen[m] = ausreisser_entfernen(s[s.index >= START])
+        bisher = alt[m].dropna() if alt is not None and m in alt else pd.Series(dtype=float)
+        try:
+            s = yahoo(c["yahoo"]) if c["fred"] is None else fred(c["fred"])
+            s = ausreisser_entfernen(s[s.index >= START]).dropna()
+            if s.empty or (not bisher.empty and s.index.max() < bisher.index.max()):
+                raise ValueError("Leere oder ältere Kursreihe")
+            reihen[m] = s.combine_first(bisher) if not bisher.empty else s
+        except Exception as exc:
+            if fehler is None or bisher.empty:
+                raise
+            fehler.append(f"{m} bis {bisher.index.max().date()}: {exc}")
+            reihen[m] = bisher
     df = pd.DataFrame(reihen).sort_index()
     DATEN.mkdir(exist_ok=True)
     df.to_csv(PFAD, float_format="%.6g")

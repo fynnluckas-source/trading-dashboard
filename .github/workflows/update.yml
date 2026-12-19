@@ -38,6 +38,8 @@ jobs:
       - name: Daten holen und Seite bauen
         id: update
         continue-on-error: true   # die Seite wird auch bei einer kaputten Quelle veröffentlicht
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python update.py
 
       - name: Daten ins Repository speichern

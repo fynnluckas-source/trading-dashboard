@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import requests
+import fred_daten
 
 import config
 
@@ -158,7 +159,7 @@ def parse_oecd(text, gebiet):
 
 # ---------------------------------------------------------------- Laden
 def fred_text(serie):
-    return _get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={serie}").text
+    return fred_daten.text(serie)
 
 
 def lade_alle():

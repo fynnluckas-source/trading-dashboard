@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 import requests
+import fred_daten
 
 import config
 
@@ -83,7 +84,7 @@ def fred():
     aeltester, fehler = None, []
     for k, s in serien.items():
         try:
-            t = requests.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={s}", timeout=60).text
+            t = fred_daten.text(s)
             d = pd.read_csv(io.StringIO(t))
             d = d[pd.to_numeric(d.iloc[:, 1], errors="coerce").notna()]
             letzt = pd.Timestamp(d.iloc[-1, 0])
