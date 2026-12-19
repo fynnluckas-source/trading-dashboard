@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.ersatz.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,13 +83,28 @@ jobs:
             --template-color-primary "#2b5fd9" \
             --template-color-secondary "#0f1218"
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public
+          name: pages-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Seite veröffentlichen
         id: deployment
-        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Bei Veröffentlichungsfehler kurz warten
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Dasselbe Seitenpaket einmal erneut veröffentlichen
+        if: steps.deployment.outcome == 'failure'
+        id: ersatz
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Lauf als fehlgeschlagen markieren, wenn eine Quelle kaputt war
         if: steps.update.outcome == 'failure'

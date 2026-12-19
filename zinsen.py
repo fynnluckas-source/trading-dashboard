@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import requests
+import quellen_http
 import fred_daten
 
 import config
@@ -27,7 +27,7 @@ ZUSCHLAG_TAGE = 120      # beim täglichen Update die letzten 120 Tage neu laden
 
 
 def lade_bis(start=START):
-    r = requests.get(BIS_URL, params={"startPeriod": start, "format": "csv"}, timeout=300)
+    r = quellen_http.holen(BIS_URL, params={"startPeriod": start, "format": "csv"}, timeout=300)
     r.raise_for_status()
     d = pd.read_csv(io.StringIO(r.text), usecols=["REF_AREA", "TIME_PERIOD", "OBS_VALUE"])
     d["TIME_PERIOD"] = pd.to_datetime(d["TIME_PERIOD"])

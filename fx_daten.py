@@ -34,7 +34,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import requests
+import quellen_http
 
 DATEN = Path(__file__).parent / "daten"
 PFAD_KURSE = DATEN / "fx_kurse.csv"
@@ -93,7 +93,7 @@ def _heute():
 
 
 def _get(url, **kw):
-    r = requests.get(url, headers=kw.pop("headers", UA), timeout=kw.pop("timeout", 300), **kw)
+    r = quellen_http.holen(url, headers=kw.pop("headers", UA), timeout=kw.pop("timeout", 300), **kw)
     r.raise_for_status()
     return r
 

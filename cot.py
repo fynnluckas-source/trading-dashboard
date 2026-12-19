@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import requests
+import quellen_http
 
 import config
 
@@ -51,7 +51,7 @@ def hole(art, seit=None):
         where += f" and report_date_as_yyyy_mm_dd >= '{seit:%Y-%m-%d}'"
     zeilen, offset = [], 0
     while True:
-        r = requests.get(config.CFTC_URL + config.CFTC_DATASETS[art] + ".json", timeout=120, params={
+        r = quellen_http.holen(config.CFTC_URL + config.CFTC_DATASETS[art] + ".json", timeout=120, params={
             "$where": where, "$order": "report_date_as_yyyy_mm_dd", "$limit": 5000, "$offset": offset})
         r.raise_for_status()
         teil = r.json()

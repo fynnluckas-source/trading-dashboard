@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import requests
+import quellen_http
 
 DATEN = Path(__file__).parent / "daten"
 PFAD = DATEN / "fundamental.csv"
@@ -57,7 +57,7 @@ def lade_alle():
     teile, fehler = [], []
     for groesse, url in URL.items():
         try:
-            r = requests.get(url.format(start=START), headers={"Accept": "application/vnd.sdmx.data+csv"}, timeout=180)
+            r = quellen_http.holen(url.format(start=START), headers={"Accept": "application/vnd.sdmx.data+csv"}, timeout=180)
             r.raise_for_status()
             tab = parse(r.text, groesse)
             for land in OECD:

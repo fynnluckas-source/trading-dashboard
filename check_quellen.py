@@ -5,7 +5,7 @@ import warnings
 from datetime import datetime, timezone
 
 import pandas as pd
-import requests
+import quellen_http
 import fred_daten
 
 import config
@@ -38,7 +38,7 @@ def cot():
     liste = ",".join(f"'{c}'" for c in codes)
     for art, ds in config.CFTC_DATASETS.items():
         try:
-            r = requests.get(config.CFTC_URL + ds + ".json", timeout=60, params={
+            r = quellen_http.holen(config.CFTC_URL + ds + ".json", timeout=60, params={
                 "$select": "cftc_contract_market_code,max(report_date_as_yyyy_mm_dd) as letzte",
                 "$where": f"cftc_contract_market_code in ({liste})",
                 "$group": "cftc_contract_market_code"})
@@ -104,7 +104,7 @@ def fred():
 def bis():
     laender = "+".join(m["bis"] for m in config.MAERKTE.values())
     try:
-        r = requests.get(f"https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.{laender}",
+        r = quellen_http.holen(f"https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.{laender}",
                          params={"lastNObservations": 1, "format": "csv"}, timeout=60)
         r.raise_for_status()
         d = pd.read_csv(io.StringIO(r.text))
@@ -121,7 +121,7 @@ def bis():
 
 def ezb_eurostat():
     try:
-        r = requests.get("https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV"
+        r = quellen_http.holen("https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV"
                          "?lastNObservations=1&format=csvdata", timeout=60)
         r.raise_for_status()
         d = pd.read_csv(io.StringIO(r.text))
@@ -129,7 +129,7 @@ def ezb_eurostat():
     except Exception as e:
         zeige("EZB", f"Fehler: {e}", "ROT ")
     try:
-        r = requests.get("https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m"
+        r = quellen_http.holen("https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m"
                          "?geo=EA21&sex=T&age=TOTAL&unit=PC_ACT&s_adj=SA&lastTimePeriod=3", timeout=60)
         r.raise_for_status()
         j = r.json()

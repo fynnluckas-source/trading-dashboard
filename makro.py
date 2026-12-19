@@ -25,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import requests
+import quellen_http
 import fred_daten
 
 import config
@@ -89,7 +89,7 @@ def vor_monatsreihe(quartal, monat):
 
 
 def _get(url, **kw):
-    r = requests.get(url, timeout=120, **kw)
+    r = quellen_http.holen(url, timeout=120, **kw)
     r.raise_for_status()
     return r
 

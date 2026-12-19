@@ -8,6 +8,7 @@ from datetime import date, datetime, timezone
 
 import pandas as pd
 import requests
+import quellen_http
 
 import fx_daten as fx
 import makro
@@ -120,7 +121,7 @@ def japan(text, kalender=""):
 
 
 def abruf(url):
-    r = requests.get(url, headers=makro.UA, timeout=9)
+    r = quellen_http.holen(url, headers=makro.UA, timeout=9)
     r.raise_for_status()
     if url == JP:
         return r.content.decode("utf-8" if b"utf-8" in r.content[:1200].lower() else "cp932")
