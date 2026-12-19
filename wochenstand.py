@@ -227,7 +227,7 @@ def quelle_fehler(w, k):
         return ("FX", "Leitzinsen", f"Leitzins {w} direkt")
     if k == "zinsrichtung":
         return ("FX", "Renditen", f"Renditen {RENDITE[w]}")
-    return {"saison": ("Tageskurse",), "cot": ("COT legacy", "COT tff"),
+    return {"saison": ("Tageskurse", f"Tageskurse {fk.MARKT[w]}"), "cot": ("COT legacy", "COT tff"),
             "momentum": ("FX", "Kurse"), "bewertung": ("FX", "Real effektiv")}[k]
 
 

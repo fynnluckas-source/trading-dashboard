@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import requests
+import fred_daten
 
 import config
 
@@ -38,9 +39,7 @@ def lade_bis(start=START):
 
 
 def lade_us2y(start=START):
-    t = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS2", timeout=90)
-    t.raise_for_status()
-    d = pd.read_csv(io.StringIO(t.text))
+    d = pd.read_csv(io.StringIO(fred_daten.text("DGS2")))
     s = pd.to_numeric(d.iloc[:, 1], errors="coerce")
     s.index = pd.to_datetime(d.iloc[:, 0])
     s = s.dropna()
@@ -70,10 +69,11 @@ def pruefe(df):
             raise RuntimeError(f"Zinsen: unplausible Werte bei {c}")
 
 
-def lade(neu=False):
+def lade(neu=False, fehler=None):
     """Tägliche Zinstabelle (Länder und US2Y). Beim Update werden nur die letzten Monate neu geholt und eingefügt."""
     if PFAD.exists() and not neu:
         return pd.read_csv(PFAD, index_col=0, parse_dates=True)
+    alt = None
     if PFAD.exists():
         alt = pd.read_csv(PFAD, index_col=0, parse_dates=True)
         ab = (alt.index.max() - pd.Timedelta(days=ZUSCHLAG_TAGE)).strftime("%Y-%m-%d")
@@ -83,8 +83,19 @@ def lade(neu=False):
     else:
         roh = lade_bis(START)
     df = fortschreiben(roh)
-    us2y = lade_us2y()
-    df = df.join(us2y, how="left")
+    bisher = alt["US2Y"].dropna() if alt is not None else pd.Series(dtype=float)
+    try:
+        us2y = lade_us2y()
+        if us2y.empty or (not bisher.empty and us2y.index.max() < bisher.index.max()):
+            raise ValueError("Leere oder ältere US-Renditen")
+        if not bisher.empty:
+            us2y = us2y.combine_first(bisher)
+    except Exception as exc:
+        if fehler is None or bisher.empty:
+            raise
+        fehler.append(f"US2Y bis {bisher.index.max().date()}: {exc}")
+        us2y = bisher
+    df = df.join(us2y, how="outer").sort_index()
     pruefe(df)
     DATEN.mkdir(exist_ok=True)
     df.to_csv(PFAD, float_format="%.4f")

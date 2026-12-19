@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
-import requests
+import fred_daten
 
 DATEN = Path(__file__).parent / "daten"
 PFAD = DATEN / "umfeld.csv"
@@ -46,9 +46,7 @@ def heute():
 
 
 def fred(kennung):
-    t = requests.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={kennung}", timeout=90)
-    t.raise_for_status()
-    d = pd.read_csv(io.StringIO(t.text))
+    d = pd.read_csv(io.StringIO(fred_daten.text(kennung)))
     s = pd.to_numeric(d.iloc[:, 1], errors="coerce")
     s.index = pd.to_datetime(d.iloc[:, 0])
     return s.dropna()
@@ -113,6 +111,7 @@ def aktualisieren(pfad=PFAD, holer=holen, abruf=None):
 
     Gibt (Zahl neuer Zeilen, {reihe: Fehlertext}, {reihe: Zahl Korrekturen}) zurück."""
     abruf = abruf or heute()
+    archiv = lade_archiv(pfad)
     neu, ausfaelle = {}, {}
     for r in REIHEN:
         try:
@@ -125,10 +124,12 @@ def aktualisieren(pfad=PFAD, holer=holen, abruf=None):
                 if (s.groupby(level=0).nunique() > 1).any():
                     raise ValueError("Widersprüchliche Werte für denselben Tag")
                 s = s[~s.index.duplicated()]
+            alt = archiv.loc[archiv["reihe"] == r, "datum"]
+            if not alt.empty and s.index.max() < alt.max():
+                raise ValueError("Letzter Beobachtungstag liegt vor dem Archivstand")
             neu[r] = s
         except Exception as e:
             ausfaelle[r] = f"{type(e).__name__}: {e}"
-    archiv = lade_archiv(pfad)
     erg, n, korrekturen = ergaenzen(archiv, neu, abruf)
     if n:
         Path(pfad).parent.mkdir(exist_ok=True)

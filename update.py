@@ -19,6 +19,7 @@ import ff_kalender
 import erwartungen
 import fundamental
 import fx_daten
+import fred_daten
 import kurse
 import makro
 import rueckblick
@@ -30,6 +31,7 @@ import zinsen
 
 
 def main():
+    fred_daten.neuer_lauf()
     fehler = []
     ausfaelle = []  # Nur bekannte Reihennamen, keine technischen Fehlermeldungen an die Seite.
     for art in config.CFTC_DATASETS:
@@ -42,7 +44,12 @@ def main():
             print(f"::error::{fehler[-1]}")
 
     try:
-        k = kurse.lade(neu=True)  # bei Fehler bleibt die alte Datei erhalten
+        probleme = []
+        k = kurse.lade(neu=True, fehler=probleme)
+        for problem in probleme:
+            ausfaelle.append("Tageskurse " + problem.split()[0])
+            fehler.append(f"Tageskurse aus Archiv: {problem}")
+            print(f"::warning::{fehler[-1]}")
         print(f"Kurse: {k.shape[1]} Märkte bis {k.index.max().date()}")
     except Exception as e:
         ausfaelle.append("Tageskurse")
@@ -57,7 +64,12 @@ def main():
         print(f"::error::{fehler[-1]}")
 
     try:
-        zdf = zinsen.lade(neu=True)  # Leitzinsen (BIS) und US-Rendite 2 Jahre (FRED), bei Fehler bleibt die alte Datei
+        probleme = []
+        zdf = zinsen.lade(neu=True, fehler=probleme)
+        for problem in probleme:
+            ausfaelle.append("Zinsen " + problem.split()[0])
+            fehler.append(f"Zinsen aus Archiv: {problem}")
+            print(f"::warning::{fehler[-1]}")
         print(f"Zinsen: {len(zdf)} Tage bis {zdf.index.max().date()}")
     except Exception as e:
         fehler.append(f"Zinsen konnten nicht geladen werden (alte Datei bleibt): {e}")

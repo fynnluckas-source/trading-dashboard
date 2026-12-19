@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import requests
+import fred_daten
 
 import config
 
@@ -158,7 +159,7 @@ def parse_oecd(text, gebiet):
 
 # ---------------------------------------------------------------- Laden
 def fred_text(serie):
-    return _get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={serie}").text
+    return fred_daten.text(serie)
 
 
 def lade_alle():
@@ -214,11 +215,18 @@ def lade(neu=False):
     if alt is not None and not neu:
         return alt
     tab, fehler = lade_alle()
-    LETZTE_FEHLER[:] = fehler
     if alt is not None:
+        for key, neu_reihe in tab.groupby(["land", "groesse"]):
+            if "FRED" not in SERIEN[key]["quelle"]:
+                continue
+            bisher = serie(alt, *key)
+            if not bisher.index.difference(pd.DatetimeIndex(neu_reihe["periode"])).empty:
+                fehler.append((key, "FRED liefert weniger Beobachtungen als das Archiv"))
+                tab = tab.drop(neu_reihe.index)
         fehlen = {k for k, _ in fehler}
         behalten = alt[[(l, g) in fehlen for l, g in zip(alt["land"], alt["groesse"])]]
         tab = pd.concat([tab, behalten], ignore_index=True)
+    LETZTE_FEHLER[:] = fehler
     pruefe(tab)
     tab = tab.sort_values(["land", "groesse", "periode"]).reset_index(drop=True)
     DATEN.mkdir(exist_ok=True)
