@@ -1126,6 +1126,7 @@ CA,inflation,2026-07-31,3.0321
 CA,inflation,2026-08-31,3.0340
 CA,inflation,2026-09-30,3.0928
 CA,inflation,2026-10-31,3.0853
+CA,inflation,2026-11-30,2.3579
 CH,arbeitslos,1999-06-30,3.0992
 CH,arbeitslos,2000-06-30,2.6650
 CH,arbeitslos,2001-06-30,2.4916
@@ -2873,6 +2874,8 @@ JP,inflation,2026-06-30,1.7010
 JP,inflation,2026-07-31,2.0554
 JP,inflation,2026-08-31,1.9625
 JP,inflation,2026-09-30,2.2321
+JP,inflation,2026-10-31,2.4823
+JP,inflation,2026-11-30,2.6502
 NZ,arbeitslos,1999-03-31,7.5000
 NZ,arbeitslos,1999-06-30,7.3000
 NZ,arbeitslos,1999-09-30,7.0000
