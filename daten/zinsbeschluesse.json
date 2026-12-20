@@ -1,0 +1,28 @@
+[
+  {
+    "id": "ECB-2026-12-17-DFR",
+    "waehrung": "EUR",
+    "bezeichnung": "EZB-Einlagenzins",
+    "wert": 2.75,
+    "bekanntgabe_tag": "2026-12-17",
+    "bekanntgabe_utc": null,
+    "wirksam_ab": "2026-12-23",
+    "zeitzone": "Europe/Berlin",
+    "quelle": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html",
+    "geprueft_utc": "2026-12-20T12:10:26.514475+00:00",
+    "erfasst_utc": "2026-12-20T12:10:26.514475+00:00"
+  },
+  {
+    "id": "BOJ-2026-12-18-OCR",
+    "waehrung": "JPY",
+    "bezeichnung": "BoJ Overnight-Ziel (rund)",
+    "wert": 1.5,
+    "bekanntgabe_tag": "2026-12-18",
+    "bekanntgabe_utc": "2026-12-18T02:53:00Z",
+    "wirksam_ab": "2026-12-21",
+    "zeitzone": "Asia/Tokyo",
+    "quelle": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf",
+    "geprueft_utc": "2026-12-20T12:10:26.514475+00:00",
+    "erfasst_utc": "2026-12-20T12:10:26.514475+00:00"
+  }
+]

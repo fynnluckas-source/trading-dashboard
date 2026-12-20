@@ -24,6 +24,7 @@ import check_quellen
 import config
 import ff_kalender
 import erwartungen
+import zinsbeschluesse
 import fundamental_seite
 import kalender
 import entwicklung
@@ -151,6 +152,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     }
     html = (HIER / "seite_vorlage.html").read_text(encoding="utf-8")
     html = html.replace("__UMFELD__", marktumfeld_seite.render(speichern))
+    html = html.replace("__ZINSBESCHLUESSE__", zinsbeschluesse.render(jetzt))
     try:
         journal["phasen"] = journal_phasen()
     except Exception as e:

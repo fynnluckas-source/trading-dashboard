@@ -1,0 +1,108 @@
+import copy
+import json
+import numpy as np
+import pandas as pd
+import pytest
+import zinsbeschluesse as z
+
+
+def register():
+    r = z.lies()
+    for x in r:
+        x["geprueft_utc"] = x["erfasst_utc"] = "2026-12-20T12:00:00Z"
+    return r
+
+
+def daten(tag="2026-12-18", eur=2.5, jpy=1.25):
+    d = pd.DataFrame(1.0, index=pd.to_datetime([tag]), columns=z.fx.WAEHRUNGEN)
+    d["EUR"], d["JPY"] = eur, jpy
+    return d
+
+
+def rows(t, d=None, r=None):
+    return {x["waehrung"]: x for x in z.auswertung(t, daten() if d is None else d,
+                                               register() if r is None else r)["waehrungen"]}
+
+
+def test_vor_wirksamkeit_keine_neuen_datenwerte_oder_ampeln():
+    d = daten()
+    alt = d.copy(deep=True)
+    a = rows("2026-12-20T13:00:00Z", d)
+    assert a["EUR"]["status"] == a["JPY"]["status"] == "angekuendigt"
+    assert a["EUR"]["datenwert"] == 2.5 and a["JPY"]["datenwert"] == 1.25
+    assert a["EUR"]["beschluss"]["wert"] == 2.75
+    pd.testing.assert_frame_equal(d, alt)
+
+
+def test_japan_wirksamkeit_nach_ortsdatum():
+    assert rows("2026-12-20T14:59:59Z")["JPY"]["status"] == "angekuendigt"
+    assert rows("2026-12-20T15:00:00Z")["JPY"]["status"] == "daten_ausstehend"
+    assert rows("2026-12-20T15:00:00Z")["EUR"]["status"] == "angekuendigt"
+
+
+def test_ezb_wirksamkeit_und_daten_abgleich():
+    assert rows("2026-12-22T22:59:59Z")["EUR"]["status"] == "angekuendigt"
+    assert rows("2026-12-22T23:00:00Z")["EUR"]["status"] == "daten_ausstehend"
+    assert rows("2026-12-23T12:00:00Z", daten("2026-12-23", 2.75, 1.5))["EUR"]["status"] == "abgeglichen"
+    assert rows("2026-12-23T12:00:00Z", daten("2026-12-23"))["EUR"]["status"] == "pruefen"
+
+
+def test_keine_rueckwirkend_erfundene_sichtung():
+    assert rows("2026-12-19T13:00:00Z")["EUR"]["beschluss"] is None
+    assert rows("2026-12-20T13:00:00Z")["USD"]["status"] == "nicht_geprueft"
+
+
+def test_neuer_seitenbau_erneuert_nicht_die_pruefung():
+    a = rows("2026-12-29T13:00:00Z")
+    assert a["EUR"]["status"] == "pruefen"
+    assert "Meldungspr\u00fcfung \u00e4lter als sieben Tage" in a["EUR"]["hinweise"]
+    assert a["EUR"]["beschluss"]["geprueft_utc"] == "2026-12-20T12:00:00Z"
+
+
+def test_neuer_geplanter_entscheid_warnung(monkeypatch):
+    monkeypatch.setitem(z.kalender.TERMINE, "6E", ["2026-12-21"])
+    a = rows("2026-12-21T13:00:00Z")
+    assert any("Neuerer geplanter" in t for t in a["EUR"]["hinweise"])
+
+
+def test_fehlende_und_zukuenftige_daten():
+    d = daten("2026-12-24", 2.75, 1.5)
+    assert rows("2026-12-20T13:00:00Z", d)["EUR"]["datenwert"] is None
+    assert rows("2026-12-23T13:00:00Z", d)["EUR"]["status"] == "daten_ausstehend"
+
+
+@pytest.mark.parametrize("aenderung", [{"quelle": "javascript:alert(1)"}, {"wert": float("inf")},
+    {"wirksam_ab": "2026-12-01"}, {"erfasst_utc": "2026-12-01T12:00:00Z"},
+    {"bekanntgabe_utc": "2026-12-16T12:00:00Z"}])
+def test_ungueltiges_register_abgelehnt(tmp_path, aenderung):
+    r = register()
+    r[0].update(aenderung)
+    p = tmp_path / "r.json"
+    p.write_text(json.dumps(r), encoding="utf-8")
+    with pytest.raises(ValueError):
+        z.lies(p)
+
+
+def test_doppelte_eintraege_abgelehnt(tmp_path):
+    r = register()
+    p = tmp_path / "r.json"
+    p.write_text(json.dumps(r + [copy.deepcopy(r[0])]), encoding="utf-8")
+    with pytest.raises(ValueError, match="Doppelter"):
+        z.lies(p)
+
+
+def test_anzeige_pruefstand_abdeckung_und_keine_falschen_prozentchancen():
+    html = z.render("2026-12-20T13:00:00Z", daten(), register())
+    assert "2,75 %" in html and "23.12.2026" in html
+    assert "21.12.2026" in html and "1,50 %" in html
+    assert "USD, GBP, CHF, AUD, NZD, CAD" in html
+    assert "20.12.2026 13:00" in html  # tats\u00e4chliche Pr\u00fcfung in deutscher Zeit
+    assert "nicht automatisch vollst\u00e4ndig" in html
+    assert "Bisherige Ampel" not in html
+
+
+def test_defektes_register_ist_sichtbar(monkeypatch):
+    def kaputt():
+        raise ValueError("Format")
+    monkeypatch.setattr(z, "lies", kaputt)
+    assert "konnten nicht gepr\u00fcft werden" in z.render("2026-12-20T13:00:00Z", daten())
