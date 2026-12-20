@@ -341,6 +341,12 @@ def varianten_signale(fak):
     return pd.DataFrame(zeilen, columns=["freitag", "gruppe", "paar", "richtung"])
 
 
+def belegt_besser(unterschied, alpha=ALPHA):
+    """Nebenvergleich nach PRUEFPROTOKOLL_T2 Abschnitt 8: belegt besser nur mit Holm-korrigiertem einseitigem p unter alpha.
+    Die unkorrigierte Untergrenze allein reicht nicht, weil vier Vergleiche gleichzeitig laufen."""
+    return bool(unterschied["p_holm"] < alpha)
+
+
 def vergleich(fak, P, zins, tage, ampel, wochen=HAUPT_WOCHEN, von=SIGNAL_AB, bis=ENDE):
     """Je Variante eigene Kennzahlen und der Wochen-Unterschied Ampel minus Variante (gemeinsame Wochen), Holm über alle."""
     tr = handel(varianten_signale(zeitraum(fak, von, bis)), P, zins, wochen)
@@ -358,7 +364,7 @@ def vergleich(fak, P, zins, tage, ampel, wochen=HAUPT_WOCHEN, von=SIGNAL_AB, bis
     angepasst = ps.holm({v: x["ampel_minus_variante"]["p_einseitig"] for v, x in aus.items()})
     for v in aus:
         aus[v]["ampel_minus_variante"]["p_holm"] = round(float(angepasst[v]), 4)
-        aus[v]["ampel_besser"] = bool(aus[v]["ampel_minus_variante"]["untergrenze_pct"] > 0)
+        aus[v]["ampel_besser"] = belegt_besser(aus[v]["ampel_minus_variante"])
     return aus
 
 

@@ -94,7 +94,7 @@ def test_rbnz_required_identity_only_for_official_host(monkeypatch):
   calls.append((url,kw));r=Response();r.url=url;return r
  monkeypatch.setattr(u.quellen_http,"holen",get)
  u.hole(NZ);u.hole(CA)
- assert calls[0][1]["headers"]["User-Agent"]=="RBNZ-Automated-Agent/FynnLuckas/TradingDashboard"
+ assert calls[0][1]["headers"]["User-Agent"]=="RBNZ-Automated-Agent/Privat/TradingDashboard"
  assert calls[1][1]["headers"]=={}
 
 TABLE="""<table><tr><th></th><th>2026-10-29</th><th>2026-12-10</th></tr>
@@ -112,3 +112,13 @@ def test_canada_effective_matches_target_column():
 ])
 def test_canada_missing_mismatched_or_distant_not_guessed(table):
  with pytest.raises(ValueError):u.cad_wirksam(table,{"bekanntgabe_tag":"2026-12-09","wert":2.75})
+
+def test_boj_jahreswechsel_nutzt_vorjahresindex():
+ neu=u.INDEX["JPY"].format(year=2027);alt=u.INDEX["JPY"].format(year=2026)
+ link="https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf"
+ def fetch(url):
+  if url==neu:raise ValueError("404")
+  if url==alt:return f'<a href="{link}">Dec</a>'
+  raise ValueError("unerwartet")
+ assert u.suche("JPY",z.utc("2027-01-05T06:00:00Z"),fetch)==(alt,link)
+ with pytest.raises(ValueError):u.suche("CAD",z.utc("2027-01-05T06:00:00Z"),fetch)

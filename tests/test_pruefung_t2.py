@@ -192,3 +192,13 @@ def test_fuer_seite_kurzfassung(tmp_path, monkeypatch):
     assert s["vergleich"] == [{"name": "Carry (Leitzins)", "eigen": {f: k[f] for f in t2.SEITE_FELDER},
                                "unterschied_pct": -0.05, "p_holm": 1.0, "ampel_besser": False}]
     assert s["vorwaerts"] == {"signale": []}
+
+
+def test_ampel_besser_nur_nach_holm():
+    # Grenzfall: unkorrigiert knapp signifikant (Untergrenze über 0), nach Holm über vier Vergleiche nicht mehr
+    p = {"carry": 0.03, "momentum": 0.40, "makro": 0.50, "score": 0.60}
+    holm = t2.ps.holm(p)
+    assert holm["carry"] == pytest.approx(0.12)
+    assert not t2.belegt_besser({"p_holm": holm["carry"], "untergrenze_pct": 0.01})
+    assert t2.belegt_besser({"p_holm": 0.049, "untergrenze_pct": 0.01})
+    assert not t2.belegt_besser({"p_holm": 0.05, "untergrenze_pct": 0.01})

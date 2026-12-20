@@ -218,3 +218,6 @@ und den Vorwärtsteil seit 8e aufklappbar im Reiter „Vorwärtstest“; der Vor
   Haben Währungen bei einer Variante denselben Wert (etwa gleiche Leitzinsen), entscheidet bei der Wahl der 3 stärksten und
   3 schwächsten das Alphabet der Währung. Fehlt einer Währung der Wert, nimmt sie nicht teil; unter 6 Währungen mit Wert gibt
   es in dieser Woche keine Auswahl. Makro ist der Durchschnitt der vorhandenen der vier Ränge.
+- 20.12.2026 (Claude, Umsetzungsfehler, keine Regeländerung): Abschnitt 8 verlangt Holm über die vier Vergleiche. Der Code
+  setzte „Ampel besser“ bisher schon bei unkorrigierter Untergrenze über 0. Jetzt nur noch bei p nach Holm unter 0,05. Am
+  gespeicherten Ergebnis ändert das nichts (alle vier p nach Holm 0,41 bis 1,0, „Ampel besser“ war und bleibt überall nein).

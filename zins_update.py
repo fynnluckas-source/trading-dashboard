@@ -18,7 +18,7 @@ DATE=r"(?:\d{1,2} [A-Z][a-z]+ \d{4}|[A-Z][a-z]+ \d{1,2},? \d{4})"
 def hole(url):
  headers={}
  if urlsplit(url).hostname=="www.rbnz.govt.nz":
-  headers["User-Agent"]="RBNZ-Automated-Agent/FynnLuckas/TradingDashboard"
+  headers["User-Agent"]="RBNZ-Automated-Agent/Privat/TradingDashboard"
  r=quellen_http.holen(url,timeout=15,headers=headers);r.raise_for_status()
  if urlsplit(r.url).hostname!=urlsplit(url).hostname:raise ValueError("Unerwartete Weiterleitung")
  if len(r.content)>8_000_000:raise ValueError("Antwort zu gross")
@@ -122,6 +122,15 @@ def cad_wirksam(raw,beschluss):
  if len(found)!=1:raise ValueError("Keine eindeutige Umsetzung zum kanadischen Beschluss")
  return found[0]
 
+def suche(w,now,fetch):
+ """Index und neuesten Beschlusslink holen. BoJ fuehrt je Jahr einen eigenen Index: Bis zur ersten Sitzung im neuen Jahr
+ fehlt er oder ist leer, dann gilt der Index des Vorjahres (nur fuer JPY, nur ein Jahr zurueck)."""
+ jahre=[now.year,now.year-1] if w=="JPY" else [now.year]
+ for i,j in enumerate(jahre):
+  source=INDEX[w].format(year=j)
+  try:return source,finde(w,fetch(source),source)
+  except Exception:
+   if i==len(jahre)-1:raise
 def atomic(path,data):
  temp=path.with_suffix(".tmp");temp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8");temp.replace(path)
 def aktualisieren(jetzt=None,fetch=hole,pfad=z.PFAD,statuspfad=STATUS):
@@ -130,7 +139,7 @@ def aktualisieren(jetzt=None,fetch=hole,pfad=z.PFAD,statuspfad=STATUS):
  for w in z.fx.WAEHRUNGEN:
   source=INDEX[w].format(year=now.year);out=dict(waehrung=w,versuch_utc=stamp,ok=False,quelle=source)
   try:
-   u=finde(w,fetch(source),source);r=parse(w,fetch(u),u)
+   source,u=suche(w,now,fetch);out["quelle"]=source;r=parse(w,fetch(u),u)
    if r["bekanntgabe_tag"]>str(now.tz_convert(ZONEN[w]).date()):raise ValueError("Zukuenftiger Beschluss")
    old=[x for x in register if x["waehrung"]==w]
    if old and r["bekanntgabe_tag"]<max(x["bekanntgabe_tag"] for x in old):raise ValueError("Index hinter Archiv")
