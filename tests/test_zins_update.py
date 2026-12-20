@@ -65,3 +65,50 @@ def test_announced_range_not_yet_effective():
  data=pd.DataFrame(1.,index=pd.to_datetime(["2026-12-09"]),columns=z.fx.WAEHRUNGEN)
  out=z.auswertung("2026-12-09T21:00:00Z",data,[r])
  assert next(x for x in out["waehrungen"] if x["waehrung"]=="USD")["status"]=="angekuendigt"
+
+NZ="https://www.rbnz.govt.nz/news-and-events/news/2026/12/ocr-increased-by-25-basis-points-to-3-percent"
+
+def rss_item(url,date):
+ return f"<item><link>{url}</link><pubDate>{date}</pubDate></item>"
+
+def test_rbnz_feed_sorts_publication_not_month_or_title():
+ older=NZ.replace("increased","maintained")
+ feed="<rss><channel>"+rss_item(older,"Tue, 01 Dec 2026 14:00:00 +1300")+rss_item(NZ,"Wed, 09 Dec 2026 14:00:00 +1300")+"</channel></rss>"
+ assert u.finde("NZD",feed,u.INDEX["NZD"])==NZ
+
+def test_rbnz_ambiguous_feed_rejected():
+ item=rss_item(NZ,"Wed, 09 Dec 2026 14:00:00 +1300")
+ with pytest.raises(ValueError,match="Mehrdeutige"):
+  u.finde("NZD","<rss>"+item+item.replace("increased","maintained")+"</rss>",u.INDEX["NZD"])
+
+def test_rbnz_date_and_rate_not_effective_invented():
+ r=u.parse("NZD","Published: 09 December 2026 The Committee agreed to increase the Official Cash Rate (OCR) by 25 basis points to 3 percent.",NZ)
+ assert r["wert"]==3 and r["bekanntgabe_tag"]=="2026-12-09" and r["wirksam_ab"] is None
+
+def test_rbnz_required_identity_only_for_official_host(monkeypatch):
+ calls=[]
+ class Response:
+  content=b"ok"
+  def raise_for_status(self):pass
+ def get(url,**kw):
+  calls.append((url,kw));r=Response();r.url=url;return r
+ monkeypatch.setattr(u.quellen_http,"holen",get)
+ u.hole(NZ);u.hole(CA)
+ assert calls[0][1]["headers"]["User-Agent"]=="RBNZ-Automated-Agent/FynnLuckas/TradingDashboard"
+ assert calls[1][1]["headers"]=={}
+
+TABLE="""<table><tr><th></th><th>2026-10-29</th><th>2026-12-10</th></tr>
+<tr><th>Bank Rate</th><td>2.75</td><td>3.00</td></tr>
+<tr><th>Target for the overnight rate</th><td>2.50</td><td>2.75</td></tr></table>"""
+
+def test_canada_effective_matches_target_column():
+ assert u.cad_wirksam(TABLE,{"bekanntgabe_tag":"2026-12-09","wert":2.75})=="2026-12-10"
+
+@pytest.mark.parametrize("table",[
+ TABLE.replace("2.75</td></tr>","3.00</td></tr>"),
+ TABLE.replace("2026-12-10","2026-12-08"),
+ TABLE.replace("2026-12-10","2027-01-10"),
+ TABLE.replace("<th>2026-12-10</th>",""),
+])
+def test_canada_missing_mismatched_or_distant_not_guessed(table):
+ with pytest.raises(ValueError):u.cad_wirksam(table,{"bekanntgabe_tag":"2026-12-09","wert":2.75})

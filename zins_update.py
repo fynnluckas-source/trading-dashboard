@@ -1,5 +1,7 @@
 """Automatischer amtlicher Beschlussabruf mit konservativen Parsern."""
 import re,json,io
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from urllib.parse import urljoin,urlsplit
 from fractions import Fraction
 from datetime import datetime,timezone
@@ -10,16 +12,30 @@ import quellen_http
 import zinsbeschluesse as z
 STATUS=z.PFAD.with_name("zinsstatus.json")
 ZONEN=dict(zip(z.fx.WAEHRUNGEN,["America/New_York","Europe/Berlin","Europe/London","Asia/Tokyo","Europe/Zurich","Australia/Sydney","Pacific/Auckland","America/Toronto"]))
-INDEX={"USD":"https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm","EUR":"https://www.ecb.europa.eu/rss/press.html","GBP":"https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes","JPY":"https://www.boj.or.jp/en/mopo/mpmdeci/mpr_{year}/index.htm","CHF":"https://www.snb.ch/en/the-snb/mandates-goals/monetary-policy/decisions","AUD":"https://www.rba.gov.au/monetary-policy/int-rate-decisions/index.html","NZD":"https://www.rbnz.govt.nz/monetary-policy/monetary-policy-decisions","CAD":"https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/"}
+INDEX={"USD":"https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm","EUR":"https://www.ecb.europa.eu/rss/press.html","GBP":"https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes","JPY":"https://www.boj.or.jp/en/mopo/mpmdeci/mpr_{year}/index.htm","CHF":"https://www.snb.ch/en/the-snb/mandates-goals/monetary-policy/decisions","AUD":"https://www.rba.gov.au/monetary-policy/int-rate-decisions/index.html","NZD":"https://www.rbnz.govt.nz/feeds/news","CAD":"https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/"}
 PAT={"USD":r"/newsevents/pressreleases/monetary(\d{8})a1.htm$","EUR":r"/ecb.mp(\d{6})[^/]*\.en.html$","GBP":r"/monetary-policy-summary-and-minutes/(\d{4})/([a-z]+)-\d{4}$","JPY":r"/k(\d{6})a.pdf$","CHF":r"/pre_(\d{8})$","AUD":r"/media-releases/(\d{4})/mr-(\d+)-(\d+).html$","NZD":r"/news/(\d{4})/(\d{2})/ocr-[^/?]+$","CAD":r"/fad-press-release-(\d{4}-\d{2}-\d{2})/$"}
 DATE=r"(?:\d{1,2} [A-Z][a-z]+ \d{4}|[A-Z][a-z]+ \d{1,2},? \d{4})"
 def hole(url):
- r=quellen_http.holen(url,timeout=15);r.raise_for_status()
+ headers={}
+ if urlsplit(url).hostname=="www.rbnz.govt.nz":
+  headers["User-Agent"]="RBNZ-Automated-Agent/FynnLuckas/TradingDashboard"
+ r=quellen_http.holen(url,timeout=15,headers=headers);r.raise_for_status()
  if urlsplit(r.url).hostname!=urlsplit(url).hostname:raise ValueError("Unerwartete Weiterleitung")
  if len(r.content)>8_000_000:raise ValueError("Antwort zu gross")
  if urlsplit(url).path.endswith(".pdf"):return " ".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(r.content)).pages)
  return r.content.decode("utf-8-sig")
 def finde(w,text,base):
+ if w=="NZD":
+  candidates=[]
+  for item in ET.fromstring(text).findall(".//item"):
+   u=item.findtext("link","").strip()
+   if urlsplit(u).scheme=="https" and urlsplit(u).hostname==z.HOSTS[w] and re.search(PAT[w],u):
+    candidates.append((pd.Timestamp(item.findtext("pubDate")).tz_convert("UTC"),u))
+  if not candidates:raise ValueError("Kein OCR-Beschluss im amtlichen Feed")
+  latest=max(d for d,u in candidates)
+  urls={u for d,u in candidates if d==latest}
+  if len(urls)!=1:raise ValueError("Mehrdeutige OCR-Meldungen")
+  return urls.pop()
  links=re.findall(r'(?:href=["\x27]|<link>)([^"\x27<>]+)',text)
  urls={urljoin(base,l) for l in links}
  urls=[u for u in urls if urlsplit(u).hostname==z.HOSTS[w] and re.search(PAT[w],u)]
@@ -70,6 +86,42 @@ def parse(w,raw,url):
  if "untergrenze" in r and not 0<=r["wert"]-r["untergrenze"]<=1:raise ValueError("Zielspanne unplausibel")
  if r["wirksam_ab"] and r["wirksam_ab"]<r["bekanntgabe_tag"]:raise ValueError("Wirksamkeit vor Beschluss")
  return r
+
+CAD_UMSETZUNG="https://www.bankofcanada.ca/stats/bank_rate"
+
+class _Tabelle(HTMLParser):
+ def __init__(self):
+  super().__init__();self.tables=[];self.rows=None;self.row=None;self.cell=None
+ def handle_starttag(self,tag,attrs):
+  if tag=="table":self.rows=[]
+  elif tag=="tr" and self.rows is not None:self.row=[]
+  elif tag in ("th","td") and self.row is not None:self.cell=[]
+ def handle_data(self,data):
+  if self.cell is not None:self.cell.append(data)
+ def handle_endtag(self,tag):
+  if tag in ("th","td") and self.cell is not None:
+   self.row.append(" ".join("".join(self.cell).split()));self.cell=None
+  elif tag=="tr" and self.row is not None:
+   self.rows.append(self.row);self.row=None
+  elif tag=="table" and self.rows is not None:
+   self.tables.append(self.rows);self.rows=None
+
+def cad_wirksam(raw,beschluss):
+ """Nur die passende Zielzins-Spalte nach dem Beschluss akzeptieren."""
+ parser=_Tabelle();parser.feed(raw)
+ found=[]
+ for rows in parser.tables:
+  targets=[row for row in rows if row and row[0]=="Target for the overnight rate"]
+  if not targets:continue
+  if len(targets)!=1:raise ValueError("Mehrdeutige kanadische Zielzinszeile")
+  heads=[row for row in rows if len(row)>1 and all(re.fullmatch(r"\d{4}-\d{2}-\d{2}",v) for v in row[1:])]
+  if len(heads)!=1 or len(heads[0])!=len(targets[0]):raise ValueError("Kanadische Datumsspalten unklar")
+  for d,v in zip(heads[0][1:],targets[0][1:]):
+   days=(pd.Timestamp(d)-pd.Timestamp(beschluss["bekanntgabe_tag"])).days
+   if 0<=days<=7 and abs(float(v)-beschluss["wert"])<1e-8:found.append(d)
+ if len(found)!=1:raise ValueError("Keine eindeutige Umsetzung zum kanadischen Beschluss")
+ return found[0]
+
 def atomic(path,data):
  temp=path.with_suffix(".tmp");temp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8");temp.replace(path)
 def aktualisieren(jetzt=None,fetch=hole,pfad=z.PFAD,statuspfad=STATUS):
@@ -88,6 +140,12 @@ def aktualisieren(jetzt=None,fetch=hole,pfad=z.PFAD,statuspfad=STATUS):
     if float(m[1])!=r["wert"]:raise ValueError("RBA-Uebersicht passt nicht zum Beschluss")
     r["wirksam_ab"]=tag(m[2]);r["wirksam_quelle"]=overview
     if r["wirksam_ab"]<r["bekanntgabe_tag"]:raise ValueError("RBA-Datum unpassend")
+   if w=="CAD":
+    try:
+     r["wirksam_ab"]=cad_wirksam(fetch(CAD_UMSETZUNG),r);r["wirksam_quelle"]=CAD_UMSETZUNG
+    except Exception as e:
+     out["wirksam_fehler"]=str(e)[:160]
+     print("::warning::CAD Wirksamkeit offen: "+out["wirksam_fehler"])
    r.update(id=w+"-"+r["bekanntgabe_tag"]+"-"+stamp,geprueft_utc=stamp,erfasst_utc=stamp)
    if not any(x["id"]==r["id"] for x in register): register.append(r)
    out.update(ok=True,quelle=u,bekanntgabe=r["bekanntgabe_tag"],wert=r["wert"],wirksam_ab=r["wirksam_ab"])
@@ -104,6 +162,7 @@ def status_html(jetzt):
  for r in rows:
   stale=(z.utc(jetzt)-z.utc(r["versuch_utc"])).total_seconds()>36*3600
   text="Abruf OK" if r["ok"] else "Abruf offen: "+r.get("fehler","unbekannt")
+  if r.get("wirksam_fehler"):text+="; Wirksamkeit offen: "+r["wirksam_fehler"]
   if stale:text+="; Abrufstatus aelter als 36 Stunden"
   pieces.append("<li>"+escape(r["waehrung"]+": "+text+" ("+r["versuch_utc"]+")")+"</li>")
  return "<details><summary>Automatische Beschlusspruefung</summary><ul>"+"".join(pieces)+"</ul></details>"
