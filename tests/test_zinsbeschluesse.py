@@ -7,7 +7,7 @@ import zinsbeschluesse as z
 
 
 def register():
-    r = z.lies()
+    r = [x for x in z.lies() if x["id"].startswith(("ECB-", "BOJ-"))]
     for x in r:
         x["geprueft_utc"] = x["erfasst_utc"] = "2026-12-20T12:00:00Z"
     return r
@@ -97,7 +97,7 @@ def test_anzeige_pruefstand_abdeckung_und_keine_falschen_prozentchancen():
     assert "21.12.2026" in html and "1,50 %" in html
     assert "USD, GBP, CHF, AUD, NZD, CAD" in html
     assert "20.12.2026 13:00" in html  # tats\u00e4chliche Pr\u00fcfung in deutscher Zeit
-    assert "nicht automatisch vollst\u00e4ndig" in html
+    assert "Nicht eindeutig lesbare" in html
     assert "Bisherige Ampel" not in html
 
 

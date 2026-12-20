@@ -7,3 +7,5 @@ plotly
 pytest
 openpyxl
 xlrd
+
+pypdf==7.4.2

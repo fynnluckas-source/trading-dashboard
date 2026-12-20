@@ -27,6 +27,7 @@ import umfeld
 import vorwaerts
 import vorwaerts_ampel
 import vorwaerts_realzins
+import zins_update
 import zinsen
 
 
@@ -214,6 +215,10 @@ def main():
         print(f"::warning::Erwartungen ({type(e).__name__})")
     for hinweis in ff_status["erwartung_warn"]:
         print(f"::warning::{hinweis}")
+    try:
+        zins_update.aktualisieren()
+    except Exception as e:
+        print(f"::warning::Beschlussaktualisierung ausgefallen ({type(e).__name__})")
     ziel, daten = build_seite.baue(quellen, ff_status, ausfaelle, speichern=True)
     # Nach dem Seitenbau sind auch neue Meldungen des laufenden Abrufs belegt.
     if not daten["stand_fehler"] and not any(x.startswith("Historisch") for x in ausfaelle):
