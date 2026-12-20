@@ -18,8 +18,8 @@ Regel für verfuegbar_ab (ein Wert zählt für ein Signal am Tag T, wenn verfueg
   BIS real effektiv           Monatsende + 35 Tage
 
 Lücken, die bekannt sind:
-  Neuseeland hat keine frei abrufbare tägliche 2-Jahres-Rendite (die RBNZ sperrt automatische Abrufe). Dafür gibt es
-  3-Monats-Zins und 10-Jahres-Rendite monatlich von der OECD.
+  NZD bleibt gemäß Prüfprotokoll bei OECD 3M und 10J (monatlich). RBNZ B2 über NZ Economic Data
+  wird seit 20.12.2026 separat in nzd_daten.py archiviert und noch nicht als Signal verwendet.
   Großbritannien fehlt beim 3-Monats-Zins der OECD (Reihe endet Februar 2026, deshalb nicht übernommen).
 
 Start:  .venv/Scripts/python.exe fx_daten.py          (tägliches Nachladen, große Archive bleiben wie gespeichert)
@@ -595,6 +595,13 @@ def lade(voll=False):
             ergebnis[name] = df
         except Exception as e:
             LETZTE_FEHLER.append((name, str(e)))
+    # Forschungsarchiv bleibt getrennt von Leitzinsen und Renditen der Ampel.
+    import nzd_daten
+    try:
+        ergebnis["NZD Forschung"] = nzd_daten.aktualisieren()
+        LETZTE_FEHLER.extend(("NZD Forschung " + r, e) for r, e in nzd_daten.LETZTE_FEHLER)
+    except Exception as e:
+        LETZTE_FEHLER.append(("NZD Forschung", str(e)))
     return ergebnis
 
 

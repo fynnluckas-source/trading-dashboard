@@ -162,11 +162,17 @@ def umfeld():
         zeige(name, f"Stand {datum.date()}, seither {luecke} abgeschlossene Tage (Mo bis Fr)", status, alter)
 
 
+def nzd_forschung():
+    import nzd_daten
+    for q in nzd_daten.quellenstand(tag=HEUTE):
+        zeige("NZD " + q["reihe"], q["text"], q["status"].ljust(4), q["alter"])
+
+
 def alle():
     """Prüft alle Quellen und gibt die Einzelergebnisse zurück (Liste von Wörterbüchern)."""
     ERGEBNISSE.clear()
     DETAILS.clear()
-    for f in (cot, yahoo, fred, bis, ezb_eurostat, umfeld):
+    for f in (cot, yahoo, fred, bis, ezb_eurostat, umfeld, nzd_forschung):
         try:
             f()
         except Exception as e:  # eine kaputte Prüfung darf die anderen nicht stoppen

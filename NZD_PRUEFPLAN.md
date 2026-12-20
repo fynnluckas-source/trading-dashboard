@@ -63,3 +63,23 @@ statt Wiederverwendung einer Tranche. Historischer Abschnitt bereits untersucht,
 revidierte Daten und geschÃ¤tzte VerÃ¶ffentlichungen: Forschungsstatus in jedem Fall.
 Keine automatische Umstellung selbst bei positiver Untergrenze.
 Eine Umstellung benÃ¶tigt gesonderten belastbaren Nachweis und Regelversion.
+
+
+## Ergebnis vom 20.12.2026 (nach der Auswertung)
+
+Regeln vorab in Commit 59a5741 festgeschrieben. Ausgabe nzd_vergleich.json und
+nzd_vergleich_wochen_lag0.csv / lag7.csv. 778 abschließbare Signalwochen, davon
+608 gemeinsam auswertbar. 170 ausgeschlossen: 118 veraltete Endpunkte,
+30 fehlende Referenzen, 22 Lücken innerhalb des Dreimonatsfensters.
+
+Hauptrechnung: netto je unabhängiger Vierwochenkohorte 3M -0,0370 %, 2J -0,0490 %.
+Gepaarte Differenz -0,01194 Prozentpunkte auf gemeinsamen Wochen. Untergrenze
+auf dem Kalenderwochenraster -0,04672 Prozentpunkte. Zusätzliche sieben Tage:
+Differenz -0,00519 Prozentpunkte, Untergrenze -0,03730. Kein belegter Vorteil.
+Kein Jahresertrag und keine echte Kontokurve. Die beiden Varianten der
+Verfügbarkeitsannahme können unterschiedliche gemeinsame Wochen enthalten.
+
+206 Wochen mit mindestens einer geänderten Ampel, davon 144 mit geändertem NZD.
+Mehr Änderungen sind kein Qualitätsnachweis. Die produktive 3M-Regel bleibt.
+Das Archiv kann weiter täglich Quellenzugang und tatsächliche Sichtungen sammeln.
+Es ersetzt keine fehlenden echten historischen Versionsstände.

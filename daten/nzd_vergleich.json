@@ -1,0 +1,47 @@
+{
+  "regel": "NZD-N1",
+  "status": "Forschung, kein Umstellungsnachweis",
+  "erfasst_utc": "2026-12-20T11:58:40.593223+00:00",
+  "zeitraum": [
+    "2011-01-01",
+    "2025-12-31"
+  ],
+  "entscheidung": "OECD-3M unverÃ¤ndert; echte historische VerÃ¶ffentlichungsstÃ¤nde fehlen",
+  "quellen": "RBNZ B2 via NZ Economic Data",
+  "varianten": [
+    {
+      "zusaetzliche_verzoegerung_tage": 0,
+      "kalenderwochen": 778,
+      "gemeinsame_wochen": 608,
+      "ausgeschlossen": {
+        "letzter_wert_veraltet": 118,
+        "referenz_fehlt": 30,
+        "luecke_im_fenster": 22
+      },
+      "3M_netto_pro_kohorte_pct": -0.03701193741161923,
+      "2J_netto_pro_kohorte_pct": -0.048952211463778025,
+      "differenz_gemeinsam_prozentpunkte": -0.011940274052158781,
+      "differenz_kalender_prozentpunkte": -0.009331216739990413,
+      "untergrenze_kalender_prozentpunkte": -0.0467222337640801,
+      "wochen_mit_ampelaenderung": 206,
+      "NZD_ampelaenderungen": 144
+    },
+    {
+      "zusaetzliche_verzoegerung_tage": 7,
+      "kalenderwochen": 778,
+      "gemeinsame_wochen": 608,
+      "ausgeschlossen": {
+        "letzter_wert_veraltet": 118,
+        "referenz_fehlt": 30,
+        "luecke_im_fenster": 22
+      },
+      "3M_netto_pro_kohorte_pct": -0.03748699658619339,
+      "2J_netto_pro_kohorte_pct": -0.04267473251378331,
+      "differenz_gemeinsam_prozentpunkte": -0.005187735927589913,
+      "differenz_kalender_prozentpunkte": -0.004054168951124251,
+      "untergrenze_kalender_prozentpunkte": -0.03729579729770876,
+      "wochen_mit_ampelaenderung": 204,
+      "NZD_ampelaenderungen": 137
+    }
+  ]
+}
