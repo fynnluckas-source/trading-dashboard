@@ -246,6 +246,7 @@ babe22187e83,2026-12-23T13:30:00Z,USD,mittel,Final GDP Price Index q/q,,1.9%,1.9
 ee86545d653e,2026-12-23T13:30:00Z,USD,hoch,Final GDP q/q,,4.3%,4.3%,https://www.forexfactory.com/calendar/28-us-final-gdp-qq
 69238580666b,2026-12-23T13:30:00Z,USD,niedrig,Personal Income m/m,,0.3%,0.7%,https://www.forexfactory.com/calendar/360-us-personal-income-mm
 65c53de6e205,2026-12-23T13:30:00Z,USD,niedrig,Personal Spending m/m,,0.3%,0.3%,https://www.forexfactory.com/calendar/356-us-personal-spending-mm
+25a9fc04a5c1,2026-12-23T13:30:00Z,USD,niedrig,Unemployment Claims,,190K,181K,https://www.forexfactory.com/calendar/11-us-unemployment-claims
 d8d9fa73a634,2026-12-23T15:00:00Z,USD,niedrig,New Home Sales,,655K,701K,https://www.forexfactory.com/calendar/231-us-new-home-sales
 aaf30bc7b975,2026-12-23T15:30:00Z,USD,niedrig,Crude Oil Inventories,,-0.9M,-2.1M,https://www.forexfactory.com/calendar/10-us-crude-oil-inventories
 5167c0882136,2026-12-23T17:00:00Z,USD,niedrig,Natural Gas Storage,,-100B,-55B,https://www.forexfactory.com/calendar/26-us-natural-gas-storage
@@ -253,7 +254,6 @@ aaf30bc7b975,2026-12-23T15:30:00Z,USD,niedrig,Crude Oil Inventories,,-0.9M,-2.1M
 b5dbae204f86,2026-12-23T23:50:00Z,JPY,niedrig,SPPI y/y,,4.0%,4.2%,https://www.forexfactory.com/calendar/176-jn-sppi-yy
 9e4a31ee5fbc,2026-12-24T01:05:00Z,JPY,hoch,BOJ Gov Ueda Speaks,,,,https://www.forexfactory.com/calendar/892-jn-boj-gov-ueda-speaks
 28c5fdac962f,2026-12-24T07:02:00Z,EUR,feiertag,German Bank Holiday,,,,https://www.forexfactory.com/calendar/391-ge-bank-holiday
-5c21e4ac80b2,2026-12-24T13:30:00Z,USD,niedrig,Unemployment Claims,,190K,181K,https://www.forexfactory.com/calendar/11-us-unemployment-claims
 4f6bebb6182c,2026-12-24T20:00:00Z,NZD,feiertag,Bank Holiday,,,,https://www.forexfactory.com/calendar/395-nz-bank-holiday
 d9ad4b07450f,2026-12-24T21:00:00Z,AUD,feiertag,Bank Holiday,,,,https://www.forexfactory.com/calendar/394-au-bank-holiday
 7d61309f8359,2026-12-24T23:30:00Z,JPY,mittel,Tokyo Core CPI y/y,,3.2%,2.9%,https://www.forexfactory.com/calendar/175-jn-tokyo-core-cpi-yy
