@@ -1,8 +1,8 @@
-"""NZD-Forschungsdaten. Kein Eingang in A1/W1 oder bestehende PrÃ¼fungen.
+"""NZD-Forschungsdaten. Kein Eingang in A1/W1 oder bestehende Prüfungen.
 
 Quelle: Reserve Bank of New Zealand (Quelle und Copyright-Inhaber), B2,
-bezogen Ã¼ber NZ Economic Data. Siehe NZD_PRUEFPLAN.md.
-Beobachtung, geschÃ¤tzte VerfÃ¼gbarkeit und tatsÃ¤chlicher Abruf bleiben getrennt.
+bezogen über NZ Economic Data. Siehe NZD_PRUEFPLAN.md.
+Beobachtung, geschätzte Verfügbarkeit und tatsächlicher Abruf bleiben getrennt.
 """
 import io
 import os
@@ -31,10 +31,10 @@ def parse(text, reihe, zeit=None):
     zeit = zeit.tz_localize("UTC") if zeit.tzinfo is None else zeit.tz_convert("UTC")
     d = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False)
     if list(d.columns) != ["date", REIHEN[reihe]] or d.empty:
-        raise ValueError("CSV-Schema geÃ¤ndert oder leer")
+        raise ValueError("CSV-Schema geändert oder leer")
     tage = pd.to_datetime(d["date"], format="%Y-%m-%d", errors="raise")
     if tage.duplicated().any() or (tage > zeit.tz_localize(None).normalize()).any():
-        raise ValueError("Doppelte oder zukÃ¼nftige Beobachtungstage")
+        raise ValueError("Doppelte oder zukünftige Beobachtungstage")
     raw = d.iloc[:, 1].str.strip()
     fehlt = raw.isin(["", ".", "..", "-", "NA", "NaN", "null"])
     werte = pd.to_numeric(raw.mask(fehlt), errors="raise")
@@ -63,13 +63,13 @@ def stand(archiv):
 
 
 def ergaenze(archiv, neu):
-    """Revisionen anhÃ¤ngen. UnverÃ¤nderte Werte behalten die erste Sichtung."""
+    """Revisionen anhängen. Unveränderte Werte behalten die erste Sichtung."""
     alt = stand(archiv)
     reihe = neu.reihe.iloc[0]
     alt = alt[alt.reihe == reihe]
     if len(alt):
         if not set(alt.datum).issubset(set(neu.datum)):
-            raise ValueError("Antwort verkÃ¼rzt oder frÃ¼here Beobachtungen fehlen; Archiv erhalten")
+            raise ValueError("Antwort verkürzt oder frühere Beobachtungen fehlen; Archiv erhalten")
         vorher = alt.set_index("datum").wert
         wert_alt = neu.datum.map(vorher)
         neu = neu[wert_alt.isna() | ~np.isclose(neu.wert, wert_alt, atol=1e-10, rtol=0)]
@@ -115,7 +115,7 @@ def aktualisieren(pfad=None, status_pfad=None, zeit=None):
                           "letzter_tag": letzte.datum.strftime("%Y-%m-%d") if letzte is not None else "",
                           "wert": float(letzte.wert) if letzte is not None else np.nan,
                           "fehler": fehler})
-    # Jede Reihe unabhÃ¤ngig; bei Fehler alte Beobachtungen behalten.
+    # Jede Reihe unabhängig; bei Fehler alte Beobachtungen behalten.
     if len(archiv):
         atomar(archiv, pfad)
     atomar(pd.DataFrame(meldungen), status_pfad)
@@ -146,13 +146,13 @@ def quellenstand(tag=None, pfad=None, status_pfad=None):
         if not ok:
             text += "; letzter Abruf fehlgeschlagen, Archiv erhalten"
         elif not frisch_geprueft:
-            text += "; AbrufprÃ¼fung Ã¼berfÃ¤llig"
+            text += "; Abrufprüfung überfällig"
         aus.append({"reihe": reihe, "status": status, "text": text, "alter": alter})
     return aus
 
 
 def aenderung(d, freitag, zusatz_tage=0):
-    """Nur ForschungsrÃ¼ckrechnung; keine echten historischen DatenstÃ¤nde behaupten."""
+    """Nur Forschungsrückrechnung; keine echten historischen Datenstände behaupten."""
     f = pd.Timestamp(freitag)
     g = d[(d.reihe == "2J") & ((d.verfuegbar_geschaetzt + pd.Timedelta(days=zusatz_tage)) <= f)].sort_values("datum")
     if g.empty:

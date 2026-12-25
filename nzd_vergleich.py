@@ -21,7 +21,7 @@ def variante(alt, wert):
 
 
 def kohorte(R, freitag, scores):
-    """4 Kalenderwochen, vollstÃ¤ndig geschlossene, unabhÃ¤ngige Kohorte."""
+    """4 Kalenderwochen, vollständig geschlossene, unabhängige Kohorte."""
     idx = pd.DatetimeIndex([freitag])
     a = int(ps.einstiege(idx, R.index).iloc[0])
     b = int(ps.ausstiege(idx, R.index, 4).iloc[0])
@@ -43,7 +43,7 @@ def vergleichen(fak, daten, R, zusatz=0):
         wert, grund = nz.aenderung(daten, f, zusatz)
         if grund == "ok" and not np.isfinite(alt.loc["NZD", "zinsrichtung_roh"]):
             grund = "3M_fehlt"
-        # Keine spÃ¤teren Kursdaten fÃ¼r Ausstiege nach 2025 verwenden.
+        # Keine späteren Kursdaten für Ausstiege nach 2025 verwenden.
         basis = kohorte(R, f, alt.score)
         if basis is None:
             grund = "ausstieg_nach_2025"
@@ -85,13 +85,13 @@ def main():
     args = parser.parse_args()
     daten = nz.stand(nz.lies())
     if daten.empty:
-        raise ValueError("Zuerst nzd_daten.py ausfÃ¼hren")
+        raise ValueError("Zuerst nzd_daten.py ausführen")
     print("H2-Faktoren 2011-2025 nur im Speicher berechnen ...", flush=True)
     fak = fk.historie(ab="2011-01-01", bis=ENDE)
     R, _, _ = ps.tagesrenditen(fx.lies_kurse().loc[:ENDE], fx.lies_leitzinsen().loc[:ENDE])
     aus = {"regel": "NZD-N1", "status": "Forschung, kein Umstellungsnachweis",
            "erfasst_utc": nz.jetzt().isoformat(), "zeitraum": ["2011-01-01", ENDE],
-           "entscheidung": "OECD-3M unverÃ¤ndert; echte historische VerÃ¶ffentlichungsstÃ¤nde fehlen",
+           "entscheidung": "OECD-3M unverändert; echte historische Veröffentlichungsstände fehlen",
            "quellen": nz.QUELLE, "varianten": []}
     p = Path(args.ausgabe)
     p.parent.mkdir(parents=True, exist_ok=True)

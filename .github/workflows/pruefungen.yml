@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}   # neuester Stand, falls dieser Lauf hinter einem anderen gewartet hat
 
       - uses: actions/setup-python@v7
         with:
@@ -44,7 +46,8 @@ jobs:
           git add daten/pruefung*.json daten/pruefungen_verlauf.csv daten/pruefungen_archiv
           if ! git diff --cached --quiet; then
             git commit -m "Jährliche Prüfungen $(date -u +%F)"
-            git push
+            # Wurde während des Laufs Code hochgeladen, die Daten obendrauf setzen. Bei einem echten Konflikt bricht der Lauf ab.
+            git push || { git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push; }
           fi
 
       - name: Seite neu bauen lassen

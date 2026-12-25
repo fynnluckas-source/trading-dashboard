@@ -18,7 +18,7 @@ def test_termine_sortiert_gueltig_und_keine_wochenenden():
     for m, ts in k.TERMINE.items():
         d = [pd.Timestamp(t) for t in ts]          # wirft bei ungültigem Datum
         assert d == sorted(d) and len(set(d)) == len(d), m
-        assert all(x.dayofweek < 5 for x in d), m  # Zinsentscheide fallen auf Werktage
+        assert all(x.day_of_week < 5 for x in d), m  # Zinsentscheide fallen auf Werktage
 
 
 def test_naechste_heute_zaehlt_mit():
@@ -63,7 +63,7 @@ def test_ereignisse_enthalten_zins_und_daten_sortiert():
 def test_datentermine_gueltig_werktage_und_bekannte_typen():
     for t, m, typ, text in k.DATEN_TERMINE:
         assert m in k.NOTENBANKEN and typ in ("inflation", "arbeit") and text
-        assert pd.Timestamp(t).dayofweek < 5, (t, m)
+        assert pd.Timestamp(t).day_of_week < 5, (t, m)
 
 
 def test_berechne_hat_ereignisse():

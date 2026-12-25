@@ -17,7 +17,7 @@ def wochenstaende(archiv, freitage, *, modus):
     if modus not in ("historisch", "vorwaerts"):
         raise ValueError("Modus explizit historisch oder vorwaerts wählen")
     tage = pd.DatetimeIndex(freitage)
-    if tage.empty or (tage.weekday != 4).any() or not tage.equals(tage.normalize()) or tage.tz is not None:
+    if tage.empty or (tage.day_of_week != 4).any() or not tage.equals(tage.normalize()) or tage.tz is not None:
         raise ValueError("Freitage als UTC-Kalenderdaten ohne Uhrzeit erwartet")
     if modus == "historisch" and tage.max().year > 2025:
         raise ValueError("Historische Annahmen nur bis Ende 2025")

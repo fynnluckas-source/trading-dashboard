@@ -39,7 +39,7 @@ def test_revision_anhaengen_und_unveraenderte_sichtung_behalten():
 
 
 def test_verkuerzte_antwort_wird_abgelehnt():
-    with pytest.raises(ValueError, match="verkÃ¼rzt"):
+    with pytest.raises(ValueError, match="verkürzt"):
         n.ergaenze(parsed(), parsed(rows="2026-12-17,3.83\n"))
 
 
@@ -67,7 +67,7 @@ def test_nur_geschaetzt_verfuegbare_werte_und_keine_zukunft():
     d = serie()
     v, grund = n.aenderung(d, "2024-04-19")
     assert grund == "ok" and np.isfinite(v)
-    # Noch nicht verfÃ¼gbare Werte dÃ¼rfen auch mit extremem Wert nichts Ã¤ndern.
+    # Noch nicht verfügbare Werte dürfen auch mit extremem Wert nichts ändern.
     d.loc[d.verfuegbar_geschaetzt > "2024-04-19", "wert"] = 20
     assert n.aenderung(d, "2024-04-19")[0] == v
     assert n.aenderung(d, "2024-01-01")[1] == "noch_nicht_verfuegbar"

@@ -42,7 +42,7 @@ def datum(s):
 
 def tag(s):
     t = pd.Timestamp(s)
-    return f"{WOCHENTAG[t.dayofweek]} {t.strftime('%d.%m.%Y')}"
+    return f"{WOCHENTAG[t.day_of_week]} {t.strftime('%d.%m.%Y')}"
 
 
 def aktualisieren():

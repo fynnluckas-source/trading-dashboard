@@ -26,7 +26,7 @@ def test_tagesrendite_mit_carry():
     R, spot, carry = ps.tagesrenditen(k, z)
     assert spot.loc["2026-01-05", "GBP"] == pytest.approx(np.log(2))
     assert carry.loc["2026-01-02", "AUD"] == pytest.approx(0.036 / 360)                     # 1 Kalendertag
-    montag = R.index[R.index.weekday == 0][0]
+    montag = R.index[R.index.day_of_week == 0][0]
     assert carry.loc[montag, "AUD"] == pytest.approx(3 * 0.036 / 360)                       # Wochenende zählt mit
     assert (R["USD"] == 0).all()
 

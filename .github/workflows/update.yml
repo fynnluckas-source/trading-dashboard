@@ -54,7 +54,8 @@ jobs:
           git add daten/*.csv daten/zinsbeschluesse.json daten/zinsstatus.json
           if ! git diff --cached --quiet; then
             git commit -m "Daten aktualisiert $(date -u +%F)"
-            git push
+            # Wurde während des Laufs Code hochgeladen, die Daten obendrauf setzen. Bei einem echten Konflikt bricht der Lauf ab.
+            git push || { git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push; }
           fi
 
       - uses: actions/setup-node@v7

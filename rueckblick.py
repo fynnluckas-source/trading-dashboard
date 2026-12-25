@@ -44,7 +44,7 @@ def protokolliere(vorher, nachher):
         return
     a = vorher.set_index(KEY)
     b = nachher.set_index(KEY)
-    diff = a.join(b, how="outer", rsuffix="_neu")
+    diff = a.join(b.add_suffix("_neu"), how="outer")
     diff = diff[diff.wert.ne(diff.wert_neu) & ~(diff.wert.isna() & diff.wert_neu.isna())]
     if diff.empty:
         return

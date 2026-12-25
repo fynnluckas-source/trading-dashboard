@@ -125,7 +125,7 @@ def reicht_bis(df):
     if df is None or df.empty:
         return None
     letzter = pd.to_datetime(df["zeit_utc"], utc=True).dt.tz_convert("Europe/Berlin").max().tz_localize(None).normalize()
-    return letzter + pd.Timedelta(days=(5 - letzter.dayofweek) % 7)
+    return letzter + pd.Timedelta(days=(5 - letzter.day_of_week) % 7)
 
 
 def fuer_seite(heute=None, df=None, status=None):
@@ -135,8 +135,8 @@ def fuer_seite(heute=None, df=None, status=None):
         return None
     h = pd.Timestamp(heute or datetime.now(timezone.utc).date())
     # einen Tag Rand auf beiden Seiten, weil die Seite nach deutschem Datum filtert und UTC eine Stunde zurückliegt
-    von = (h - pd.Timedelta(days=h.dayofweek + 8)).strftime("%Y-%m-%d")
-    bis = (h + pd.Timedelta(days=15 - h.dayofweek)).strftime("%Y-%m-%d")
+    von = (h - pd.Timedelta(days=h.day_of_week + 8)).strftime("%Y-%m-%d")
+    bis = (h + pd.Timedelta(days=15 - h.day_of_week)).strftime("%Y-%m-%d")
     t = df[(df["zeit_utc"] >= von) & (df["zeit_utc"] < bis)]
     felder = ["zeit_utc", "waehrung", "impact", "titel", "zeit_text", "forecast", "previous", "url"]
     return {"felder": felder, "termine": [list(z) for z in t[felder].itertuples(index=False)],
