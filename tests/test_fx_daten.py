@@ -158,3 +158,61 @@ def test_echte_dateien_sind_vollstaendig():
     assert (k["verfuegbar_ab"] == k.index).all() and len(k.columns) == 8
     l = f.lies_leitzinsen()
     assert list(l.columns[1:]) == f.WAEHRUNGEN and ((l["verfuegbar_ab"] - l.index).dt.days == 2).all()
+
+
+def _leitzins_umgebung(monkeypatch, tmp_path, bis=None, ezb=None):
+    """Gespeicherte Datei bis 15.12., USD wird von der Notenbank bis 21.12. verlängert. bis/ezb = None bedeutet Ausfall."""
+    import zinsen
+    tage = pd.date_range("2026-11-01", "2026-12-15", name="datum")
+    alt = pd.DataFrame({w: float(i) for i, w in enumerate(f.WAEHRUNGEN, 1)}, index=tage)
+    alt.insert(0, "verfuegbar_ab", alt.index + pd.Timedelta(days=2))
+    pfad = tmp_path / "l.csv"
+    alt.to_csv(pfad, date_format="%Y-%m-%d")
+    monkeypatch.setattr(f, "PFAD_LEITZINS", pfad)
+    monkeypatch.setattr(f, "LETZTE_FEHLER", [])
+
+    def bis_holen(_):
+        if bis is None:
+            raise RuntimeError("503")
+        return bis
+    monkeypatch.setattr(zinsen, "lade_bis", bis_holen)
+
+    def get(url, **kw):
+        if "newyorkfed" in url:
+            return type("R", (), {"text": "USD"})()
+        if "ecb.europa.eu" in url and ezb is not None:
+            return type("R", (), {"text": ezb})()
+        raise RuntimeError("504")
+    monkeypatch.setattr(f, "_get", get)
+    monkeypatch.setattr(f, "parse_nyfed", lambda t: pd.Series(1.0, index=pd.date_range("2026-11-20", "2026-12-20")).combine_first(
+        pd.Series(1.25, index=pd.date_range("2026-12-21", "2026-12-21"))))
+    return alt
+
+
+EZB = "TIME_PERIOD,OBS_VALUE\n2026-12-01,2.5\n2026-12-23,2.75\n"
+
+
+def test_leitzinsen_bis_ausfall_notenbanken_verlaengern_trotzdem(monkeypatch, tmp_path):
+    alt = _leitzins_umgebung(monkeypatch, tmp_path, ezb=EZB)
+    df = f.lade_leitzinsen(start="2026-11-01", heute="2026-12-25")
+    assert df["USD"].dropna().index[-1] == pd.Timestamp("2026-12-21") and df["USD"].dropna().iloc[-1] == 1.25
+    assert df.at[pd.Timestamp("2026-12-23"), "EUR"] == 2.75
+    for w in ("GBP", "JPY", "CHF", "NZD"):                      # ohne eigene Reihe: exakt der alte Stand, nichts erfunden
+        pd.testing.assert_series_equal(df[w].dropna(), alt[w], check_freq=False)
+    assert ((df["verfuegbar_ab"] - df.index).dt.days == 2).all()
+    assert "Leitzinsen BIS" in [n for n, _ in f.LETZTE_FEHLER] and "Leitzinsen EZB" not in [n for n, _ in f.LETZTE_FEHLER]
+
+
+def test_leitzinsen_ezb_ausfall_haelt_bis_nicht_auf(monkeypatch, tmp_path):
+    neu = pd.DataFrame({c: 9.0 for c in f.BIS_CODE.values()}, index=pd.date_range("2026-11-01", "2026-12-18"))
+    alt = _leitzins_umgebung(monkeypatch, tmp_path, bis=neu)
+    df = f.lade_leitzinsen(start="2026-11-01", heute="2026-12-25")
+    assert df.at[pd.Timestamp("2026-12-18"), "JPY"] == 9.0
+    pd.testing.assert_series_equal(df["EUR"].dropna(), alt["EUR"], check_freq=False)
+
+
+def test_leitzinsen_ohne_gespeicherte_datei_bleibt_der_ausfall_sichtbar(monkeypatch, tmp_path):
+    _leitzins_umgebung(monkeypatch, tmp_path, ezb=EZB)
+    monkeypatch.setattr(f, "PFAD_LEITZINS", tmp_path / "fehlt.csv")
+    with pytest.raises(RuntimeError):
+        f.lade_leitzinsen(start="2026-11-01", heute="2026-12-25")

@@ -224,7 +224,9 @@ def quelle_fehler(w, k):
         gruppe = "Makro" if k in ("inflation", "arbeit") else "OECD"
         return (gruppe, f"{gruppe} {fx.BIS_CODE[w]} {MAKRO[k]}")
     if k in ("carry", "zb"):
-        return ("FX", "Leitzinsen", f"Leitzins {w} direkt")
+        # Bei einem BIS-Ausfall sind nur die Währungen betroffen, die keine eigene Notenbankreihe haben
+        eigene = {"EUR": "Leitzinsen EZB"}.get(w, "" if w in ("USD", "CAD", "AUD") else "Leitzinsen BIS")
+        return tuple(x for x in ("FX", "Leitzinsen", f"Leitzins {w} direkt", eigene) if x)
     if k == "zinsrichtung":
         return ("FX", "Renditen", f"Renditen {RENDITE[w]}")
     return {"saison": ("Tageskurse", f"Tageskurse {fk.MARKT[w]}"), "cot": ("COT legacy", "COT tff"),

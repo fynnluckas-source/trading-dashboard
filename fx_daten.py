@@ -214,9 +214,26 @@ def lade_leitzinsen(start=START, heute=None):
     import zinsen
     heute = pd.Timestamp(heute) if heute is not None else _heute()
     vorlauf = (pd.Timestamp(start) - pd.DateOffset(years=1)).strftime("%Y-%m-%d")    # damit am Starttag jeder Zins schon feststeht
-    bis = zinsen.lade_bis(vorlauf).rename(columns={v: k for k, v in BIS_CODE.items()})
+    # Fällt BIS oder EZB aus, dient die gespeicherte Datei als Grundlage. Die im Prüfprotokoll vorgesehene Verlängerung
+    # durch die Notenbanken läuft dann trotzdem. Erfundene oder fortgeschriebene Tage entstehen dabei nicht.
+    alt = lies_leitzinsen() if PFAD_LEITZINS.exists() else None
+    try:
+        bis = zinsen.lade_bis(vorlauf).rename(columns={v: k for k, v in BIS_CODE.items()})
+    except Exception as e:
+        if alt is None:
+            raise
+        LETZTE_FEHLER.append(("Leitzinsen BIS", str(e)))
+        bis = alt
     reihen = {w: bis[w].dropna() for w in WAEHRUNGEN}
-    reihen["EUR"] = parse_ezb_reihe(_get(URL["ezb_einlage"].format(start=vorlauf)).text)
+    try:
+        reihen["EUR"] = parse_ezb_reihe(_get(URL["ezb_einlage"].format(start=vorlauf)).text)
+        if reihen["EUR"].empty:
+            raise ValueError("EZB-Einlagesatz: keine Werte")
+    except Exception as e:
+        if alt is None:
+            raise
+        LETZTE_FEHLER.append(("Leitzinsen EZB", str(e)))
+        reihen["EUR"] = alt["EUR"].dropna()
     direkt = {
         "USD": lambda: parse_nyfed(_get(URL["nyfed"]).text),
         "CAD": lambda: parse_valet(_get(URL["boc_leitzins"]).text, ["V39079"])["V39079"].dropna(),

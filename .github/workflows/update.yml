@@ -106,8 +106,8 @@ jobs:
         with:
           artifact_name: pages-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: Lauf als fehlgeschlagen markieren, wenn eine Quelle kaputt war
+      - name: Lauf als fehlgeschlagen markieren, wenn etwas zu tun ist
         if: steps.update.outcome == 'failure'
         run: |
-          echo "::error::Mindestens eine Datenquelle war kaputt, siehe Schritt 'Daten holen und Seite bauen'. Die Seite wurde trotzdem veröffentlicht."
+          echo "::error::Eine Berechnung ist abgebrochen oder Daten der Ampel sind überfällig, siehe 'Probleme' im Schritt 'Daten holen und Seite bauen'. Die Seite wurde trotzdem veröffentlicht."
           exit 1

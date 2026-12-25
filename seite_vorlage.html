@@ -229,7 +229,7 @@
     <button data-reiter="journal" role="tab">Journal</button>
   </nav>
 
-  <section data-panel="uebersicht"><div id="fundamental"></div><h2>Hintergrund</h2><div class="hgl">__UMFELD____ZINSBESCHLUESSE__</div></section>
+  <section data-panel="uebersicht"><div id="fundamental"></div><h2>Hintergrund</h2><div class="hgl">__UMFELD____ZINSBESCHLUESSE__<div id="nebenquellen"></div></div></section>
   <section data-panel="paare" hidden><div id="paareListe"></div></section>
   <section data-panel="termine" hidden><div id="kalender"></div></section>
   <section data-panel="vorwaerts" hidden><div id="vorwaerts"></div></section>
@@ -245,13 +245,20 @@ function hinweise() {
   const h = [];
   const stunden = (Date.now() - new Date(DATA.gebaut_iso).getTime()) / 36e5;
   if (stunden > 36) h.push(`Die Seite wurde zuletzt vor ${Math.round(stunden)} Stunden aktualisiert. Der tägliche Lauf bei GitHub ist vermutlich ausgefallen (GitHub, Reiter „Actions“ prüfen).`);
-  if (DATA.ausfaelle?.length) h.push("Abruf oder Prüfung gestört · " + DATA.ausfaelle.map(ptEsc).join(", ") + ". Betroffene Reihen können ältere Werte enthalten.");
+  // Nebenquellen fließen nicht in die Ampel ein. Sie stehen unten im Hintergrund statt über der Ampel.
+  const nebenAusfall = (DATA.ausfaelle || []).filter(x => /^(NZD Forschung|Zinsen US2Y)/.test(x));
+  const ausfaelle = (DATA.ausfaelle || []).filter(x => !nebenAusfall.includes(x));
+  if (ausfaelle.length) h.push("Abruf oder Prüfung gestört · " + ausfaelle.map(ptEsc).join(", ") + ". Betroffene Reihen können ältere Werte enthalten.");
   if (DATA.stand_fehler) h.push("Die Datenstände konnten nicht bestätigt werden. Die bisherige Ampel kann veraltet sein.");
   const kritisch = (DATA.quellen || []).filter(q => q.status === "ROT");
-  const umfeldRot = kritisch.filter(q => q.quelle.startsWith("Umfeld ")).map(q => q.quelle.slice(7));
-  if (umfeldRot.length) h.push(`Marktumfeld · Daten fehlen oder sind veraltet bei ${umfeldRot.join(", ")}. Die Währungsampel bleibt davon unabhängig.`);
-  const rot = kritisch.filter(q => !q.quelle.startsWith("Umfeld ")).map(q => q.quelle);
+  const neben = q => /^(Umfeld|NZD) /.test(q.quelle);
+  const nebenRot = kritisch.filter(neben);
+  const rot = kritisch.filter(q => !neben(q)).map(q => q.quelle);
   if (rot.length) h.push(`Diese Quellen konnten beim letzten Lauf nicht geladen werden: ${rot.join(", ")}. Die Einstufung nutzt dort den letzten bekannten Wert. Meist klappt es beim nächsten Lauf wieder.`);
+  const namen = [...new Set([...nebenAusfall, ...nebenRot.map(q => q.quelle)])];
+  document.getElementById("nebenquellen").innerHTML = namen.length ? `<details class="hg"><summary><span class="hg-n">Nebenquellen</span>
+    <span class="hg-k">${namen.length === 1 ? "1 Quelle" : namen.length + " Quellen"} gestört, ohne Einfluss auf die Ampel</span></summary>
+    <div class="karte kurz">${namen.map(n => { const q = nebenRot.find(x => x.quelle === n); return `<div>${ptEsc(n)}${q ? " · " + ptEsc(q.text) : " · Abruf fehlgeschlagen, alte Werte bleiben"}</div>`; }).join("")}</div></details>` : "";
   document.getElementById("hinweise").innerHTML = h.map(t => `<div class="karte warn" style="margin-top:10px">${t}</div>`).join("");
 }
 

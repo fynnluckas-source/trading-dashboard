@@ -2,12 +2,14 @@
 
 Wird von GitHub Actions jeden Tag gestartet (siehe .github/workflows/update.yml).
 Die Seite wird IMMER gebaut. Ist eine Quelle kaputt, steht sie rot auf der Seite, die alten Daten bleiben erhalten.
-Endet mit Fehlercode 1, wenn etwas kaputt ist, damit GitHub eine Mail schickt.
+Endet nur dann mit Fehlercode 1 (GitHub schickt eine Mail), wenn etwas zu tun ist (seit 25.12.2026, siehe alarm.py):
+eine Berechnung ist abgebrochen oder ein Faktor der Ampel ist überfällig. Ein kurzer Ausfall einer Quelle ist nur ein Hinweis.
 """
 import sys
 
 import pandas as pd
 
+import alarm
 import ampel_foto
 import build_seite
 import check_quellen
@@ -33,7 +35,8 @@ import zinsen
 
 def main():
     fred_daten.neuer_lauf()
-    fehler = []
+    fehler = []     # Alarm: der Lauf wird rot
+    hinweise = []   # nur Hinweis: Quelle ausgefallen, die alten Werte bleiben. Zu alte Werte meldet alarm.ueberfaellig()
     ausfaelle = []  # Nur bekannte Reihennamen, keine technischen Fehlermeldungen an die Seite.
     for art in config.CFTC_DATASETS:
         try:
@@ -41,52 +44,52 @@ def main():
             print(f"COT {art}: {len(df)} Zeilen bis {df['datum'].max().date()}")
         except Exception as e:
             ausfaelle.append(f"COT {art}")
-            fehler.append(f"COT {art} konnte nicht geladen werden: {e}")
-            print(f"::error::{fehler[-1]}")
+            hinweise.append(f"COT {art} konnte nicht geladen werden: {e}")
+            print(f"::warning::{hinweise[-1]}")
 
     try:
         probleme = []
         k = kurse.lade(neu=True, fehler=probleme)
         for problem in probleme:
             ausfaelle.append("Tageskurse " + problem.split()[0])
-            fehler.append(f"Tageskurse aus Archiv: {problem}")
-            print(f"::warning::{fehler[-1]}")
+            hinweise.append(f"Tageskurse aus Archiv: {problem}")
+            print(f"::warning::{hinweise[-1]}")
         print(f"Kurse: {k.shape[1]} Märkte bis {k.index.max().date()}")
     except Exception as e:
         ausfaelle.append("Tageskurse")
-        fehler.append(f"Kurse konnten nicht geladen werden (alte Datei bleibt): {e}")
-        print(f"::error::{fehler[-1]}")
+        hinweise.append(f"Kurse konnten nicht geladen werden (alte Datei bleibt): {e}")
+        print(f"::warning::{hinweise[-1]}")
 
     try:
         fut = kurse.lade_future(neu=True)  # zweite Kursquelle, bei Fehler bleibt die alte Datei
         print(f"Future-Kurse: {fut.shape[1]} Märkte bis {fut.index.max().date()}")
     except Exception as e:
-        fehler.append(f"Future-Kurse konnten nicht geladen werden (alte Datei bleibt): {e}")
-        print(f"::error::{fehler[-1]}")
+        hinweise.append(f"Future-Kurse konnten nicht geladen werden (alte Datei bleibt): {e}")
+        print(f"::warning::{hinweise[-1]}")
 
     try:
         probleme = []
         zdf = zinsen.lade(neu=True, fehler=probleme)
         for problem in probleme:
             ausfaelle.append("Zinsen " + problem.split()[0])
-            fehler.append(f"Zinsen aus Archiv: {problem}")
-            print(f"::warning::{fehler[-1]}")
+            hinweise.append(f"Zinsen aus Archiv: {problem}")
+            print(f"::warning::{hinweise[-1]}")
         print(f"Zinsen: {len(zdf)} Tage bis {zdf.index.max().date()}")
     except Exception as e:
-        fehler.append(f"Zinsen konnten nicht geladen werden (alte Datei bleibt): {e}")
-        print(f"::error::{fehler[-1]}")
+        hinweise.append(f"Zinsen konnten nicht geladen werden (alte Datei bleibt): {e}")
+        print(f"::warning::{hinweise[-1]}")
 
     try:
         n, aus, korr = umfeld.aktualisieren()  # Marktumfeld (Punkt 6a), fließt noch nicht in die Ampel
         print(f"Umfeld: {n} neue Zeilen" if n else "Umfeld: nichts Neues")
         for reihe, grund in aus.items():
-            fehler.append(f"Umfeld-Reihe {reihe} ausgefallen (alte Werte bleiben): {grund}")
-            print(f"::warning::{fehler[-1]}")
+            hinweise.append(f"Umfeld-Reihe {reihe} ausgefallen (alte Werte bleiben): {grund}")
+            print(f"::warning::{hinweise[-1]}")
         for reihe, k in korr.items():
             print(f"Umfeld {reihe}: Quelle hat {k} Tage korrigiert, gespeicherte Werte bleiben")
     except Exception as e:
-        fehler.append(f"Umfeld konnte nicht aktualisiert werden (alte Datei bleibt): {e}")
-        print(f"::warning::{fehler[-1]}")
+        hinweise.append(f"Umfeld konnte nicht aktualisiert werden (alte Datei bleibt): {e}")
+        print(f"::warning::{hinweise[-1]}")
 
     try:
         vorher = fx_daten.makro_mit_zeitstempel()
@@ -100,24 +103,24 @@ def main():
         print(f"Makro: {len(mdf)} Zeilen, neueste Periode {mdf['periode'].max().date()}")
         for schluessel, grund in makro.LETZTE_FEHLER:
             ausfaelle.append(f"Makro {schluessel[0]} {schluessel[1]}")
-            fehler.append(f"Makro-Reihe {schluessel[0]} {schluessel[1]} ausgefallen (alte Werte bleiben): {grund}")
-            print(f"::warning::{fehler[-1]}")
+            hinweise.append(f"Makro-Reihe {schluessel[0]} {schluessel[1]} ausgefallen (alte Werte bleiben): {grund}")
+            print(f"::warning::{hinweise[-1]}")
     except Exception as e:
         ausfaelle.append("Makro")
-        fehler.append(f"Makrodaten konnten nicht geladen werden (alte Datei bleibt): {e}")
-        print(f"::error::{fehler[-1]}")
+        hinweise.append(f"Makrodaten konnten nicht geladen werden (alte Datei bleibt): {e}")
+        print(f"::warning::{hinweise[-1]}")
 
     try:
         fdf = fundamental.lade(neu=True)  # BIP und Leistungsbilanz (OECD), eine ausgefallene Reihe behält ihre alten Werte
         print(f"Fundamental: {len(fdf)} Zeilen, neuestes Quartal {pd.Timestamp(fdf['periode'].max()).date()}")
         for schluessel, grund in fundamental.LETZTE_FEHLER:
             ausfaelle.append(f"OECD {schluessel[0]} {schluessel[1]}")
-            fehler.append(f"OECD-Reihe {schluessel[0]} {schluessel[1]} ausgefallen (alte Werte bleiben): {grund}")
-            print(f"::warning::{fehler[-1]}")
+            hinweise.append(f"OECD-Reihe {schluessel[0]} {schluessel[1]} ausgefallen (alte Werte bleiben): {grund}")
+            print(f"::warning::{hinweise[-1]}")
     except Exception as e:
         ausfaelle.append("OECD")
-        fehler.append(f"BIP/Leistungsbilanz konnten nicht geladen werden (alte Datei bleibt): {e}")
-        print(f"::error::{fehler[-1]}")
+        hinweise.append(f"BIP/Leistungsbilanz konnten nicht geladen werden (alte Datei bleibt): {e}")
+        print(f"::warning::{hinweise[-1]}")
 
     if vorher is not None:
         try:
@@ -131,12 +134,12 @@ def main():
         print("FX-Daten: " + ", ".join(f"{name} {len(df)} Zeilen" for name, df in erg.items()))
         for teil, grund in fx_daten.LETZTE_FEHLER:
             ausfaelle.append(teil)
-            fehler.append(f"FX-Daten {teil} ausgefallen (alte Werte bleiben): {grund}")
-            print(f"::warning::{fehler[-1]}")
+            hinweise.append(f"FX-Daten {teil} ausgefallen (alte Werte bleiben): {grund}")
+            print(f"::warning::{hinweise[-1]}")
     except Exception as e:
         ausfaelle.append("FX")
-        fehler.append(f"FX-Daten konnten nicht geladen werden (alte Dateien bleiben): {e}")
-        print(f"::error::{fehler[-1]}")
+        hinweise.append(f"FX-Daten konnten nicht geladen werden (alte Dateien bleiben): {e}")
+        print(f"::warning::{hinweise[-1]}")
 
     try:
         fdf = faktoren.lade()  # Etappe Z2: 11 Faktoren als Wochenrang je Währung, alle Freitage neu
@@ -186,8 +189,8 @@ def main():
     frisch = []
     ff_status = ff_kalender.lade(frisch=frisch)   # Wirtschaftskalender von Forex Factory (laufende Woche), wirft nie
     if ff_status["fehler"]:
-        fehler.append(f"Kalender Forex Factory: {ff_status['fehler']}")
-        print(f"::warning::{fehler[-1]}")
+        hinweise.append(f"Kalender Forex Factory: {ff_status['fehler']}")
+        print(f"::warning::{hinweise[-1]}")
     else:
         print(f"Kalender Forex Factory: geladen ({ff_status['quelle']})")
 
@@ -200,8 +203,8 @@ def main():
         print(f"::warning::{fehler[-1]}")
     for q in quellen:
         if q["status"] == "ROT":
-            fehler.append(f"Quelle {q['quelle']} ROT: {q['text']}")
-            print(f"::warning::{fehler[-1]}")
+            hinweise.append(f"Quelle {q['quelle']} ROT: {q['text']}")
+            print(f"::warning::{hinweise[-1]}")
 
     try:
         ausfaelle.extend(amtliche_daten.aktualisieren())
@@ -227,9 +230,13 @@ def main():
             print(f"H2: {rueck.freitag.nunique()} Freitage ab 2026, getrennt von A1")
         except Exception as e:
             fehler.append(f"Geschützte Rückrechnung fehlgeschlagen ({type(e).__name__})")
+    if daten["fundamental"] and not daten["stand_fehler"]:
+        fehler.extend(alarm.ueberfaellig(daten["fundamental"]["waehrungen"], pd.Timestamp.now("UTC").tz_convert(None)))
     if daten["stand_fehler"]:
         fehler.append("Datenstand der Faktoren konnte nicht geprüft werden.")
     print(f"Seite gebaut: {ziel}, COT-Stand {daten['stand']} (Alter {daten['alter']} Tage)")
+    if hinweise:
+        print("\nHinweise (kein Alarm, alte Werte bleiben):\n- " + "\n- ".join(hinweise))
     if fehler:
         print("\nProbleme:\n- " + "\n- ".join(fehler))
         return 1

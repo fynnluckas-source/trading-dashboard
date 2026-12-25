@@ -124,3 +124,10 @@ def test_seite_und_archiv_mit_echten_dateien(isoliert, monkeypatch):
         assert "Abruf gestört" in usd["stand"]["inflation"]["hinweis"]
     assert len(list(ws.lese(ws.ARCHIV))) == 1
     assert ws.gespeichert(str(f.date()), daten["vergleich"]["zeit"])["waehrungen"] == daten["vergleich"]["waehrungen"]
+
+
+def test_bis_ausfall_betrifft_nur_waehrungen_ohne_eigene_notenbankreihe():
+    betroffen = {w for w in ws.fk.WAEHRUNGEN if "Leitzinsen BIS" in ws.quelle_fehler(w, "carry")}
+    assert betroffen == {"GBP", "JPY", "CHF", "NZD"}
+    assert "Leitzinsen EZB" in ws.quelle_fehler("EUR", "zb")
+    assert all("Leitzinsen" in ws.quelle_fehler(w, "carry") for w in ws.fk.WAEHRUNGEN)
