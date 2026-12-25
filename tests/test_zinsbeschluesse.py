@@ -95,7 +95,8 @@ def test_anzeige_pruefstand_abdeckung_und_keine_falschen_prozentchancen():
     html = z.render("2026-12-20T13:00:00Z", daten(), register())
     assert "2,75 %" in html and "23.12.2026" in html
     assert "21.12.2026" in html and "1,50 %" in html
-    assert "USD, GBP, CHF, AUD, NZD, CAD" in html
+    satz = html.split("Beschlussprüfung hinterlegt: ")[1].split("Das bedeutet nicht")[0]
+    assert all(w in satz for w in ("USD", "GBP", "CHF", "AUD", "NZD", "CAD")) and "EUR" not in satz and "JPY" not in satz
     assert "20.12.2026 13:00" in html  # tats\u00e4chliche Pr\u00fcfung in deutscher Zeit
     assert "Nicht eindeutig lesbare" in html
     assert "Bisherige Ampel" not in html
@@ -131,3 +132,12 @@ def test_kurzfassung_ausgefallener_abruf_und_defektes_register(monkeypatch, tmp_
     assert "letzter belegter Beschluss angezeigt" in z.render("2026-12-20T13:00:00Z", daten())
     monkeypatch.setattr(z, "lies", lambda: 1 / 0)
     assert z.kurzfassung("2026-12-20T13:00:00Z", daten()) == ("", "Konnten nicht geprüft werden")
+
+
+def test_ohne_beschluss_steht_wenigstens_der_letzte_datenwert(monkeypatch):
+    erg = z.lage("2026-12-20T13:00:00Z", daten(), register())
+    for w in erg["waehrungen"]:
+        if w["waehrung"] == "GBP":
+            w.update(beschluss=None, datenwert=4.0, datentag="2026-12-18")
+    monkeypatch.setattr(z, "lage", lambda *a, **k: erg)
+    assert "GBP (Datenreihe 4,00 % am 18.12.2026)" in z.render("2026-12-20T13:00:00Z")

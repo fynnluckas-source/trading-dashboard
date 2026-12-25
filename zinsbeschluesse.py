@@ -147,12 +147,12 @@ def render(jetzt, daten=None, register=None):
              "abgeglichen": "Wirksam und in der Datenreihe enthalten",
              "abweichung": "Abweichung prüfen", "pruefen": "Beschluss und Datenstand erneut prüfen"}
     zeilen, fehlt = [], []
+    wert = lambda n: f"{n:.2f}".replace(".", ",") + " %" if n is not None else "fehlt"
     for w in erg["waehrungen"]:
         r = w["beschluss"]
         if not r:
-            fehlt.append(w["waehrung"])
+            fehlt.append(w["waehrung"] + (f' (Datenreihe {wert(w["datenwert"])} am {datum(w["datentag"])})' if w.get("datentag") else ""))
             continue
-        wert = lambda n: f"{n:.2f}".replace(".", ",") + " %" if n is not None else "fehlt"
         hinweise = " · ".join(w["hinweise"])
         pruefung = utc(r["geprueft_utc"]).tz_convert("Europe/Berlin").strftime("%d.%m.%Y %H:%M")
         bekannt = datum(r["bekanntgabe_tag"])
