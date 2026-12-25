@@ -1,4 +1,4 @@
 reihe,abruf_utc,abruf_ok,letzter_tag,wert,fehler
-2J,2026-12-25T13:48:26Z,False,2026-12-21,3.88,HTTPError: 402 Client Error: Payment Required for url: https://www.nzecon.co.nz/api/v1/series/INM.DG102.NZZCF/observations?units=lin&format=csv
-10J,2026-12-25T13:48:26Z,False,2026-12-21,4.69,HTTPError: 402 Client Error: Payment Required for url: https://www.nzecon.co.nz/api/v1/series/INM.DG110.NZZCF/observations?units=lin&format=csv
-OCR,2026-12-25T13:48:26Z,False,2026-12-21,3.0,HTTPError: 402 Client Error: Payment Required for url: https://www.nzecon.co.nz/api/v1/series/INM.DP1.N/observations?units=lin&format=csv
+2J,2026-12-25T13:53:42Z,False,2026-12-21,3.88,HTTPError: 402 Client Error: Payment Required for url: https://www.nzecon.co.nz/api/v1/series/INM.DG102.NZZCF/observations?units=lin&format=csv
+10J,2026-12-25T13:53:42Z,False,2026-12-21,4.69,HTTPError: 402 Client Error: Payment Required for url: https://www.nzecon.co.nz/api/v1/series/INM.DG110.NZZCF/observations?units=lin&format=csv
+OCR,2026-12-25T13:53:42Z,False,2026-12-21,3.0,HTTPError: 402 Client Error: Payment Required for url: https://www.nzecon.co.nz/api/v1/series/INM.DP1.N/observations?units=lin&format=csv
