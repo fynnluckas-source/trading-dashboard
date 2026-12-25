@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import bis_ersatz
 import quellen_http
 import fred_daten
 
@@ -27,9 +28,14 @@ ZUSCHLAG_TAGE = 120      # beim täglichen Update die letzten 120 Tage neu laden
 
 
 def lade_bis(start=START):
-    r = quellen_http.holen(BIS_URL, params={"startPeriod": start, "format": "csv"}, timeout=300)
-    r.raise_for_status()
-    d = pd.read_csv(io.StringIO(r.text), usecols=["REF_AREA", "TIME_PERIOD", "OBS_VALUE"])
+    try:
+        r = quellen_http.holen(BIS_URL, params={"startPeriod": start, "format": "csv"}, timeout=300)
+        r.raise_for_status()
+        d = pd.read_csv(io.StringIO(r.text), usecols=["REF_AREA", "TIME_PERIOD", "OBS_VALUE"])
+    except Exception as e:          # dieselben BIS-Reihen aus dem amtlichen Gesamtdownload
+        d = bis_ersatz.leitzinsen(LAENDER)
+        d = d[d["TIME_PERIOD"] >= str(start)[:10]]
+        print(f"BIS-Schnittstelle gestört ({type(e).__name__}), Leitzinsen aus der BIS-Komplettdatei")
     d["TIME_PERIOD"] = pd.to_datetime(d["TIME_PERIOD"])
     w = d.pivot(index="TIME_PERIOD", columns="REF_AREA", values="OBS_VALUE").sort_index()
     fehlt = [c for c in LAENDER if c not in w.columns]

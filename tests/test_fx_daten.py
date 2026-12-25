@@ -216,3 +216,15 @@ def test_leitzinsen_ohne_gespeicherte_datei_bleibt_der_ausfall_sichtbar(monkeypa
     monkeypatch.setattr(f, "PFAD_LEITZINS", tmp_path / "fehlt.csv")
     with pytest.raises(RuntimeError):
         f.lade_leitzinsen(start="2026-11-01", heute="2026-12-25")
+
+
+def test_leitzinsen_fallen_nie_hinter_den_gespeicherten_stand_zurueck(monkeypatch, tmp_path):
+    """Reicht die BIS diesmal weniger weit, bleiben die schon gespeicherten jüngeren Tage erhalten."""
+    kurz = pd.DataFrame({c: 9.0 for c in f.BIS_CODE.values()}, index=pd.date_range("2026-11-01", "2026-12-10"))
+    alt = _leitzins_umgebung(monkeypatch, tmp_path, bis=kurz, ezb=EZB)
+    df = f.lade_leitzinsen(start="2026-11-01", heute="2026-12-25")
+    for w in ("GBP", "JPY", "CHF", "NZD"):
+        assert df.at[pd.Timestamp("2026-12-10"), w] == 9.0      # Korrekturen der BIS gelten
+        assert df[w].dropna().index[-1] == pd.Timestamp("2026-12-15") and df[w].dropna().iloc[-1] == alt[w].iloc[-1]
+    assert df["AUD"].dropna().index[-1] == pd.Timestamp("2026-12-15")       # Abruf der Notenbank gestört
+    assert df["USD"].dropna().index[-1] == pd.Timestamp("2026-12-10")       # Widerspruch zur BIS: nichts übernehmen

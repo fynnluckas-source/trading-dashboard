@@ -5,10 +5,12 @@ import warnings
 from datetime import datetime, timezone
 
 import pandas as pd
+import bis_ersatz
 import quellen_http
 import fred_daten
 
 import config
+import zinsen
 
 warnings.filterwarnings("ignore")
 if hasattr(sys.stdout, "reconfigure"):
@@ -104,17 +106,22 @@ def fred():
 def bis():
     laender = "+".join(m["bis"] for m in config.MAERKTE.values())
     try:
-        r = quellen_http.holen(f"https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.{laender}",
-                         params={"lastNObservations": 1, "format": "csv"}, timeout=60)
-        r.raise_for_status()
-        d = pd.read_csv(io.StringIO(r.text))
+        ersatz = ""
+        try:
+            r = quellen_http.holen(f"https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.{laender}",
+                             params={"lastNObservations": 1, "format": "csv"}, timeout=60)
+            r.raise_for_status()
+            d = pd.read_csv(io.StringIO(r.text))
+        except Exception:
+            d = bis_ersatz.leitzinsen(zinsen.LAENDER)       # im selben Lauf schon geladen, kein zweiter Download
+            ersatz = ", Schnittstelle gestört, Komplettdatei genutzt"
         d = d.groupby("REF_AREA")["TIME_PERIOD"].max()
         soll = {m["bis"] for m in config.MAERKTE.values()}
         letzt = pd.to_datetime(d).min()
         status, alter = ampel("BIS Zinsen", letzt)
         if soll - set(d.index):
             status = "ROT "
-        zeige("BIS Zinsen", f"{len(d)} Länder, ältester letzter Wert {letzt.date()}", status, alter)
+        zeige("BIS Zinsen", f"{len(d)} Länder, ältester letzter Wert {letzt.date()}{ersatz}", status, alter)
     except Exception as e:
         zeige("BIS Zinsen", f"Fehler: {e}", "ROT ")
 

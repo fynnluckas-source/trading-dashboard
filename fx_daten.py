@@ -34,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import bis_ersatz
 import quellen_http
 
 DATEN = Path(__file__).parent / "daten"
@@ -239,6 +240,7 @@ def lade_leitzinsen(start=START, heute=None):
         "CAD": lambda: parse_valet(_get(URL["boc_leitzins"]).text, ["V39079"])["V39079"].dropna(),
         "AUD": lambda: parse_rba_f1(_get(URL["rba_leitzins"]).content.decode("utf-8-sig")),
     }
+    behalten = [w for w in WAEHRUNGEN if w not in direkt and w != "EUR"]
     for w, holen in direkt.items():
         try:
             neu = verlaengerung(reihen[w], holen(), heute)
@@ -246,6 +248,12 @@ def lade_leitzinsen(start=START, heute=None):
                 reihen[w] = pd.concat([reihen[w], neu]).sort_index()
         except Exception as e:      # die BIS-Reihe bleibt dann unverändert
             LETZTE_FEHLER.append((f"Leitzins {w} direkt", str(e)))
+            if not isinstance(e, ValueError):       # nur Abruf gestört, kein Widerspruch zur BIS
+                behalten.append(w)
+    # Schon gespeicherte jüngere Tage nicht verlieren, wenn eine Quelle diesmal weniger weit reicht (z. B. BIS-Komplettdatei)
+    for w in behalten if alt is not None else ():
+        rest = alt[w].dropna()
+        reihen[w] = pd.concat([reihen[w], rest[(rest.index > reihen[w].index.max()) & (rest.index <= heute)]])
     df = fortschreiben(pd.DataFrame(reihen)[WAEHRUNGEN])
     df = df[df.index >= start]
     if ((df < -5) | (df > 35)).any().any():
@@ -538,7 +546,13 @@ def parse_bis_real(text):
 
 def lade_real():
     gebiete = "+".join(BIS_CODE.values())
-    return parse_bis_real(_get(URL["bis_real"].format(gebiete=gebiete, start=START_REAL), timeout=180).text)
+    try:
+        text = _get(URL["bis_real"].format(gebiete=gebiete, start=START_REAL), timeout=180).text
+    except Exception as e:          # dieselben BIS-Reihen aus dem amtlichen Gesamtdownload
+        d = bis_ersatz.real_effektiv(BIS_CODE.values())
+        text = d[d["TIME_PERIOD"] >= START_REAL].to_csv(index=False)
+        print(f"BIS-Schnittstelle gestört ({type(e).__name__}), reale Wechselkurse aus der BIS-Komplettdatei")
+    return parse_bis_real(text)
 
 
 # ---------------------------------------------------------------- Makro mit Zeitstempel
