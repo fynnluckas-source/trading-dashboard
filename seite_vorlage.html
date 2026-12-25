@@ -461,6 +461,12 @@ const zeitDE = s => new Date(s).toLocaleString("de-DE", {timeZone: "Europe/Berli
   day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"});
 const datumDE = s => s ? s.split("-").reverse().join(".") : "unbekannt";
 const messwert = n => n == null ? "–" : n.toLocaleString("de-DE", {maximumFractionDigits: 4});
+// Hinweis neben der Ampel nur, wenn ein Wert fehlt oder zu alt ist. Ein bloß gestörter Abruf bei noch frischen Daten
+// steht oben im Hinweis und in den Details der Währung, sonst wäre bei einem BIS-Ausfall jede Währung markiert.
+function standZuAlt(w) {
+  return !!w.stand && Object.values(w.stand).some(o => o.hinweis.some(h => h !== "Abruf gestört"));
+}
+
 function wahl(F) {
   const V = DATA.vergleich;
   if (!V) return DATA.stand_fehler ? "" :
@@ -469,7 +475,7 @@ function wahl(F) {
   const unterschied = V.waehrungen.filter(w => w.ampel !== ausgang.find(a => a.waehrung === w.waehrung).ampel);
   const aenderung = unterschied.length ? "Abweichende Ampel für " + unterschied.map(w => w.waehrung).join(", ") : "Gleiche Ampeln";
   const stand = (V.vorschau ? "Lokale Vorschau" : "Erfasst") + " am " + zeitDE(V.zeit) + " Uhr";
-  const auffaellig = F.waehrungen.filter(w => w.stand && Object.values(w.stand).some(o => o.hinweis.length));
+  const auffaellig = F.waehrungen.filter(standZuAlt);
   return `<div class="auswahl">
     <div class="reihe"><button data-variante="a1" aria-pressed="${!wochenvergleich}">Bisherige Ampel</button>
     <button data-variante="w1" aria-pressed="${wochenvergleich}">Wochenvergleich</button></div>
@@ -534,7 +540,7 @@ function fundamentalAnzeige() {
     const vorwoche = wochenvergleich ? w.ampel_vorwoche : ew?.vorwoche;
     const fehlt = w.fehlend || [];
     const neutral = liste(alleF.filter(k => !fehlt.includes(k) && !w.faktoren_long.includes(k) && !w.faktoren_short.includes(k)));
-    const hinweis = w.stand && Object.values(w.stand).some(o => o.hinweis.length);
+    const hinweis = standZuAlt(w);
     return `<button type="button" class="wz" data-w="${w.waehrung}" aria-expanded="false">
       <div><div class="wz-code">${w.waehrung}</div><div class="wz-name">${w.name}</div>${hinweis || fehlt.length ? `<div class="standwarn">${fehlt.length ? `${w.faktoren} von ${alleF.length}` : "Daten&shy;hinweis"}</div>` : ""}</div>
       <div><div class="balken"><div style="width:${w.pct_long}%;background:var(--gruen)"></div><div style="width:${w.pct_neutral}%;background:var(--leise);opacity:.35"></div><div style="width:${w.pct_short}%;background:var(--rot)"></div></div>

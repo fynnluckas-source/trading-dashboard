@@ -174,6 +174,6 @@ def status_html(jetzt):
   if r.get("wirksam_fehler"):text+="; Wirksamkeit offen: "+r["wirksam_fehler"]
   if stale:text+="; Abrufstatus aelter als 36 Stunden"
   pieces.append("<li>"+escape(r["waehrung"]+": "+text+" ("+r["versuch_utc"]+")")+"</li>")
- return "<details><summary>Automatische Beschlusspruefung</summary><ul>"+"".join(pieces)+"</ul></details>"
+ return "<details><summary>Automatische Beschlussprüfung</summary><ul>"+"".join(pieces)+"</ul></details>"
 if __name__=="__main__":
  for r in aktualisieren():print(r["waehrung"],r["ok"],r.get("bekanntgabe"),r.get("wert"),r.get("wirksam_ab"))
