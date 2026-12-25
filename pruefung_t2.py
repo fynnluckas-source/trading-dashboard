@@ -504,6 +504,8 @@ def fuer_seite(pfad=PFAD):
     except Exception as fehler:
         print(f"::warning::Vorwärtsteil A2 fehlt: {type(fehler).__name__}")
         aus["vorwaerts_a2"] = None
+    nach = HIER / "daten" / "nachrechnung_t2.json"
+    aus["nachrechnung"] = json.loads(nach.read_text(encoding="utf-8")) if nach.exists() else None
     a2 = HIER / "daten" / "pruefung_a2.json"
     aus["a2_rueckblick"] = json.loads(a2.read_text(encoding="utf-8"))["seite"] if a2.exists() else None
     return aus

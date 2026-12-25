@@ -1,0 +1,38 @@
+{
+ "gerechnet_am": "2026-12-25",
+ "original_commit": "9abf281866a7a7d65326149350e13515a5b6e842",
+ "gespeichert": {
+  "wochen": 780,
+  "trades": 2340,
+  "mittel_brutto_pct": 0.1463,
+  "mittel_netto_pct": 0.0826,
+  "untergrenze_pct": -0.1032,
+  "p_einseitig": 0.2369
+ },
+ "protokoll": {
+  "wochen": 780,
+  "trades": 2340,
+  "mittel_brutto_pct": 0.1463,
+  "mittel_netto_pct": 0.0826,
+  "untergrenze_pct": -0.1032,
+  "p_einseitig": 0.2369
+ },
+ "korrigiert": {
+  "wochen": 780,
+  "trades": 2340,
+  "mittel_brutto_pct": 0.1108,
+  "mittel_netto_pct": 0.0471,
+  "untergrenze_pct": -0.1302,
+  "p_einseitig": 0.3372
+ },
+ "eingang_sha256": {
+  "fx_faktoren": "6067b0eb21cfde9a5d84896d4a884a977f6902f8d86fec7775726fbf25aa1cab",
+  "fx_makro_verlauf": "2203549ebff7cf1ba46ef2d1118153c6ecabd4d344813b4df4fdeff6110c737e",
+  "makro": "fe1dac4aae4edd8f44a41eae790f9eacc109c9cda6b878a366dc705c91ef66db",
+  "fundamental": "8f9e1578f210dc0168977db542ecbe9a0ed2f87e68446148bb4a040939054a26",
+  "fx_kurse": "0c52c9fd269ecebd8591ae1ed330946db0a701045d8b64f823a8a65c75f62e73",
+  "fx_leitzinsen": "faf7ae94298a104e332539a81c1656221d66681bcf617622b7592ccce6b10c6c",
+  "fx_renditen": "291170b5eb0541f80271096c1239fb56434a47c19fbdbcc4479be3112133722d",
+  "fx_real": "620a9ec380b6fc48fbddbf277f73ea05ea9a86ec7cf7d9d231dacf3d020139c6"
+ }
+}
