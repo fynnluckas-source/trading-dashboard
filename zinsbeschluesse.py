@@ -8,6 +8,7 @@ import pandas as pd
 import numpy as np
 import fx_daten as fx
 import kalender
+from marktumfeld_seite import klappe
 
 PFAD = Path(__file__).parent / "daten" / "zinsbeschluesse.json"
 MARKT = dict(zip(fx.WAEHRUNGEN, ["DX", "6E", "6B", "6J", "6S", "6A", "6N", "6C"]))
@@ -96,16 +97,9 @@ def datum(s):
     return pd.Timestamp(s).strftime("%d.%m.%Y") if s else "fehlt"
 
 
-def render(jetzt, daten=None, register=None):
-    try:
-        erg = auswertung(jetzt, daten, register)
-    except Exception:
-        return '<section class="karte warn"><b>Zinsbeschlüsse konnten nicht geprüft werden.</b> Die Zusatzanzeige fehlt.</section>'
-    namen = {"wirksamkeit_offen": "Wirksamkeitsdatum noch nicht belegt", "zielspanne": "Zielspanne; kein direkter Vergleich mit Einzelzins","angekuendigt": "Beschlossen, noch nicht wirksam",
-             "daten_ausstehend": "Wirksam laut Beschluss; Datenreihe noch nicht nachgezogen",
-             "abgeglichen": "Wirksam und in der Datenreihe enthalten",
-             "abweichung": "Abweichung prüfen", "pruefen": "Beschluss und Datenstand erneut prüfen"}
-    zeilen, fehlt = [], []
+def lage(jetzt, daten=None, register=None):
+    """Auswertung samt Abrufstatus: ein ausgefallener oder alter Abruf macht aus dem Status 'pruefen'."""
+    erg = auswertung(jetzt, daten, register)
     abruf = {}
     if register is None:
         try:
@@ -114,16 +108,52 @@ def render(jetzt, daten=None, register=None):
         except (OSError, ValueError):
             pass
     for w in erg["waehrungen"]:
+        q = abruf.get(w["waehrung"])
+        if w["beschluss"] and q and (not q["ok"] or (utc(jetzt)-utc(q["versuch_utc"])).total_seconds() > 36*3600):
+            w["hinweise"].append("Aktuelle Quellenprüfung offen; letzter belegter Beschluss angezeigt.")
+            w["status"] = "pruefen"
+    return erg
+
+
+def kurzfassung(jetzt, daten=None, register=None):
+    """Eine Zeile für die zugeklappte Übersicht: (Text, Warnung)."""
+    try:
+        ww = lage(jetzt, daten, register)["waehrungen"]
+    except Exception:
+        return "", "Konnten nicht geprüft werden"
+    mit = lambda *st: ", ".join(w["waehrung"] for w in ww if w["status"] in st)
+    fehlt = ", ".join(w["waehrung"] for w in ww if not w["beschluss"])
+    teile = [f"{sum(bool(w['beschluss']) for w in ww)} von {len(ww)} Beschlüssen erfasst"]
+    if fehlt:
+        teile.append("es fehlt " + fehlt)
+    if mit("angekuendigt"):
+        teile.append("neuer Satz folgt bei " + mit("angekuendigt"))
+    if mit("wirksamkeit_offen", "daten_ausstehend"):
+        teile.append("Datum oder Datenreihe offen bei " + mit("wirksamkeit_offen", "daten_ausstehend"))
+    return " · ".join(teile), "Bitte prüfen: " + mit("pruefen", "abweichung") if mit("pruefen", "abweichung") else ""
+
+
+def uebersicht(jetzt):
+    return klappe("Zinsbeschlüsse", *kurzfassung(jetzt), render(jetzt))
+
+
+def render(jetzt, daten=None, register=None):
+    try:
+        erg = lage(jetzt, daten, register)
+    except Exception:
+        return '<section class="karte warn"><b>Zinsbeschlüsse konnten nicht geprüft werden.</b> Die Zusatzanzeige fehlt.</section>'
+    namen = {"wirksamkeit_offen": "Wirksamkeitsdatum noch nicht belegt", "zielspanne": "Zielspanne; kein direkter Vergleich mit Einzelzins","angekuendigt": "Beschlossen, noch nicht wirksam",
+             "daten_ausstehend": "Wirksam laut Beschluss; Datenreihe noch nicht nachgezogen",
+             "abgeglichen": "Wirksam und in der Datenreihe enthalten",
+             "abweichung": "Abweichung prüfen", "pruefen": "Beschluss und Datenstand erneut prüfen"}
+    zeilen, fehlt = [], []
+    for w in erg["waehrungen"]:
         r = w["beschluss"]
         if not r:
             fehlt.append(w["waehrung"])
             continue
         wert = lambda n: f"{n:.2f}".replace(".", ",") + " %" if n is not None else "fehlt"
         hinweise = " · ".join(w["hinweise"])
-        q = abruf.get(w["waehrung"])
-        if q and (not q["ok"] or (utc(jetzt)-utc(q["versuch_utc"])).total_seconds()>36*3600):
-            hinweise += " Aktuelle Quellenpruefung offen; letzter belegter Beschluss angezeigt."
-            w["status"] = "pruefen"
         pruefung = utc(r["geprueft_utc"]).tz_convert("Europe/Berlin").strftime("%d.%m.%Y %H:%M")
         bekannt = datum(r["bekanntgabe_tag"])
         if r.get("bekanntgabe_utc"):

@@ -1,11 +1,13 @@
-pandas
-numpy
-scipy
-requests
+# Feste Versionen seit 25.12.2026: Stand, der an diesem Tag im täglichen GitHub-Lauf installiert war.
+# Erhöhen nur bewusst, danach Tests laufen lassen (Workflow "Tests").
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+requests==2.34.2
+# yfinance bleibt absichtlich frei: Yahoo ändert seine Schnittstelle öfter, dann braucht es die neueste Version.
 yfinance
-plotly
-pytest
-openpyxl
-xlrd
-
+plotly==7.3.0
+pytest==9.2.0
+openpyxl==3.1.5
+xlrd==2.0.2
 pypdf==7.4.2

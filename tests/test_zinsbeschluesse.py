@@ -106,3 +106,28 @@ def test_defektes_register_ist_sichtbar(monkeypatch):
         raise ValueError("Format")
     monkeypatch.setattr(z, "lies", kaputt)
     assert "konnten nicht gepr\u00fcft werden" in z.render("2026-12-20T13:00:00Z", daten())
+
+
+def test_kurzfassung_zugeklappt():
+    text, warnung = z.kurzfassung("2026-12-20T13:00:00Z", daten(), register())
+    assert text.startswith("2 von 8 Beschlüssen erfasst · es fehlt USD, GBP, CHF, AUD, NZD, CAD")
+    assert "neuer Satz folgt bei EUR, JPY" in text and warnung == ""
+
+
+def test_kurzfassung_warnt_bei_abweichung_und_altem_pruefstand():
+    # Nach Wirksamkeit steht die Datenreihe noch auf dem alten Satz, der Prüfstand ist über sieben Tage alt
+    _, warnung = z.kurzfassung("2026-12-29T13:00:00Z", daten("2026-12-28"), register())
+    assert warnung == "Bitte prüfen: EUR, JPY"
+
+
+def test_kurzfassung_ausgefallener_abruf_und_defektes_register(monkeypatch, tmp_path):
+    import zins_update
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps([{"waehrung": "EUR", "ok": False, "versuch_utc": "2026-12-20T12:00:00Z"}]), encoding="utf-8")
+    monkeypatch.setattr(zins_update, "STATUS", p)
+    r = register()
+    monkeypatch.setattr(z, "lies", lambda: r)
+    assert z.kurzfassung("2026-12-20T13:00:00Z", daten())[1] == "Bitte prüfen: EUR"
+    assert "letzter belegter Beschluss angezeigt" in z.render("2026-12-20T13:00:00Z", daten())
+    monkeypatch.setattr(z, "lies", lambda: 1 / 0)
+    assert z.kurzfassung("2026-12-20T13:00:00Z", daten()) == ("", "Konnten nicht geprüft werden")

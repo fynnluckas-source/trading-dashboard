@@ -1,0 +1,35 @@
+name: Tests
+
+# Läuft bei jeder Code-Änderung, die Claude, Codex oder Fynn hochladen, und auf Knopfdruck.
+# Getrennt vom täglichen Lauf: ein roter Test hält die Seite nicht an.
+# Die täglichen Daten-Commits des Bots starten diesen Workflow nicht.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Bibliotheken installieren
+        run: pip install -r requirements.txt
+
+      - name: Alle Tests ausführen
+        run: python -m pytest -q -p no:cacheprovider

@@ -152,7 +152,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     }
     html = (HIER / "seite_vorlage.html").read_text(encoding="utf-8")
     html = html.replace("__UMFELD__", marktumfeld_seite.render(speichern))
-    html = html.replace("__ZINSBESCHLUESSE__", zinsbeschluesse.render(jetzt))
+    html = html.replace("__ZINSBESCHLUESSE__", zinsbeschluesse.uebersicht(jetzt))
     try:
         journal["phasen"] = journal_phasen()
     except Exception as e:

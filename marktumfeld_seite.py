@@ -63,7 +63,8 @@ def messung(d, k, alt=""):
             + (" · älter" if d[k + "_aelter" + alt] else ""))
 
 
-def karte(d):
+def ueberschrift(d):
+    """Titel und Erklärung zur Risikostimmung."""
     f = pd.Timestamp(d["freitag"])
     r, status = d["risiko"], d["risikostatus"]
     titel = {"Risk-on": "Risikofreude", "Risk-off": "Risikoscheu",
@@ -84,6 +85,30 @@ def karte(d):
         text = "Zwei aufeinanderfolgende Freitage zeigen dieselbe Richtung."
     if r:
         titel += " · " + status
+    return titel, text
+
+
+def kurzfassung(d):
+    """Eine Zeile für die zugeklappte Übersicht: (Text, Warnung). Bestätigter Stress darf nicht im Zugeklappten verschwinden."""
+    titel, _ = ueberschrift(d)
+    if titel == "Vergleich im Aufbau":
+        titel = "Noch im Aufbau, erste Einschätzung frühestens am 15.01.2027"
+    teile = [titel] + [f"{name} {d[k]}" for k, name in (("inflationsdruck", "Inflationsdruck"), ("rezessionssorgen", "Rezessionssorgen"))
+                       if d[k] in ("bestätigt", "vorläufig")]
+    warnung = f"Finanzmarktstress {d['stress']}" if d["stress"] in ("bestätigt", "vorläufig") else ""
+    return " · ".join(teile), warnung
+
+
+def klappe(name, kurz, warnung, inhalt):
+    """Zugeklappte Zeile im Abschnitt Hintergrund. Warnungen stehen gelb in der Zeile."""
+    gelb = f" <b>{escape(warnung)}</b>" if warnung else ""
+    return (f'<details class="hg"><summary><span class="hg-n">{escape(name)}</span>'
+            f'<span class="hg-k">{escape(kurz)}{gelb}</span></summary>{inhalt}</details>')
+
+
+def karte(d):
+    f = pd.Timestamp(d["freitag"])
+    titel, text = ueberschrift(d)
     def feld(name, wert):
         return f'<div><span>{name}</span><strong>{escape(wert)}</strong></div>'
     hinweise = "".join(feld(name, d[k]) for k, name in (
@@ -121,7 +146,9 @@ def karte(d):
 
 def render(speichern):
     try:
-        return karte(woche(datetime.now(timezone.utc), speichern=speichern))
+        d = woche(datetime.now(timezone.utc), speichern=speichern)
+        return klappe("Marktumfeld USA", *kurzfassung(d), karte(d))
     except Exception as exc:
         print(f"::warning::Marktumfeld U1 fehlt ({type(exc).__name__})")
-        return '<article class="u1">Marktumfeld derzeit nicht verfügbar. Die Ampeln bleiben unabhängig.</article>'
+        return klappe("Marktumfeld USA", "", "Derzeit nicht verfügbar",
+                      '<article class="u1">Marktumfeld derzeit nicht verfügbar. Die Ampeln bleiben unabhängig.</article>')

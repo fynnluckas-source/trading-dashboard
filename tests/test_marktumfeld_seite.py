@@ -52,3 +52,26 @@ def test_luecke(tmp_path):
 def test_ausfall(monkeypatch):
     monkeypatch.setattr(ui, "woche", lambda *a, **k: 1 / 0)
     assert "nicht verfügbar" in ui.render(False)
+
+
+def test_kurzfassung_im_aufbau_und_klappe(tmp_path):
+    d = ui.woche("2026-12-19T01:00:00+01:00", pfad=tmp_path / "u.csv", archiv=beispiel())
+    text, warnung = ui.kurzfassung(d)
+    assert text == "Noch im Aufbau, erste Einschätzung frühestens am 15.01.2027" and warnung == ""
+    html = ui.klappe("Marktumfeld USA", text, warnung, ui.karte(d))
+    assert html.startswith('<details class="hg"><summary>') and " open" not in html[:40]
+    assert "<b>" not in html[:html.index("</summary>")] and "Messwerte und Datenstand" in html
+
+
+def test_kurzfassung_zeigt_bestaetigten_stress_gelb(tmp_path):
+    d = ui.woche("2027-01-23T00:00Z", pfad=tmp_path / "u.csv", archiv=beispiel())
+    text, warnung = ui.kurzfassung(d)
+    assert "Risikoscheu" in text and "Rezessionssorgen bestätigt" in text and warnung == ""
+    text, warnung = ui.kurzfassung({**d, "stress": "bestätigt"})
+    assert warnung == "Finanzmarktstress bestätigt"
+    assert "<b>Finanzmarktstress bestätigt</b></span></summary>" in ui.klappe("M", text, warnung, "")
+
+
+def test_vorlage_ampel_steht_vor_dem_hintergrund():
+    html = (Path(ui.__file__).parent / "seite_vorlage.html").read_text(encoding="utf-8")
+    assert html.index('<div id="fundamental">') < html.index("__UMFELD__") < html.index("__ZINSBESCHLUESSE__") < html.index('data-panel="paare"')
