@@ -1,7 +1,7 @@
 [
   {
     "waehrung": "USD",
-    "versuch_utc": "2026-12-25T14:09:54.132016+00:00",
+    "versuch_utc": "2026-12-25T14:13:23.309511+00:00",
     "ok": true,
     "quelle": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a1.htm",
     "bekanntgabe": "2026-12-09",
@@ -10,7 +10,7 @@
   },
   {
     "waehrung": "EUR",
-    "versuch_utc": "2026-12-25T14:09:54.132016+00:00",
+    "versuch_utc": "2026-12-25T14:13:23.309511+00:00",
     "ok": true,
     "quelle": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html",
     "bekanntgabe": "2026-12-17",
@@ -19,14 +19,14 @@
   },
   {
     "waehrung": "GBP",
-    "versuch_utc": "2026-12-25T14:09:54.132016+00:00",
+    "versuch_utc": "2026-12-25T14:13:23.309511+00:00",
     "ok": false,
     "quelle": "https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes",
     "fehler": "HTTPError: 403 Client Error: Forbidden for url: https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes"
   },
   {
     "waehrung": "JPY",
-    "versuch_utc": "2026-12-25T14:09:54.132016+00:00",
+    "versuch_utc": "2026-12-25T14:13:23.309511+00:00",
     "ok": true,
     "quelle": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf",
     "bekanntgabe": "2026-12-18",
@@ -35,7 +35,7 @@
   },
   {
     "waehrung": "CHF",
-    "versuch_utc": "2026-12-25T14:09:54.132016+00:00",
+    "versuch_utc": "2026-12-25T14:13:23.309511+00:00",
     "ok": true,
     "quelle": "https://www.snb.ch/en/publications/communication/press-releases-restricted/pre_20261210",
     "bekanntgabe": "2026-12-10",
@@ -44,7 +44,7 @@
   },
   {
     "waehrung": "AUD",
-    "versuch_utc": "2026-12-25T14:09:54.132016+00:00",
+    "versuch_utc": "2026-12-25T14:13:23.309511+00:00",
     "ok": true,
     "quelle": "https://www.rba.gov.au/media-releases/2026/mr-26-33.html",
     "bekanntgabe": "2026-12-08",
@@ -53,7 +53,7 @@
   },
   {
     "waehrung": "NZD",
-    "versuch_utc": "2026-12-25T14:09:54.132016+00:00",
+    "versuch_utc": "2026-12-25T14:13:23.309511+00:00",
     "ok": true,
     "quelle": "https://www.rbnz.govt.nz/news-and-events/news/2026/12/ocr-increased-by-25-basis-points-to-3-percent",
     "bekanntgabe": "2026-12-09",
@@ -62,7 +62,7 @@
   },
   {
     "waehrung": "CAD",
-    "versuch_utc": "2026-12-25T14:09:54.132016+00:00",
+    "versuch_utc": "2026-12-25T14:13:23.309511+00:00",
     "ok": true,
     "quelle": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/",
     "bekanntgabe": "2026-12-09",
