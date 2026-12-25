@@ -228,3 +228,18 @@ def test_leitzinsen_fallen_nie_hinter_den_gespeicherten_stand_zurueck(monkeypatc
         assert df[w].dropna().index[-1] == pd.Timestamp("2026-12-15") and df[w].dropna().iloc[-1] == alt[w].iloc[-1]
     assert df["AUD"].dropna().index[-1] == pd.Timestamp("2026-12-15")       # Abruf der Notenbank gestört
     assert df["USD"].dropna().index[-1] == pd.Timestamp("2026-12-10")       # Widerspruch zur BIS: nichts übernehmen
+
+
+@pytest.mark.parametrize("heute,erlaubt", [("2027-01-02", True), ("2027-01-10", True), ("2027-01-11", False), ("2026-12-28", False)])
+def test_us_renditen_am_jahresanfang_ohne_neue_jahresdatei(monkeypatch, heute, erlaubt):
+    heute = pd.Timestamp(heute)
+    def get(url, **kw):
+        if f"csv/{heute.year}/" in url:
+            raise RuntimeError("404")
+        return type("R", (), {"text": "Date,2 Yr,10 Yr\n12/31/2026,3.5,4.1\n"})()
+    monkeypatch.setattr(f, "_get", get)
+    if erlaubt:
+        assert set(f.lade_ust([2026, 2027], heute)["wert"]) == {3.5, 4.1}
+    else:
+        with pytest.raises(RuntimeError):
+            f.lade_ust([heute.year - 1, heute.year], heute)

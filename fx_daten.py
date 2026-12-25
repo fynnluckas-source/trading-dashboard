@@ -281,6 +281,19 @@ def parse_ust(text):
     return _lang(roh, "USD", "UST", {"2 Yr": "2J", "10 Yr": "10J"})
 
 
+def lade_ust(jahre, heute):
+    """Das US-Finanzministerium hat je Jahr eine Datei. Die neue gibt es erst mit dem ersten Handelstag, bis dahin kommt 404.
+    In den ersten 10 Januartagen darf sie deshalb fehlen, sonst gingen auch die letzten Dezemberwerte verloren."""
+    teile = []
+    for j in jahre:
+        try:
+            teile.append(parse_ust(_get(URL["ust"].format(jahr=j)).text))
+        except Exception:
+            if not (teile and j == heute.year and heute.month == 1 and heute.day <= 10):
+                raise
+    return pd.concat(teile, ignore_index=True)
+
+
 def parse_ezb_kurve(text):
     roh = pd.read_csv(io.StringIO(text), usecols=["TIME_PERIOD", "OBS_VALUE", "DATA_TYPE_FM"])
     breit = roh.pivot(index="TIME_PERIOD", columns="DATA_TYPE_FM", values="OBS_VALUE")
@@ -479,7 +492,7 @@ def lade_renditen(voll=False, heute=None, alt=None):
             LETZTE_FEHLER.append((f"Renditen {name}", str(e)))
 
     jahre = range(ab.year, heute.year + 1)
-    quelle("USA", lambda: pd.concat([parse_ust(_get(URL["ust"].format(jahr=j)).text) for j in jahre], ignore_index=True))
+    quelle("USA", lambda: lade_ust(jahre, heute))
     quelle("Euroraum", lambda: parse_ezb_kurve(_get(URL["ezb_kurve"].format(start=ab.date())).text))
 
     def boe():
