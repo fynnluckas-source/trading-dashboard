@@ -801,6 +801,7 @@ function t2Anzeige() {
     ${h.p_einseitig >= 0.05 ? `Das kann gut Zufall sein (p = ${z(h.p_einseitig, 2).replace("+", "")}).` : ""} Bei doppelten Spreads und einem jährlichen Swap-Aufschlag von 1,5 % statt 0,5 % lag das Ergebnis bei ${z(hk.mittel_netto_pct)} %.</p>
     ${kostenAnzeige(DATA.kosten, z)}
     ${faktorAnzeige(DATA.p5, z)}
+    ${dynamikAnzeige(DATA.p6, z)}
     <p style="margin-top:8px">Die einfachen Varianten wählen ebenfalls 3 Paare, nur nach einer einzigen Größe: 3 stärkste gegen 3 schwächste Währungen, davon die 3 Paare mit dem größten Abstand. „Ampel minus Variante“ ist der Unterschied je Woche nach Kosten. ${(T.vergleich || []).some(v => v.ampel_besser) ? `Belegt besser ist die Ampel nur gegen: ${T.vergleich.filter(v => v.ampel_besser).map(v => v.name).join(", ")}.` : "Gegen keine Variante ist die Ampel belegt besser."}</p>
     ${tabelle}
     <p style="margin-top:8px">Juli 2009 bis Dezember 2010 war vorher nie geprüft worden: Dort lag die Ampel bei ${z(u.mittel_netto_pct)} % je Woche nach Kosten (${pz(u.treffer_wochen)} der Wochen im Plus). Das sind nur ${u.wochen} Wochen und eine einzige Marktphase nach der Finanzkrise, also ein Hinweis, kein Nachweis.</p>
@@ -810,6 +811,18 @@ function t2Anzeige() {
     ${a3Anzeige(DATA.a3, z, pz)}
     <p style="margin-top:8px" class="leise">Das sind Durchschnitte aus der Vergangenheit, keine Gewinnwahrscheinlichkeit. Regeln und alle Zahlen: <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/PRUEFPROTOKOLL_T2.md" target="_blank" rel="noopener">PRUEFPROTOKOLL_T2.md</a>.</p>
   </div></details>`;
+}
+
+function dynamikAnzeige(D, z) {
+  if (!D) return "<p>Dynamikprüfung derzeit nicht verfügbar.</p>";
+  const zeilen = D.map(r => `<details class="p5zeile"><summary>${r.rueckblick} ${r.rueckblick===1?"Woche":"Wochen"} zurück · ${r.wochen} Vergleichswochen <b>${z(r.netto,3)} % netto</b></summary>
+    <p>${r.paare} Paarvergleiche · vor Kosten ${z(r.brutto,3)} % · 95-%-Spanne nach Kosten ${z(r.spanne[0],3)} bis ${z(r.spanne[1],3)} %.</p>
+    <p>2011 bis 2017 ${z(r.teile[0],3)} % · 2018 bis 2025 ${z(r.teile[1],3)} % · p nach Holm ${r.p_holm.toFixed(3).replace(".",",")}</p></details>`).join("");
+  return `<details style="margin-top:10px"><summary>Neue oder bestehende Richtung?</summary>
+    <p>Wir vergleichen zwei Währungen mit heute gleicher Nettostimmenzahl. Eine stand vor dem angegebenen Zeitraum noch neutral oder entgegengesetzt. Die andere blieb durchgehend in der heutigen Richtung. Beide brauchen alle elf Faktoren.</p>
+    <p>Im Modell kaufen wir bei zwei Long-Ampeln die neu starke Währung gegen die bestehende. Bei zwei Short-Ampeln verkaufen wir die neu schwache. Angezeigt wird das mittlere Ergebnis je passender Signalwoche nach Modellkosten, immer mit vier Wochen Haltedauer.</p>
+    ${zeilen}
+    <p class="leise">Kein eindeutiger Vorteil der neuen Richtung. Alle drei Spannen enthalten null. Die Wochen unterscheiden sich je nach Rückschau. Die Paarliste bleibt unverändert.</p></details>`;
 }
 
 function faktorAnzeige(P, z) {

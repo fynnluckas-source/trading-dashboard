@@ -1,0 +1,50 @@
+[
+  {
+    "rueckblick": 1,
+    "wochen": 246,
+    "paare": 341,
+    "spanne": [
+      -0.1478,
+      0.412
+    ],
+    "teile": [
+      0.2529,
+      0.032
+    ],
+    "brutto": 0.1984,
+    "netto": 0.1352,
+    "p_holm": 1.0
+  },
+  {
+    "rueckblick": 2,
+    "wochen": 207,
+    "paare": 287,
+    "spanne": [
+      -0.322,
+      0.4358
+    ],
+    "teile": [
+      0.1904,
+      -0.0722
+    ],
+    "brutto": 0.1138,
+    "netto": 0.0496,
+    "p_holm": 1.0
+  },
+  {
+    "rueckblick": 4,
+    "wochen": 166,
+    "paare": 215,
+    "spanne": [
+      -0.4717,
+      0.2895
+    ],
+    "teile": [
+      0.1062,
+      -0.2723
+    ],
+    "brutto": -0.0245,
+    "netto": -0.0876,
+    "p_holm": 1.0
+  }
+]

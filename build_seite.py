@@ -126,6 +126,11 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     except (OSError, ValueError) as e:
         print(f"::warning::Faktorprüfung fehlt: {e}")
         p5 = None
+    try:
+        p6 = json.loads((HIER / "daten" / "dynamik_p6.json").read_text("utf8"))
+    except (OSError, ValueError) as e:
+        print(f"::warning::Dynamikprüfung fehlt: {e}")
+        p6 = None
     journal = {"url": config.JOURNAL_URL, "ampeln": {}, "fotos": {}}
     try:
         journal["ampeln"] = fundamental_seite.ampel_verlauf()      # nachgerechnet, nur für Wochen ohne Foto
@@ -158,7 +163,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
         "vorwaerts": vt,
-        "t2": t2, "kosten": kosten, "p5": p5,
+        "t2": t2, "kosten": kosten, "p5": p5, "p6": p6,
         "a3": a3,
         "kalender": kal,
         "ff": ff,

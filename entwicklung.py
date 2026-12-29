@@ -66,7 +66,42 @@ def freitag(f, fak, archiv, fotos, aktuell=False):
     return aus
 
 
-def vergleich(alt, neu):
+def ereignisse():
+    """Belege auf Reihenebene. Aus dem Datum allein folgt keine Kausalität."""
+    import csv
+    import amtliche_daten as amt
+    import rueckblick
+
+    def lesen(pfad):
+        if pfad.exists():
+            with pfad.open(encoding="utf-8-sig", newline="") as datei:
+                yield from csv.DictReader(datei)
+
+    aus = set()
+    for z in lesen(fk.DATEN / "fx_freigaben.csv"):
+        aus.add((z["waehrung"], z["reihe"], z["veroeffentlicht_utc"][:10], "Veröffentlichung"))
+    for z in amt.lese():
+        if z["wert"] and z["waehrung"] in amt.REIHEN:
+            aus.add((z["waehrung"], amt.REIHEN[z["waehrung"]], z["publiziert"][:10], "Veröffentlichung"))
+    for z in lesen(rueckblick.PFAD):
+        if z["wert"] and z["wert_neu"] and float(z["wert"]) != float(z["wert_neu"]):
+            aus.add((z["waehrung"], z["groesse"], z["gesehen_utc"][:10], "Revision erfasst"))
+    return sorted(aus)
+
+
+def hinweise(belege, code, von, bis):
+    reihen = {"arbeit": "arbeitslos", "inflation": "inflation", "bip": "bip",
+              "leistungsbilanz": "leistungsbilanz", "carry": "carry"}
+    aus = {}
+    for k, reihe in reihen.items():
+        treffer = [f"{art} am {pd.Timestamp(tag):%d.%m.%Y}" for w, r, tag, art in belege
+                   if w == code and r == reihe and str(von.date()) < tag <= str(bis.date())]
+        if treffer:
+            aus[k] = ", ".join(treffer)
+    return aus
+
+
+def vergleich(alt, neu, belege=None, neu_berechnet=None):
     if not alt or not neu or alt["netto"] is None or neu["netto"] is None:
         return None
     diff = neu["netto"] - alt["netto"]
@@ -87,6 +122,14 @@ def vergleich(alt, neu):
             grund = "Rang verschoben bei gleichem gespeicherten Wert"
         else:
             grund = "Ursache offen"
+        if neu_berechnet and neu_berechnet["faktoren"]:
+            rueck = neu_berechnet["faktoren"][k]["stimme"]
+            if rueck != x:
+                grund += f" · alter Freitag heute nachgerechnet: {rueck}"
+        if belege and k in belege:
+            grund += " · in der Datenreihe: " + belege[k]
+        elif grund == "Faktorwert geändert":
+            grund += " · Auslöser offen"
         details.append(f"{name.split(' (')[0]} · {x} → {y} · {grund}")
     return diff, diff - deckung, details
 
@@ -95,14 +138,15 @@ def zahl(n):
     return f"{n:+d}" if n else "0"
 
 
-def anzeige(f, heute, vorher):
+def anzeige(f, heute, vorher, code=None, belege=(), rueckrechnung=None):
     if not heute or heute["netto"] is None:
         return ""
     teile = []
     for i, alt in vorher.items():
         datum = (f - pd.Timedelta(weeks=i)).strftime("%d.%m.%Y")
         label = "1 Woche" if i == 1 else f"{i} Wochen"
-        v = vergleich(alt, heute)
+        info = hinweise(belege, code, f - pd.Timedelta(weeks=i), f)
+        v = vergleich(alt, heute, info, (rueckrechnung or {}).get(i))
         if not v:
             teile.append(f'<div class="ewleer">{label} · {datum} · kein Vergleich möglich</div>')
             continue
@@ -120,7 +164,7 @@ def anzeige(f, heute, vorher):
     return f"""<div class="entwicklung"><b>Fundamentale Entwicklung · A1</b>
         <p>Long minus Short vom früheren Stand bis zum {f:%d.%m.%Y}. Klammern zeigen die Änderung in Stimmen. Öffne eine Zeile für die Wechsel.</p>
         {''.join(teile)}
-        <p>Nachgerechnete Werte können von der damaligen Anzeige abweichen. Ein geänderter Faktorwert kann auch aus einer Revision oder einem verschobenen Zeitfenster stammen.</p></div>"""
+        <p>Nachgerechnete Werte können von der damaligen Anzeige abweichen. Meldungen und Revisionen betreffen die genannte Reihe im Zeitraum. Ob sie den Wechsel ausgelöst haben, bleibt offen. Auch rollierende Zeitfenster können Werte verändern.</p></div>"""
 
 
 def fuer_seite(fund):
@@ -129,6 +173,12 @@ def fuer_seite(fund):
     staende = {i: freitag(f - pd.Timedelta(weeks=i), fak, archiv, fotos, i == 0)
                for i in (0, *WOCHEN)}
     aus = {}
+    try:
+        belege = ereignisse()
+    except (OSError, KeyError, ValueError) as fehler:
+        print(f"::warning::Belege für die Entwicklung fehlen: {fehler}")
+        belege = []
+    rueck = {i: freitag(f - pd.Timedelta(weeks=i), fak, archiv, fotos, True) for i in WOCHEN}
     for w in fund["waehrungen"]:
         code = w["waehrung"]
         heute = staende[0].get(code)
@@ -136,5 +186,6 @@ def fuer_seite(fund):
             vorher = {i: staende[i].get(code) for i in WOCHEN}
             vw = vorher[1]
             alt = fs.richtung(vw["netto"]) if vw and vw["netto"] is not None else None
-            aus[code] = dict(html=anzeige(f, heute, vorher), vorwoche=alt)
+            aus[code] = dict(html=anzeige(f, heute, vorher, code, belege,
+                                           {i: r.get(code) for i, r in rueck.items()}), vorwoche=alt)
     return aus
