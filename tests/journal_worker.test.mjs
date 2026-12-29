@@ -170,3 +170,13 @@ test("Zeitgeber ohne Schlüssel oder bei Ablehnung: Fehler statt still nichts", 
   await assert.rejects(zeitgeber(ENV), /GITHUB_TOKEN fehlt/);
   await assert.rejects(zeitgeber({ ...ENV, GITHUB_TOKEN: "abgelaufen" }, 401), /nicht gestartet: 401/);
 });
+
+test("eigene Confluence steht nach dem Speichern in Notion zur Auswahl", async () => {
+  const neu = "Fib 0.618 bis 0.76";
+  assert.ok(!(await rufe("GET", "/schema")).daten.conf.includes(neu));
+  const r = await rufe("POST", "/trades", { body: { ...TRADE, conf: ["COT", neu] } });
+  assert.deepEqual(r.daten.conf, ["COT", neu]);
+  const danach = (await rufe("GET", "/schema")).daten.conf;
+  assert.equal(danach.filter(c => c === neu).length, 1);
+  assert.ok(danach.includes("COT"));
+});

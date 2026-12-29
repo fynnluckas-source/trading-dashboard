@@ -98,3 +98,39 @@ assert.equal(b.fertig[0].gruppe,"unbekannt");
 assert.equal(b.gemeinsam.length,0);
 """
     subprocess.run(["node"], input=code, encoding="utf-8", check=True, timeout=30)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node fehlt")
+def test_eigene_confluence():
+    html = (ROOT / "seite_vorlage.html").read_text(encoding="utf-8")
+    code = html[html.index("  function confName("):html.index("  const knoepfe = ")]
+    code = """
+const assert = require("node:assert/strict");
+const gespeichert = [], schreib = (k, v) => gespeichert.push([k, v]);
+const S = {schema:{conf:["COT","4H BOS"]}, form:{id:null, werte:{conf:["COT"]}, confNeu:""}};
+""" + code + """
+const da = ["COT", "4H BOS"];
+assert.equal(confName("  Order   Block ", da).name, "Order Block");
+assert.equal(confName("cot", da).name, "COT");
+assert.equal(confName("Fib 0,618 bis 0,76", da).name, "Fib 0.618 bis 0.76");
+assert.ok(confName("A, B", da).fehler);
+assert.ok(confName("   ", da).fehler);
+assert.ok(confName("x".repeat(101), da).fehler);
+S.form.confNeu = "Order Block";
+assert.equal(confHinzu(), true);
+assert.deepEqual(S.form.werte.conf, ["COT","Order Block"]);
+assert.equal(S.form.confNeu, "");
+assert.deepEqual(JSON.parse(gespeichert.at(-1)[1]).conf, ["COT","Order Block"]);
+assert.deepEqual(confListe(), ["COT","4H BOS","Order Block"]);
+S.form.confNeu = "order block";
+confHinzu();
+assert.deepEqual(S.form.werte.conf, ["COT","Order Block"]);
+S.form.confNeu = "A, B";
+assert.equal(confHinzu(), false);
+assert.equal(S.form.confNeu, "A, B");
+assert.deepEqual(S.form.werte.conf, ["COT","Order Block"]);
+S.schema = null;
+assert.deepEqual(confListe(), ["COT","Order Block"]);
+"""
+    r = subprocess.run(["node", "-"], input=code, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr

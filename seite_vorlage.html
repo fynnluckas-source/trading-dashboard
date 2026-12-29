@@ -1184,6 +1184,24 @@ function journalAnzeige() {
     }
     S.meldung = null; zeichne(); el.querySelector("#jform")?.scrollIntoView({block: "start"});
   }
+  // Eigene Confluence: Notion legt neue Namen beim Speichern an, erlaubt aber kein Komma und unterscheidet nicht nach Großschreibung.
+  function confName(eingabe, vorhanden) {
+    const name = eingabe.replace(/\s+/g, " ").trim().replace(/(\d),(?=\d)/g, "$1.");
+    if (!name) return {fehler: "Bitte zuerst einen Namen eintippen."};
+    if (name.includes(",")) return {fehler: "Notion erlaubt kein Komma im Namen. Füge mehrere Confluences bitte einzeln hinzu."};
+    if (name.length > 100) return {fehler: "Der Name ist zu lang (höchstens 100 Zeichen)."};
+    return {name: vorhanden.find(c => c.toLowerCase() === name.toLowerCase()) || name};
+  }
+  const confListe = () => [...new Set([...(S.schema?.conf || []), ...S.form.werte.conf])];
+  function confHinzu() {
+    const F = S.form, e = confName(F.confNeu || "", confListe());
+    F.confFehler = e.fehler || "";
+    if (e.fehler) return false;
+    if (!F.werte.conf.includes(e.name)) F.werte.conf = [...F.werte.conf, e.name];
+    F.confNeu = "";
+    if (!F.id) schreib("journal_entwurf", JSON.stringify(F.werte));
+    return true;
+  }
   const knoepfe = (feld, optionen) => `<div class="reihe" style="margin:4px 0 0">${optionen.map(o => `<button type="button" data-jfeld="${feld}" data-jwert="${esc(o)}" aria-pressed="${S.form.werte[feld] === o}">${esc(o)}</button>`).join("")}</div>`;
   function formular() {
     const w = S.form.werte, sc = S.schema || {status: ["Idee", "Genommen"], ls: ["Short", "Long"], wl: ["Win", "Loss"], conf: []};
@@ -1201,7 +1219,11 @@ function journalAnzeige() {
         ${feld("Win/Loss · real", knoepfe("wl", sc.wl))}
         ${feld("Win/Loss % · real", `<input type="number" step="any" inputmode="decimal" data-jin="wlpct" value="${esc(w.wlpct)}">`)}
       </div>
-      ${feld("Confluences", `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">${[...new Set([...sc.conf, ...w.conf])].map(c => `<button type="button" class="jchip" data-jconf="${esc(c)}" aria-pressed="${w.conf.includes(c)}">${esc(c)}</button>`).join("")}</div>`)}
+      <div class="jfeld"><span>Confluences</span>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">${confListe().map(c => `<button type="button" class="jchip" data-jconf="${esc(c)}" aria-pressed="${w.conf.includes(c)}">${esc(c)}</button>`).join("")}</div>
+        <div class="reihe" style="flex-wrap:nowrap;margin:8px 0 0"><input data-jconfneu maxlength="120" aria-label="Eigene Confluence" placeholder="Eigene Confluence" value="${esc(S.form.confNeu)}" autocomplete="off" enterkeyhint="done" style="flex:1;min-width:0;max-width:320px"><button type="button" data-jaktion="confneu">+ Hinzufügen</button></div>
+        ${S.form.confFehler ? `<div class="kurz minus" role="alert" style="margin-top:4px">${esc(S.form.confFehler)}</div>` : ""}
+        <div class="leise kurz" style="margin-top:4px">Neue Confluences sind sofort ausgewählt. Nach dem Speichern des Trades stehen sie auch in Notion und bei jedem weiteren Trade zur Auswahl.</div></div>
       <div style="margin-top:12px"><button type="button" data-jaktion="entscheidung" ${/^Entscheidung UTC:/m.test(w.vor) ? "disabled" : ""}>Entscheidung jetzt festhalten</button>
         <div class="kurz">Nur bei einer aktuellen Entscheidung anklicken. Ergänzt die Uhrzeit und eine optionale Vorlage in deiner Anmerkung. Erst „Speichern“ übernimmt sie in Notion.</div></div>
       ${feld("Anmerkung vor Trade", `<textarea data-jin="vor" rows="6">${esc(w.vor)}</textarea>`)}
@@ -1234,6 +1256,9 @@ function journalAnzeige() {
 
   async function speichern() {
     const F = S.form, w = F.werte;
+    if (F.confNeu?.trim() && !confHinzu()) {   // eingetippt, aber nicht auf „Hinzufügen“ getippt: nicht verlieren
+      S.meldung = {art: "fehler", text: `Confluence prüfen: ${F.confFehler}`}; zeichne(); return;
+    }
     const vergleich=sim.lesen(w.nach);
     const fehler = vergleich && w.status==="Idee" && (w.wl || w.wlpct!=="")
       ? "Für Ideen bitte nur das simulierte Ergebnis in R verwenden. Die echten Ergebnisfelder bleiben leer."
@@ -1253,6 +1278,7 @@ function journalAnzeige() {
       if (bilderGeaendert) body.bilder = F.id ? {behalten: F.behalten, neu: hoch} : {neu: hoch};
       const t = F.id ? await rufe("PATCH", `/trades/${F.id}`, body) : await rufe("POST", "/trades", body);
       S.trades = S.trades.filter(x => x.id !== t.id).concat([t]);
+      if (S.schema) S.schema.conf = [...new Set([...S.schema.conf, ...t.conf])];
       if (!F.id) schreib("journal_entwurf", null);
       F.neu.forEach(n => URL.revokeObjectURL(n.vorschau));
       S.form = null;
@@ -1344,6 +1370,12 @@ function journalAnzeige() {
     for (const datei of e.target.files) S.form.neu.push({datei, vorschau: URL.createObjectURL(datei)});
     zeichne();
   });
+  const confFeld = () => el.querySelector("[data-jconfneu]")?.focus({preventScroll: true});
+  el.addEventListener("input", e => { if (e.target.matches("[data-jconfneu]") && S.form) S.form.confNeu = e.target.value; });
+  el.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.isComposing || !e.target.matches("[data-jconfneu]") || !S.form) return;
+    e.preventDefault(); confHinzu(); zeichne(); confFeld();
+  });
   el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "jschluessel") el.querySelector('[data-jaktion="schluessel"]').click(); });
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-jaktion],[data-jfilter],[data-jedit],[data-jfeld],[data-jconf],[data-jbildalt],[data-jbildneu]");
@@ -1378,6 +1410,7 @@ function journalAnzeige() {
         zeichne();
         return;
       }
+      if (a === "confneu" && F) { confHinzu(); zeichne(); confFeld(); return; }
       if (a === "abbrechen") { S.form = null; zeichne(); return; }
       if (a === "entwurf-weg") { schreib("journal_entwurf", null); oeffnen("neu"); return; }
       if (a === "speichern") { speichern(); return; }
