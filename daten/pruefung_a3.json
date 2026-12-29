@@ -1,0 +1,89 @@
+{
+  "fotos": 782,
+  "wochen": 782,
+  "offen": 0,
+  "luecke": 0,
+  "zu_wenig": 0,
+  "differenz": -0.1105,
+  "spanne": [
+    -0.2288,
+    0.0048
+  ],
+  "A1": {
+    "aktiv": 780,
+    "pause": 2,
+    "paare": 2340,
+    "mehrfach": 780,
+    "netto": 0.0824
+  },
+  "A3": {
+    "aktiv": 459,
+    "pause": 323,
+    "paare": 819,
+    "mehrfach": 269,
+    "netto": -0.0281
+  },
+  "gerichtet": 1636,
+  "verfuegbar": 6256,
+  "gleich": 705,
+  "vergleichbar": 1622,
+  "regel": "A3-v1",
+  "einzelregeln": {
+    "A2": {
+      "gerichtet": 3186,
+      "fehlt": 0,
+      "ohne_paar": 1,
+      "paare": 2343,
+      "andere_ampel": 0,
+      "andere_auswahl": 0
+    },
+    "nur_null": {
+      "gerichtet": 3159,
+      "fehlt": 0,
+      "ohne_paar": 0,
+      "paare": 2346,
+      "andere_ampel": 485,
+      "andere_auswahl": 376
+    },
+    "nur_schwelle": {
+      "gerichtet": 1683,
+      "fehlt": 0,
+      "ohne_paar": 67,
+      "paare": 2145,
+      "andere_ampel": 1503,
+      "andere_auswahl": 249
+    },
+    "nur_abdeckung": {
+      "gerichtet": 3186,
+      "fehlt": 0,
+      "ohne_paar": 1,
+      "paare": 2343,
+      "andere_ampel": 0,
+      "andere_auswahl": 0
+    },
+    "nur_klar": {
+      "gerichtet": 3186,
+      "fehlt": 0,
+      "ohne_paar": 40,
+      "paare": 1946,
+      "andere_ampel": 0,
+      "andere_auswahl": 256
+    },
+    "kombiniert_mit_eher": {
+      "gerichtet": 1636,
+      "fehlt": 0,
+      "ohne_paar": 62,
+      "paare": 2160,
+      "andere_ampel": 1580,
+      "andere_auswahl": 484
+    },
+    "A3": {
+      "gerichtet": 1636,
+      "fehlt": 0,
+      "ohne_paar": 323,
+      "paare": 819,
+      "andere_ampel": 1580,
+      "andere_auswahl": 736
+    }
+  }
+}

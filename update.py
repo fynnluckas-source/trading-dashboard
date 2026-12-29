@@ -11,6 +11,7 @@ import pandas as pd
 
 import alarm
 import ampel_foto
+import ampel_a3
 import build_seite
 import check_quellen
 import config
@@ -178,6 +179,14 @@ def main():
     except Exception as e:
         fehler.append(f"Faktor-Archiv fehlgeschlagen: {e}")
         print(f"::error::{fehler[-1]}")
+
+    if "Faktorberechnung" not in ausfaelle:
+        try:
+            if ampel_a3.archivieren(faktoren.lies()):
+                print("A3: gemeinsames Wochenfoto gespeichert")
+        except Exception as e:
+            hinweise.append(f"A3-Wochenfoto fehlt: {e}")
+            print(f"::warning::{hinweise[-1]}")
 
     try:
         n_neu, n_aus, z = vorwaerts_ampel.lauf()      # Vorwärtstest Ampel und klare Paare: Signal am Wochenende festhalten, nach 1, 2, 4 Wochen auswerten

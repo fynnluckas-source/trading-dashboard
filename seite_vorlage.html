@@ -800,8 +800,27 @@ function t2Anzeige() {
     ${T.nachrechnung ? `<p style="margin-top:8px"><b>Nachgerechnet am ${d(T.nachrechnung.gerechnet_am)}:</b> Mit den festgelegten Regeln kommen wieder ${z(T.nachrechnung.protokoll.mittel_netto_pct, 3)} % je Woche nach Kosten heraus. Rechnet man mit den Zahlen, die die Ämter seit Mitte Dezember rückwirkend korrigiert haben, sind es ${z(T.nachrechnung.korrigiert.mittel_netto_pct, 3)} %. Der kleine Vorteil hängt also auch an nachträglichen Korrekturen. Am Urteil ändert das nichts.</p>` : ""}
     ${vw}
     ${a2Anzeige(T, z, pz)}
+    ${a3Anzeige(DATA.a3, z, pz)}
     <p style="margin-top:8px" class="leise">Das sind Durchschnitte aus der Vergangenheit, keine Gewinnwahrscheinlichkeit. Regeln und alle Zahlen: <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/PRUEFPROTOKOLL_T2.md" target="_blank" rel="noopener">PRUEFPROTOKOLL_T2.md</a>.</p>
   </div></details>`;
+}
+
+function a3Anzeige(test, z, pz) {
+  if (!test) return '<p>Der separate A3-Test ist gerade nicht verfügbar.</p>';
+  const {historie:h, vor:v} = test;
+  const ergebnis = r => r.wochen
+    ? `Über ${r.wochen} abgeschlossene Signalwochen kam A3 auf ${z(r.A3.netto,3)} % je Woche, A1 auf ${z(r.A1.netto,3)} %. Unterschied ${z(r.differenz,3)} Prozentpunkte${r.spanne ? ` (95-%-Spanne ${z(r.spanne[0],3)} bis ${z(r.spanne[1],3)})` : ""}.`
+    : "Noch keine gemeinsam abgeschlossene Woche.";
+  const haeufigkeit = r => `A3 wählte ${r.A3.paare} Paare in ${r.A3.aktiv} Wochen und pausierte ${r.A3.pause} Wochen. In ${r.A3.mehrfach} Wochen kam eine Währung mehrfach vor.
+    ${r.verfuegbar ? `In ${pz(r.gerichtet/r.verfuegbar)} der bewertbaren Fälle zeigte eine Währung Long oder Short.` : ""}
+    ${r.vergleichbar ? `Nach vier Wochen blieb diese Richtung in ${r.gleich} von ${r.vergleichbar} Fällen erhalten.` : ""}`;
+  return `<details style="margin-top:10px"><summary>A3 im Test · ${v.wochen} Wochen ausgewertet</summary>
+    <p>A3 verlangt 3 Stimmen Vorsprung und mindestens 8 von 10 Faktoren. Null Punkte bei COT, Saisonalität und Zentralbank-Bias geben keine eigene Richtung vor. Nur Long gegen Short zählt. Deine Hauptampel bleibt A1.</p>
+    <p><b>Vorwärtstest</b> · ${v.fotos} Wochenfotos, ${v.offen} noch offen, ${v.fehlend} fehlende Fotos, ${v.luecke + v.zu_wenig} Wochen mit Datenlücken.
+    ${ergebnis(v)} ${v.fotos ? haeufigkeit(v) : ""}</p>
+    ${h ? `<p><b>Rückblick 2011 bis 2025</b> · ${ergebnis(h)} ${haeufigkeit(h)} Diese Jahre wurden schon für andere Tests genutzt.</p>` : ""}
+    <p class="leise">Verglichen werden bis zu drei Paare nach Modellkosten mit vier Wochen Haltedauer. Eine Pause zählt mit 0 %. A1 kann auch „eher“ enthalten. Beide Regeln nutzen im Vorwärtstest das erste gemeinsame Foto. Deshalb können die Werte vom T2-Test abweichen. Frühestens nach 52 ausgewerteten Wochen neu beurteilen.</p>
+  </details>`;
 }
 
 function a2Anzeige(T, z, pz) {

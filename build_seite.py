@@ -30,6 +30,7 @@ import kalender
 import entwicklung
 import marktumfeld_seite
 import pruefung_t2
+import pruefung_a3
 import vorwaerts_ampel
 import wochenstand
 
@@ -109,6 +110,11 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     except Exception as e:
         print(f"::warning::Rückblick T2 konnte nicht geladen werden: {e}")
         t2 = None
+    try:
+        a3 = pruefung_a3.fuer_seite(heute)
+    except Exception as e:
+        print(f"::warning::A3 konnte nicht geladen werden: {e}")
+        a3 = None
     journal = {"url": config.JOURNAL_URL, "ampeln": {}, "fotos": {}}
     try:
         journal["ampeln"] = fundamental_seite.ampel_verlauf()      # nachgerechnet, nur für Wochen ohne Foto
@@ -142,6 +148,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         "journal": journal,
         "vorwaerts": vt,
         "t2": t2,
+        "a3": a3,
         "kalender": kal,
         "ff": ff,
         "quellen": quellen,
