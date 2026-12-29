@@ -572,6 +572,7 @@ function fundamentalAnzeige() {
     ${gleichlauf(F)}
     ${karten ? ptWahl() + ptReichweite() : ""}
     ${karten ? `<div class="wliste" style="margin-top:4px">${karten}</div>` : `<div class="karte leise">Für diese Auswahl gibt es kein starkes Paar mit ausreichenden Daten.</div>`}
+    ${streuungAnzeige()}
     ${gleichauf(F)}
     ${info("Zuerst kommen die klaren Paare (eine Währung Long, die andere Short). Danach zählt der Abstand: Jede Währung hat ihre Long-Stimmen minus ihre Short-Stimmen, der Abstand ist der Unterschied zwischen beiden. Bei gleichem Stand entscheidet nur das Alphabet. Stabil oder knapp ändert die Reihenfolge nicht, weil stabile Paare im Rückblick nicht nachweislich besser liefen.", "So wird ausgewählt")}`;
   paareAnzeige();
@@ -649,6 +650,28 @@ function korrWert(a, b, tage) {
 }
 const korrZahl = r => r == null ? "zu wenig Daten" : (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(2).replace(".", ",");
 const korrWort = r => r == null ? "" : " · " + (r >= .7 ? "stark gemeinsam" : r >= .4 ? "teils gemeinsam" : r > -.4 ? "kaum verbunden" : r > -.7 ? "teils gegenläufig" : "stark gegenläufig");
+
+function streuungAnzeige() {
+  const S = DATA.streuung?.[wochenvergleich ? "w1" : "a1"];
+  if (!S) return '<div class="leise kurz">Zusatzliste ohne doppelte Währungen derzeit nicht verfügbar.</div>';
+  const zahl = (n,stellen=2) => n.toFixed(stellen).replace(".",",");
+  const karten = S.liste.map(p => `<div class="karte" style="margin-top:8px">
+    <b>${p.paar}</b> <span class="ampel ${p.richtung}${p.klar ? "" : " eher"}">${p.text}</span> · Abstand ${p.abstand}
+    <div class="pz-info">Tagesschwankung ${zahl(p.vol)} % · Modellspread ${zahl(p.spread,1)} Pips (${zahl(p.anteil,3)} %)</div>
+    <div class="pz-info">Modellaufwand für 28 Tage inkl. Zinsdifferenz · ${p.kosten==null?"offen":zahl(p.kosten,3)+" %"}</div>
+    <details><summary>Termine prüfen · ${p.paar}</summary><div data-pt="${p.paar}">${paarTermine(p.paar)}</div></details>
+    </div>`).join("");
+  const vergleiche = S.vergleich.map(v=>`<div class="pz-info">${v.a} und ${v.b} · 30 Tage ${korrZahl(v.werte[0])} · 90 Tage ${korrZahl(v.werte[1])}</div>`).join("");
+  return `<details class="stand" id="streuung"><summary>Ohne doppelte Währungen · ${S.liste.length} von bis zu 3 Ideen</summary>
+    <p class="kurz">Alternative zur Rangliste. Zusammen kann auch bei verschiedenen Währungen ein Verlust entstehen. „Eher“ bedeutet, dass eine Seite neutral ist.</p>
+    ${karten || "<p>Keine passende Idee mit vollständigen Daten.</p>"}
+    ${vergleiche}
+    ${S.ersatz.map(e=>`<div class="kurz">${e.paar} entfällt · ${e.grund}</div>`).join("")}
+    <details><summary>Wie wird kombiniert?</summary>
+    <p class="kurz">${S.kandidaten} Kandidaten mit vollständigen Faktoren. Keine gemeinsame Währung. Der Betrag der Korrelation muss über 30 und 90 Kurstage jeweils unter ${zahl(S.grenze)} liegen. Fehlt ein Wert, scheidet die Kombination aus.</p>
+    <p class="kurz">Zuerst zählen klare Paare, dann Anzahl und Summe der Abstände. Bei Gleichstand entscheiden der niedrigere maximale Korrelationsbetrag, dann die kleinere Summe der Spreads im Verhältnis zur Tagesschwankung und zuletzt das Alphabet.</p>
+    <p class="kurz">Kursstand ${S.stand.split("-").reverse().join(".")}. Schwankung der täglichen Renditen über 30 Kurstage. Aufwand nach T2 mit Leitzinsen des A1-Freitags und 0,5 % jährlichem Aufschlag. Negative Werte bedeuten eine modellierte Gutschrift. Keine tatsächlichen MT5-Kosten. Kalender und 28-Tage-Aufwand dienen zur Kontrolle und ändern die Reihenfolge nicht.</p></details></details>`;
+}
 
 function gleichlauf(F) {
   const top = F.top_paare.filter(p => paarGedeckt(F, p));

@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 import ampel_foto
+import paarauswahl
 import check_quellen
 import config
 import ff_kalender
@@ -131,6 +132,11 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     except (OSError, ValueError) as e:
         print(f"::warning::Dynamikprüfung fehlt: {e}")
         p6 = None
+    try:
+        streuung = None if stand_fehler else paarauswahl.fuer_seite(fund, vergleich, korrelation, heute)
+    except Exception as e:
+        print(f"::warning::Zusatzliste fehlt: {e}")
+        streuung = None
     journal = {"url": config.JOURNAL_URL, "ampeln": {}, "fotos": {}}
     try:
         journal["ampeln"] = fundamental_seite.ampel_verlauf()      # nachgerechnet, nur für Wochen ohne Foto
@@ -159,7 +165,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         "entwicklung": verlauf,
         "erwartung": erwartung, "abstaende": abstaende,
         "fundamental": fund,
-        "korrelation": korrelation,
+        "korrelation": korrelation, "streuung": streuung,
         "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
         "vorwaerts": vt,
