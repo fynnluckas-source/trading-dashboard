@@ -9,7 +9,7 @@ Vorab festgelegt (die Regeln werden NICHT mehr geändert, jede Zeile trägt die 
   Erfassen:  Der tägliche Lauf hält das Signal des letzten Freitags fest, frühestens am Samstag (dann ist der Freitagsstand
              vollständig, so wie Fynn ihn am Wochenende sieht) und spätestens am Montag danach. Später wird nichts nachgetragen.
              Erfasste Signale werden nie geändert, es werden nur leere Ergebnisfelder gefüllt.
-  Kurse:     EZB-Referenzkurse (daten/fx_kurse.csv, Fixing gegen 14:15 Uhr deutscher Zeit). Paarkurs aus zwei EZB-Kursen,
+  Kurse:     EZB-Referenzkurse (daten/fx_kurse.csv, Fixing gegen 14:10 Uhr deutscher Zeit). Paarkurs aus zwei EZB-Kursen,
              z. B. USD/JPY = JPY je Euro / USD je Euro. Ohne Spread und ohne Swap.
   Handel:    Einstieg mit dem ersten Fixing ab Montag nach dem Signal-Freitag. Ausstieg nach 1, 2 und 4 Wochen mit dem ersten
              Fixing ab Montag + 7, 14, 28 Tage. Ergebnis in Prozent (in Signalrichtung) und in Pips (JPY-Paare 0,01, sonst 0,0001).
@@ -24,6 +24,9 @@ Vorab festgelegt (die Regeln werden NICHT mehr geändert, jede Zeile trägt die 
 Korrektur 11.12.2026, vor dem ersten Signal (Regel bleibt A1-v1): Ø Ergebnis, Trefferquote und Summe werden wie oben unter
 "Auswertung" festgelegt aus den Wochenwerten gerechnet, also auf derselben Grundlage wie der Zufallstest (vorher je Signal).
 Neue Spalte erfasst_um: Uhrzeit der Erfassung (UTC). Was die Seite als Ampel zeigt, hält zusätzlich ampel_foto.py fest.
+
+Zeitprüfung 29.12.2026 für offene Einstiege: erst nach Erfassung, mit Sicherheitsgrenze
+14 Uhr Berlin. Ziele bleiben am Planmontag verankert. Bereits verpasste Horizonte entfallen.
 
 Start:  .venv/Scripts/python.exe vorwaerts_ampel.py
 """
@@ -155,6 +158,24 @@ def fixing_ab(reihe, tag):
     return (r.index[k], float(r.iloc[k])) if k < len(r) else None
 
 
+def einstiegsfenster(row):
+    """Erster zulässiger Kalendertag und Hinweis. EZB-Fixing ca. 14:10, daher Puffer."""
+    soll = pd.Timestamp(row["einstieg_soll"])
+    try:
+        um = pd.Timestamp(row["erfasst_um"])
+        if um.tzinfo is None:
+            raise ValueError("Zeitzone fehlt")
+        lokal = um.tz_convert("Europe/Berlin")
+    except (ValueError, TypeError, OverflowError):
+        tag = pd.to_datetime(row["erfasst_am"], errors="coerce")
+        if pd.isna(tag):
+            return None, "Erfassung unklar"
+        return max(soll, tag.normalize() + TAG), "Uhrzeit fehlt"
+    tag = lokal.tz_localize(None).normalize()
+    ab = max(soll, tag + TAG if lokal.hour >= 14 else tag)
+    return ab, "Spät erfasst" if ab > soll else ""
+
+
 def _kurs_text(x):
     return f"{x:.6f}"
 
@@ -173,18 +194,25 @@ def auswerten(kurse, pfad=None):
         r = reihen[p]
         soll = pd.Timestamp(row["einstieg_soll"])
         if row["einstieg_kurs"] == "":
-            e = fixing_ab(r, soll)
+            ab, _ = einstiegsfenster(row)
+            if ab is None:
+                continue
+            e = fixing_ab(r, ab)
             if e is None:
                 continue
             log.at[i, "einstieg_datum"], log.at[i, "einstieg_kurs"] = e[0].strftime("%Y-%m-%d"), _kurs_text(e[1])
             neu += 1
+        einstieg = pd.Timestamp(log.at[i, "einstieg_datum"])
         start = float(log.at[i, "einstieg_kurs"])
         vz = 1 if row["richtung"] == "long" else -1
         for h in HORIZONTE:
             if log.at[i, f"pct_{h}w"] != "":
                 continue
-            a = fixing_ab(r, soll + 7 * h * TAG)
-            if a is None:
+            ziel = soll + 7 * h * TAG
+            if ziel <= einstieg:
+                continue
+            a = fixing_ab(r, ziel)
+            if a is None or a[0] <= einstieg:
                 continue
             log.at[i, f"aus_datum_{h}w"], log.at[i, f"aus_kurs_{h}w"] = a[0].strftime("%Y-%m-%d"), _kurs_text(a[1])
             log.at[i, f"pct_{h}w"] = f"{vz * (a[1] / start - 1) * 100:.4f}"
@@ -265,15 +293,22 @@ def zusammenfassung(heute, pfad=None, verlauf_wochen=12):
     out["beginn"] = beginn.strftime("%Y-%m-%d")
 
     def zeile(r):
-        z = {"art": r["art"], "signal": r["signal"], "paar": r["paar"], "richtung": r["richtung"],
+        ab, hinweis = einstiegsfenster(r)
+        start = pd.Timestamp(r["einstieg_datum"]) if r["einstieg_datum"] else ab
+        if start is not None and ab is not None and start > ab:
+            hinweis = " · ".join(filter(None, [hinweis, "Kurs erst später verfügbar"]))
+        z = {"zeit_hinweis": hinweis, "einstieg_ab": ab.strftime("%Y-%m-%d") if ab is not None else None,
+             "art": r["art"], "signal": r["signal"], "paar": r["paar"], "richtung": r["richtung"],
              "einstieg_datum": r["einstieg_datum"] or None, "einstieg_kurs": float(r["einstieg_kurs"]) if r["einstieg_kurs"] else None,
              "einstieg_soll": r["einstieg_soll"]}
         for h in HORIZONTE:
             z[f"{h}w"] = None if r[f"pct_{h}w"] == "" else {
+                "tage": (pd.Timestamp(r[f"aus_datum_{h}w"]) - start).days,
                 "datum": r[f"aus_datum_{h}w"], "kurs": float(r[f"aus_kurs_{h}w"]), "pct": float(r[f"pct_{h}w"]),
                 "pips": float(r[f"pips_{h}w"]) if r[f"pips_{h}w"] else None}
             if z[f"{h}w"] is None:
-                z[f"{h}w_ab"] = (pd.Timestamp(r["einstieg_soll"]) + 7 * h * TAG).strftime("%Y-%m-%d")
+                ziel = pd.Timestamp(r["einstieg_soll"]) + 7 * h * TAG
+                z[f"{h}w_ab"] = ziel.strftime("%Y-%m-%d") if start is not None and ziel > start else None
         return z
 
     wochen = list(dict.fromkeys(log["signal_freitag"]))

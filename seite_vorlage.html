@@ -718,21 +718,22 @@ function vorwaertsAnzeige() {
   const zahl = (x, st = 2, plus = true) => x == null ? "–" : (plus && x > 0 ? "+" : "") + x.toFixed(st).replace(".", ",");
   const kurs = (x, paar) => x == null ? "–" : x.toFixed(paar === "USD-Korb" ? 4 : paar.endsWith("JPY") ? 3 : 5).replace(".", ",");
   const kl = x => x > 0 ? "plus" : x < 0 ? "minus" : "";
-  const erklaerung = info(`So läuft der Test: Jeden Samstag hält die Seite die Signale vom Freitag fest (alle klaren Paare und jede Währung mit Ampel Long oder Short, gemessen gegen den US-Dollar; den Dollar selbst gegen den Durchschnitt der anderen 7, „USD-Korb“). Danach ändert sich am Signal nichts mehr. Einstieg mit dem EZB-Referenzkurs am Montag (gegen 14:15 Uhr), Ergebnis nach 1, 2 und 4 Wochen, wieder mit dem EZB-Kurs am Montag. Ohne Spread und Swap. Die Rohdaten stehen in <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/daten/vorwaertstest_ampel.csv" target="_blank" rel="noopener">daten/vorwaertstest_ampel.csv</a> auf GitHub.`, "So läuft der Test");
+  const erklaerung = info(`So läuft der Test: Von Samstag bis Montag hält die Seite einmalig die Signale vom Freitag fest (alle klaren Paare und jede Währung mit Ampel Long oder Short, gemessen gegen den US-Dollar; den Dollar selbst gegen den Durchschnitt der anderen 7, „USD-Korb“). Danach ändert sich am Signal nichts mehr. Einstieg frühestens Montag mit dem ersten verfügbaren EZB-Kurs nach Erfassung. Ab 14 Uhr deutscher Zeit oder bei fehlender Uhrzeit zählt frühestens der Folgetag. Die Ziele bleiben 7, 14 und 28 Tage ab dem geplanten Montag. Verpasste Zeiträume entfallen. Ohne Spread und Swap. Die Rohdaten stehen in <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/daten/vorwaertstest_ampel.csv" target="_blank" rel="noopener">daten/vorwaertstest_ampel.csv</a> auf GitHub.`, "So läuft der Test");
   if (!V) { el.innerHTML = `<div class="karte warn" style="margin-top:12px">Der Vorwärtstest konnte heute nicht geladen werden.</div>`; return; }
   if (!V.beginn) { el.innerHTML = `<h2>Vorwärtstest der Ampel</h2><div class="karte">Der Test startet am ${d(V.naechste_erfassung)}: Dann werden die ersten Signale festgehalten. Einstieg ist der Montag danach, das erste Ergebnis gibt es eine Woche später.</div>${erklaerung}`; return; }
   let haupt = String(V.haupt);
   try { haupt = localStorage.getItem("vt_h") || haupt; } catch (e) {}
   const zelle = (x, h) => {
     const e = x[h + "w"];
+    if (!e && !x[h + "w_ab"]) return '<td class="leise">Nicht wertbar</td>';
     if (!e) return `<td class="leise" style="font-size:13px">ab ${dk(x[h + "w_ab"])}</td>`;
-    return `<td><span class="${kl(e.pct)}">${zahl(e.pct)} %</span><small>${e.pips != null ? zahl(e.pips, 0) + " Pips · " : ""}${kurs(e.kurs, x.paar)} am ${dk(e.datum)}</small></td>`;
+    return `<td><span class="${kl(e.pct)}">${zahl(e.pct)} %</span><small>${e.pips != null ? zahl(e.pips, 0) + " Pips · " : ""}${kurs(e.kurs, x.paar)} am ${dk(e.datum)} · ${e.tage} Tage</small></td>`;
   };
   const tabelle = w => {
     if (!w.signale.length) return `<div class="karte leise">In dieser Woche gab es kein Signal (keine Währung mit Ampel Long oder Short).</div>`;
     const zeilen = w.signale.map(x => `<tr><td class="markt"><b>${x.signal}</b><small>${x.art === "paar" ? "klares Paar" : "Ampel gegen USD"}</small></td>
       <td>${x.paar}<small><span class="ampel ${x.richtung}" style="min-width:0;padding:1px 6px;font-size:11px">${x.richtung}</span></small></td>
-      <td>${x.einstieg_kurs != null ? `${kurs(x.einstieg_kurs, x.paar)}<small>am ${dk(x.einstieg_datum)}</small>` : `<span class="leise" style="font-size:13px">ab ${dk(x.einstieg_soll)}</span>`}</td>
+      <td>${x.einstieg_kurs != null ? `${kurs(x.einstieg_kurs, x.paar)}<small>am ${dk(x.einstieg_datum)}</small>` : `<span class="leise" style="font-size:13px">${x.einstieg_ab ? "ab " + dk(x.einstieg_ab) : "Offen"}</span>`}${x.zeit_hinweis ? `<small>${x.zeit_hinweis}</small>` : ""}</td>
       ${V.horizonte.map(h => zelle(x, h)).join("")}</tr>`).join("");
     return `<div class="karte scroll" style="padding:4px 6px"><table class="vt" style="min-width:660px"><thead><tr><th class="markt">Signal</th><th>Paar</th><th>Einstieg</th>${V.horizonte.map(h => `<th>nach ${h} ${h === 1 ? "Woche" : "Wochen"}</th>`).join("")}</tr></thead><tbody>${zeilen}</tbody></table></div>`;
   };

@@ -47,7 +47,7 @@ def test_signale_klare_paare_und_ampel_gegen_usd():
 def test_erfassen_nur_samstag_bis_montag_und_nur_einmal(tmp_path):
     pfad, fak = tmp_path / "log.csv", fak_df()
     assert va.erfassen(fak, "2026-12-11", pfad) == 0                  # Freitag selbst: noch nicht
-    n = va.erfassen(fak, "2026-12-12", pfad)                           # Samstag
+    n = va.erfassen(fak, "2026-12-12", pfad, jetzt=pd.Timestamp("2026-12-12T06:00Z"))                           # Samstag
     assert n > 0
     log = va.lade_log(pfad)
     assert set(log["signal_freitag"]) == {"2026-12-11"} and set(log["erfasst_am"]) == {"2026-12-12"}
@@ -60,7 +60,7 @@ def test_erfassen_nur_samstag_bis_montag_und_nur_einmal(tmp_path):
 
 def test_auswerten_einstieg_ausstieg_prozent_und_pips(tmp_path):
     pfad = tmp_path / "log.csv"
-    va.erfassen(fak_df(), "2026-12-12", pfad)
+    va.erfassen(fak_df(), "2026-12-12", pfad, jetzt=pd.Timestamp("2026-12-12T06:00Z"))
     k = kurse_df(ohne=["2026-12-14"])                                  # Montag ohne Fixing: Einstieg am Dienstag
     assert va.auswerten(k[k.index <= "2026-12-18"], pfad) > 0          # nur Einstieg, noch kein Ausstieg
     z = va.lade_log(pfad).set_index("signal").loc["NZD/CAD long"]
@@ -82,7 +82,7 @@ def test_auswerten_einstieg_ausstieg_prozent_und_pips(tmp_path):
 
 def test_auswerten_aendert_keine_signale(tmp_path):
     pfad = tmp_path / "log.csv"
-    va.erfassen(fak_df(), "2026-12-12", pfad)
+    va.erfassen(fak_df(), "2026-12-12", pfad, jetzt=pd.Timestamp("2026-12-12T06:00Z"))
     vorher = va.lade_log(pfad)[["signal_freitag", "erfasst_am", "signal", "paar", "richtung"]].copy()
     va.auswerten(kurse_df(), pfad)
     nachher = va.lade_log(pfad)
@@ -102,8 +102,8 @@ def test_zufall_p():
 def test_zusammenfassung_stichtage_zaehlen_nur_abgeschlossenes(tmp_path):
     pfad = tmp_path / "log.csv"
     fak = fak_df(["2026-12-11", "2026-12-18"])
-    va.erfassen(fak, "2026-12-12", pfad)
-    va.erfassen(fak, "2026-12-19", pfad)
+    va.erfassen(fak, "2026-12-12", pfad, jetzt=pd.Timestamp("2026-12-12T06:00Z"))
+    va.erfassen(fak, "2026-12-19", pfad, jetzt=pd.Timestamp("2026-12-19T06:00Z"))
     va.auswerten(kurse_df(bis="2026-12-29"), pfad)
     z = va.zusammenfassung("2026-12-29", pfad)
     assert z["beginn"] == "2026-12-11" and z["diese_woche"]["freitag"] == "2026-12-18"
@@ -128,7 +128,7 @@ def test_wochenbericht_abschnitt(tmp_path):
     wb.vorwaertstest(zeilen.append, pd.Timestamp("2026-12-10"), va.zusammenfassung("2026-12-10", tmp_path / "leer.csv"))
     assert "Die ersten Signale werden am 12.12.2026 festgehalten." in "\n".join(zeilen)
     pfad = tmp_path / "log.csv"
-    va.erfassen(fak_df(), "2026-12-12", pfad)
+    va.erfassen(fak_df(), "2026-12-12", pfad, jetzt=pd.Timestamp("2026-12-12T06:00Z"))
     va.auswerten(kurse_df(), pfad)
     zeilen = []
     wb.vorwaertstest(zeilen.append, pd.Timestamp("2026-12-22"), va.zusammenfassung("2026-12-22", pfad))
@@ -147,7 +147,7 @@ def test_erfasst_um_mit_uhrzeit(tmp_path):
 
 def test_alte_datei_ohne_erfasst_um_wird_gelesen(tmp_path):
     pfad = tmp_path / "log.csv"
-    va.erfassen(fak_df(), "2026-12-12", pfad)
+    va.erfassen(fak_df(), "2026-12-12", pfad, jetzt=pd.Timestamp("2026-12-12T06:00Z"))
     alt = pd.read_csv(pfad, dtype=str, keep_default_na=False).drop(columns=["erfasst_um"])
     alt.to_csv(pfad, index=False)
     log = va.lade_log(pfad)
@@ -169,3 +169,38 @@ def test_kennzahlen_auf_wochenbasis_wie_der_zufallstest():
     assert abs(k["mittel_pct"] - round((-2 / 3 + 0.5) / 2, 3)) < 1e-9
     assert abs(k["summe_pct"] - round(-2 / 3 + 0.5, 2)) < 1e-9
     assert abs(k["mittel_pips"] - round((-20 / 3 + 5) / 2, 1)) < 1e-9
+
+def test_grenze_berlin_sommer_winter_und_fehlende_uhrzeit():
+    for montag, vor, grenze in [
+        ("2026-12-14", "12:59", "13:00"),
+        ("2026-07-13", "11:59", "12:00"),
+    ]:
+        row = dict(einstieg_soll=montag, erfasst_am=montag)
+        for zeit, tage in [(montag+"T"+vor+"Z", 0), (montag+"T"+grenze+"Z", 1),
+                           ("", 1), ("kaputt", 1), (montag+"T08:00", 1)]:
+            ab, hinweis = va.einstiegsfenster(dict(row, erfasst_um=zeit))
+            assert ab == pd.Timestamp(montag) + pd.Timedelta(days=tage)
+            assert bool(hinweis) == bool(tage)
+
+
+def test_spaeter_montag_und_kursluecke(tmp_path):
+    pfad = tmp_path / "log.csv"
+    va.erfassen(fak_df(), "2026-12-14", pfad, jetzt=pd.Timestamp("2026-12-14T16:30Z"))
+    k = kurse_df(ohne=["2026-12-15"])
+    assert va.auswerten(k.loc[:"2026-12-14"], pfad) == 0
+    va.auswerten(k, pfad)
+    for x in va.zusammenfassung("2027-01-20", pfad)["diese_woche"]["signale"]:
+        assert x["einstieg_soll"] == "2026-12-14" and x["einstieg_ab"] == "2026-12-15"
+        assert x["einstieg_datum"] == "2026-12-16" and "Spät" in x["zeit_hinweis"]
+        assert x["1w"]["tage"] == 5 and x["4w"]["tage"] == 26
+
+
+def test_keine_nullrendite_bei_verpasstem_horizont(tmp_path):
+    pfad = tmp_path / "log.csv"
+    va.erfassen(fak_df(), "2026-12-12", pfad, jetzt=pd.Timestamp("2026-12-12T06:00Z"))
+    va.auswerten(kurse_df().loc["2026-12-21":], pfad)
+    z = va.zusammenfassung("2027-01-20", pfad)
+    x = z["diese_woche"]["signale"][0]
+    assert x["1w"] is None and x["1w_ab"] is None
+    assert z["stichtage"][0]["paar"]["1"]["wochen"] == 0
+    assert x["2w"]["tage"] == 7
