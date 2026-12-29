@@ -793,7 +793,8 @@ function t2Anzeige() {
   return `<details class="info" style="margin-top:18px"><summary>Rückblick ${T.zeitraum[0].slice(0, 4)} bis ${T.zeitraum[1].slice(0, 4)}: Hätte sich die Ampel nach Kosten gelohnt?</summary><div style="color:var(--text)">
     <p><b>${gestuetzt ? "Historisch gestützt." : "Keine Vorhersagekraft belegt."}</b> Jeden Freitag von ${T.zeitraum[0].slice(0, 4)} bis ${T.zeitraum[1].slice(0, 4)} wurden genau die Paare genommen, die hier unter „Stärkste Paare der Woche“ gestanden hätten, mit Einstieg am Montag und 4 Wochen gehalten.
     Im Schnitt brachten die Paare einer Woche <b>${z(h.mittel_brutto_pct)} % vor Kosten</b> und <b>${z(h.mittel_netto_pct)} % nach Kosten</b> (Spread und Swap). ${pz(h.treffer_wochen)} der Wochen lagen im Plus.
-    ${h.p_einseitig >= 0.05 ? `Das kann gut Zufall sein (p = ${z(h.p_einseitig, 2).replace("+", "")}).` : ""} Mit doppelt so hohen Spreads blieben ${z(hk.mittel_netto_pct)} %.</p>
+    ${h.p_einseitig >= 0.05 ? `Das kann gut Zufall sein (p = ${z(h.p_einseitig, 2).replace("+", "")}).` : ""} Bei doppelten Spreads und einem jährlichen Swap-Aufschlag von 1,5 % statt 0,5 % lag das Ergebnis bei ${z(hk.mittel_netto_pct)} %.</p>
+    ${kostenAnzeige(DATA.kosten, z)}
     <p style="margin-top:8px">Die einfachen Varianten wählen ebenfalls 3 Paare, nur nach einer einzigen Größe: 3 stärkste gegen 3 schwächste Währungen, davon die 3 Paare mit dem größten Abstand. „Ampel minus Variante“ ist der Unterschied je Woche nach Kosten. ${(T.vergleich || []).some(v => v.ampel_besser) ? `Belegt besser ist die Ampel nur gegen: ${T.vergleich.filter(v => v.ampel_besser).map(v => v.name).join(", ")}.` : "Gegen keine Variante ist die Ampel belegt besser."}</p>
     ${tabelle}
     <p style="margin-top:8px">Juli 2009 bis Dezember 2010 war vorher nie geprüft worden: Dort lag die Ampel bei ${z(u.mittel_netto_pct)} % je Woche nach Kosten (${pz(u.treffer_wochen)} der Wochen im Plus). Das sind nur ${u.wochen} Wochen und eine einzige Marktphase nach der Finanzkrise, also ein Hinweis, kein Nachweis.</p>
@@ -803,6 +804,20 @@ function t2Anzeige() {
     ${a3Anzeige(DATA.a3, z, pz)}
     <p style="margin-top:8px" class="leise">Das sind Durchschnitte aus der Vergangenheit, keine Gewinnwahrscheinlichkeit. Regeln und alle Zahlen: <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/PRUEFPROTOKOLL_T2.md" target="_blank" rel="noopener">PRUEFPROTOKOLL_T2.md</a>.</p>
   </div></details>`;
+}
+
+function kostenAnzeige(k, z) {
+  if (!k) return "<p>Einzelvergleich der Modellkosten gerade nicht verfügbar.</p>";
+  const zeile = (name, wert) => `<tr><td style="text-align:left">${name}</td><td>${z(wert.netto,4)} %</td></tr>`;
+  return `<details style="margin-top:8px"><summary>Wie stark wirken Spread und Swap?</summary>
+    <p>Dieselben ${k.standard.trades} ausgewählten Paare über ${k.standard.wochen} Signalwochen mit je vier Wochen Haltedauer. Der Spread ist der Abstand zwischen Kauf- und Verkaufskurs. Für das Halten über Nacht rechnet das Modell mit der Zinsdifferenz abzüglich eines jährlichen Aufschlags.</p>
+    <div class="scroll"><table class="vt"><thead><tr><th>Szenario</th><th>Ø netto je Signalwoche</th></tr></thead><tbody>
+    ${zeile("Standard · 1 bis 3 Pips und 0,5 % Aufschlag",k.standard)}
+    ${zeile("Nur Spread verdoppelt",k.spread)}
+    ${zeile("Nur Aufschlag auf 1,5 % erhöht",k.swap)}
+    ${zeile("Beide Kosten erhöht",k.beide)}
+    </tbody></table></div>
+    <p class="leise">Modellannahmen ohne separate Kommissionen und Ausführungsabweichungen. Deine tatsächlichen MT5-Kosten können abweichen.</p></details>`;
 }
 
 function a3Anzeige(test, z, pz) {

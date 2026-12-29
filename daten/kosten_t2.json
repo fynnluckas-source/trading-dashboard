@@ -1,0 +1,26 @@
+{
+  "standard": {
+    "wochen": 780,
+    "trades": 2340,
+    "brutto": 0.1463,
+    "netto": 0.0826
+  },
+  "spread": {
+    "wochen": 780,
+    "trades": 2340,
+    "brutto": 0.1463,
+    "netto": 0.0577
+  },
+  "swap": {
+    "wochen": 780,
+    "trades": 2340,
+    "brutto": 0.1463,
+    "netto": 0.0048
+  },
+  "beide": {
+    "wochen": 780,
+    "trades": 2340,
+    "brutto": 0.1463,
+    "netto": -0.02
+  }
+}

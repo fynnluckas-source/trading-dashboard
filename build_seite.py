@@ -31,6 +31,7 @@ import entwicklung
 import marktumfeld_seite
 import pruefung_t2
 import pruefung_a3
+import kosten_t2
 import vorwaerts_ampel
 import wochenstand
 
@@ -115,6 +116,11 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     except Exception as e:
         print(f"::warning::A3 konnte nicht geladen werden: {e}")
         a3 = None
+    try:
+        kosten = kosten_t2.laden()
+    except Exception as e:
+        print(f"::warning::T2-Kostenvergleich fehlt: {e}")
+        kosten = None
     journal = {"url": config.JOURNAL_URL, "ampeln": {}, "fotos": {}}
     try:
         journal["ampeln"] = fundamental_seite.ampel_verlauf()      # nachgerechnet, nur für Wochen ohne Foto
@@ -147,7 +153,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
         "vorwaerts": vt,
-        "t2": t2,
+        "t2": t2, "kosten": kosten,
         "a3": a3,
         "kalender": kal,
         "ff": ff,
