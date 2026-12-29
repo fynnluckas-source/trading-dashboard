@@ -31,6 +31,7 @@ def test_journal_vergleich():
     html = (ROOT / "seite_vorlage.html").read_text(encoding="utf-8")
     code = (ROOT / "journal_vergleich.js").read_text(encoding="utf-8")
     code += html[html.index("// ---------- Ampel-Abgleich"):html.index("const ABGLEICH_TEXT")]
+    code += html[html.index("  function simForm("):html.index("\n  }",html.index("  function simAnzeige("))+4]
     code += r"""
 const assert = require("node:assert/strict");
 Date.now=()=>Date.parse("2027-01-01T10:00Z");
@@ -38,7 +39,8 @@ const f="2026-12-11", foto={um:"2026-12-12T07:27Z",regel:"A1-v1",
   ampeln:{EUR:"neutral",AUD:"short",USD:"long",JPY:"neutral"}};
 const J={fotos:{[f]:[foto]},phasen:{[f]:{erfasst:"2026-12-12T11:00Z",risiko:"Neutral",status:"bestätigt"}}};
 const sim=journalVergleich(J,abgleich,entscheidung,signalFreitag);
-const s={...sim.leer(),stand:"fertig",bekannt:"nein",r:"1,5"};
+assert.equal(sim.leer().art,"unklar");
+const s={...sim.leer(),art:"regel",stand:"fertig",bekannt:"nein",r:"1,5"};
 const nach=sim.text("Kommentar",s);
 assert.deepEqual(sim.lesen(nach),s);
 assert.equal(sim.text(nach,null),"Kommentar");
@@ -74,6 +76,22 @@ assert.ok(sim.pruefe({...t,risk:0},s));
 assert.ok(sim.pruefe({...t,conf:[]},s));
 assert.equal(sim.analyse([{...t,ls:"Long"}]).fertig[0].gruppe,"gegen");
 assert.equal(sim.analyse([{...t,pair:"EUR/JPY"}]).fertig[0].gruppe,"neutral");
+const alt="Kommentar\nSimulation J1 · fertig · nein · offen · -2 R";
+assert.equal(sim.lesen(alt).art,"alt");
+assert.equal(sim.text(alt,sim.lesen(alt)),alt);
+assert.ok(sim.lesen(alt+" · falsch").fehler);
+const extra=(art,r,stand="fertig")=>({...t,nach:sim.text("",{...s,art,r,stand})});
+const mix=[t,folge,{...t,nach:alt},extra("beobachtung","99"),extra("unklar","-99"),extra("beobachtung","","offen")];
+const getrennt=sim.analyse(mix);
+assert.deepEqual(getrennt.gemeinsam,a.gemeinsam);
+assert.deepEqual(getrennt.fertig,a.fertig);
+assert.deepEqual(getrennt.separat,[{art:"alt",r:-2},{art:"beobachtung",r:99},{art:"unklar",r:-99}]);
+const esc=String, zahl=n=>String(n);
+assert.match(simForm(t),/value="regel" selected/);
+assert.match(simForm({nach:alt}),/Altbestand/);
+assert.match(simAnzeige(mix),/3 separat abgeschlossen/);
+assert.match(simAnzeige(mix),/Gleiche Signalwochen · 1 auswertbar/);
+assert.doesNotMatch(simAnzeige(mix.slice(2)),/Hauptvergleich/);
 delete J.fotos[f];
 const b=sim.analyse([t]);
 assert.equal(b.fertig[0].gruppe,"unbekannt");

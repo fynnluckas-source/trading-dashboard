@@ -4,23 +4,25 @@ function journalVergleich(J, abgleich, entscheidung, freitag) {
   const status = ["geplant", "offen", "fertig", "verfallen", "unklar"];
   const vorher = ["unbekannt", "nein", "ja"];
   const gruende = ["offen", "Ampel", "Termin", "anderer Grund"];
-  const leer = () => ({stand:"geplant", bekannt:"unbekannt", grund:"offen", r:""});
+  const arten = {regel:"Regelkonform", beobachtung:"Beobachtung", unklar:"Unklar", alt:"Altbestand ohne Einstufung"};
+  const leer = () => ({art:"unklar", stand:"geplant", bekannt:"unbekannt", grund:"offen", r:""});
   const nummer = s => /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(s.trim()) ? Number(s.replace(",", ".")) : NaN;
 
   // Nur unsere eigene Zeile bearbeiten. Bei Mehrdeutigkeit bleibt der Text unverändert.
   function lesen(nach) {
     const zeilen = (nach || "").split(/\r?\n/).filter(x=>x.startsWith(marke));
     if (!zeilen.length) return null;
-    const [stand,bekannt,grund,r,...rest] = zeilen[0].slice(marke.length).split(" · ");
-    if (zeilen.length !== 1 || rest.length || !status.includes(stand) || !vorher.includes(bekannt)
+    const [stand,bekannt,grund,r,art="alt",...rest] = zeilen[0].slice(marke.length).split(" · ");
+    if (zeilen.length !== 1 || rest.length || !Object.hasOwn(arten,art) || !status.includes(stand) || !vorher.includes(bekannt)
         || !gruende.includes(grund) || r == null || !r.endsWith(" R")) return {fehler:true};
-    return {stand,bekannt,grund,r:r.slice(0,-2)};
+    return {art,stand,bekannt,grund,r:r.slice(0,-2)};
   }
   function text(nach, s) {
     if (lesen(nach)?.fehler) throw Error("Mehrdeutige Simulation");
     const alt = (nach || "").split(/\r?\n/).filter(x=>!x.startsWith(marke)).join("\n");
     if (!s) return alt;
-    const zeile = marke + [s.stand,s.bekannt,s.grund,(s.stand==="fertig" ? s.r.trim().replace("−","-") : "")+" R"].join(" · ");
+    const zeile = marke + [s.stand,s.bekannt,s.grund,(s.stand==="fertig" ? s.r.trim().replace("−","-") : "")+" R"].join(" · ")
+      + (s.art && s.art!=="alt" ? " · "+s.art : "");
     return alt + (alt && !alt.endsWith("\n") ? "\n" : "") + zeile;
   }
   function pruefe(t, s) {
@@ -39,13 +41,20 @@ function journalVergleich(J, abgleich, entscheidung, freitag) {
     return "";
   }
   function analyse(trades) {
-    const alle=[], zaehler={}, sperre=new Set(), schluessel=new Map();
+    const alle=[], separat=[], zaehler={}, sperre=new Set(), schluessel=new Map();
     const zaehle=k=>zaehler[k]=(zaehler[k]||0)+1;
     for (const t of trades) {
       const s=lesen(t.nach);
       if (!s) continue;
       const zeit=entscheidung(t), f=zeit==null ? null : freitag(new Date(zeit).toISOString().slice(0,10));
       const problem=pruefe(t,s);
+      // Andere Gruppen verändern weder die Vergleichswerte noch deren Wochen.
+      if (!s.fehler && s.art!=="regel") {
+        zaehle(arten[s.art]);
+        if (problem) zaehle("Separat zu prüfen");
+        else if (s.stand==="fertig") separat.push({art:s.art,r:nummer(s.r)});
+        continue;
+      }
       if (problem) { zaehle("Zu prüfen"); if(f) sperre.add(f); continue; }
       if (s.bekannt!=="nein") { zaehle(s.bekannt==="ja" ? "Ampel vorher bekannt" : "Vorwissen offen"); continue; }
       if (s.stand==="verfallen") { zaehle("Nie ausgelöst"); continue; }
@@ -69,7 +78,7 @@ function journalVergleich(J, abgleich, entscheidung, freitag) {
 
     for(const x of fertig) if(x.gruppe==="unbekannt") sperre.add(x.f);
     const gemeinsam=fertig.filter(x=>!sperre.has(x.f));
-    return {fertig,gemeinsam,zaehler,sperre};
+    return {separat,fertig,gemeinsam,zaehler,sperre};
   }
   function statistik(liste) {
     const n=liste.length, werte=liste.map(x=>x.r);
@@ -91,5 +100,5 @@ function journalVergleich(J, abgleich, entscheidung, freitag) {
     });
     return {...statistik(reihe),rueckgang:reihe.length ? tief : null};
   }
-  return {lesen,text,leer,pruefe,analyse,statistik,wochen};
+  return {arten,lesen,text,leer,pruefe,analyse,statistik,wochen};
 }

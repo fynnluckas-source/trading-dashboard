@@ -909,8 +909,9 @@ function journalAnzeige() {
     if (!s) return '<button type="button" data-jaktion="simulation" style="margin-top:12px">+ Setup für den Ampelvergleich erfassen</button>';
     const optionen = (name,k,wahl) => `<label class="jfeld"><span>${name}</span><select data-sim="${k}">${Object.entries(wahl).map(([v,t])=>`<option value="${v}" ${v===s[k]?"selected":""}>${t}</option>`).join("")}</select></label>`;
     return `<div class="simbox"><b>Simulation · Technik und Ampel</b>
-      <p>Nur vorab geplante Setups eintragen. Verwende für Ideen und genommene Trades dieselben Regeln für Einstieg, Stop, Ziele, Zeitlimit und Kosten. Halte den Plan oben fest.</p>
+      <p>Stufe das Setup vor dem Blick auf die Ampel ein. Fehlen dir Bedingungen, wähle „Beobachtung“. Die Anzahl der Confluences entscheidet das nicht automatisch. Verwende für Ideen und genommene Trades dieselben Regeln für Einstieg, Stop, Ziele, Zeitlimit und Kosten. Halte den Plan oben fest.</p>
       <div class="jgitter">
+      ${s.art==="alt" ? "<p>Altbestand ohne Einstufung bleibt separat.</p>" : optionen("Technisches Setup vor dem Einstieg","art",{unklar:"Unklar",regel:"Regelkonform",beobachtung:"Beobachtung"})}
       ${optionen("Ampel vor der Idee bekannt?", "bekannt", {unbekannt:"Unbekannt",nein:"Nein",ja:"Ja"})}
       ${optionen("Simulierter Verlauf","stand",{geplant:"Geplant",offen:"Ausgelöst, noch offen",fertig:"Abgeschlossen",verfallen:"Einstieg nie erreicht",unklar:"Reihenfolge unklar"})}
       ${w.status==="Idee" ? optionen("Warum ausgelassen?","grund",{offen:"Noch offen",Ampel:"Ampel",Termin:"Termin","anderer Grund":"Anderer Grund"}) : ""}
@@ -921,7 +922,7 @@ function journalAnzeige() {
   }
 
   function simAnzeige(trades) {
-    const {fertig,gemeinsam,zaehler,sperre}=sim.analyse(trades);
+    const {separat,fertig,gemeinsam,zaehler,sperre}=sim.analyse(trades);
     const fmt=(n,plus=true)=>n==null?"–":zahl(n,2,plus);
     const block=(name,liste)=>{
       const s=sim.statistik(liste);
@@ -936,9 +937,12 @@ function journalAnzeige() {
     };
     const gruppen=[["mit","Klar mit"],["eher-mit","Eher mit"],["gegen","Klar gegen"],["eher-gegen","Eher gegen"],["neutral","Neutral"],["unbekannt","Ohne sicheres Foto"]];
     const zaehlung=Object.entries(zaehler).map(([k,v])=>esc(k)+" "+v).join(" · ");
-    return `<details class="simbox"><summary>Simulation · Technik und Ampel <span> ${fertig.length} abgeschlossen</span></summary>
-      <p>Erfasse jede technische Idee vor dem Blick auf die Ampel. Trage später für alle ausgelösten Setups das simulierte Nettoergebnis in R ein. Das echte Ergebnis bleibt getrennt.</p>
+    return `<details class="simbox"><summary>Simulation · Technik und Ampel <span> ${fertig.length} regelkonform abgeschlossen · ${separat.length} separat abgeschlossen</span></summary>
+      <p>Für den Vergleich zählen nur regelkonforme Setups, bei denen du die Ampel vorher nicht kanntest. Trage später für alle ausgelösten Setups das simulierte Nettoergebnis in R ein. Das echte Ergebnis bleibt getrennt.</p>
       ${zaehlung?`<p>${zaehlung}</p>`:""}
+      ${separat.length ? `<details><summary>Separat abgeschlossen · ohne Ampelfilter</summary>
+      <p>Unabhängig vom Vorwissen. Diese Einträge zählen in keiner Vergleichswoche mit.</p>
+      ${tabelle(["beobachtung","unklar","alt"].map(k=>block(sim.arten[k],separat.filter(x=>x.art===k))).join(""))}</details>` : ""}
       ${fertig.length ? `<b>Gleiche Signalwochen · ${alle.n} auswertbar</b>
       ${alle.n ? `<div class="simwerte">
         ${variante("Technik allein",()=>true)}
@@ -946,12 +950,12 @@ function journalAnzeige() {
         ${variante("Zusatz · Klar oder eher bestätigt",x=>["mit","eher-mit"].includes(x.gruppe))}
       </div>`:"<p>Noch keine vollständig vergleichbare Woche.</p>"}
       <p>Bei klarer Bestätigung stützen beide Währungen deine Richtung. Bei „eher“ ist eine neutral. Vom Filter ausgeschlossene Setups zählen mit 0 R. Wochen mit offenen oder unklaren Fällen und fehlenden Fotos bleiben draußen (${sperre.size}). Rückgang misst den größten Verlust vom bisherigen Hoch der aufsummierten Wochenwerte. Die Summen sind keine Kontorendite.</p>
-      <b>Alle abgeschlossenen Simulationen · ${fertig.filter(x=>x.status==="Idee").length} Ideen und ${fertig.filter(x=>x.status==="Genommen").length} genommene Trades</b>
+      <b>Regelkonform abgeschlossen · Ampel vorher unbekannt (Antwort „Nein“) · ${fertig.filter(x=>x.status==="Idee").length} Ideen und ${fertig.filter(x=>x.status==="Genommen").length} genommene Trades</b>
       ${tabelle(block("Technik allein",fertig)+gruppen.map(([k,name])=>block(name,fertig.filter(x=>x.gruppe===k))).join(""))}
       <p>Treffer zählen ab mehr als 0 R. Profitfaktor ist die Summe der Gewinne geteilt durch die absoluten Verluste. Ohne Verluste bleibt er offen. Kleine Stichproben erlauben keine verlässliche Aussage.</p>
       <details><summary>Nach Währungspaar</summary>${teile("pair")}</details>
       <details><summary>Nach Marktphase</summary><p>Nur vor der Entscheidung gespeicherte, bestätigte Marktphasen. Sonst bleibt die Phase offen.</p>${teile("umfeld")}</details>` :
-      "<p>Beginne mit „Neuer Trade“, wähle „Idee“ und erfasse das Setup für den Ampelvergleich. Ergänze nach der Auswertung das simulierte Nettoergebnis im selben Eintrag.</p>"}
+      (separat.length ? "<p>Noch kein regelkonformer Abschluss ohne Vorwissen.</p>" : "<p>Beginne mit „Neuer Trade“, wähle „Idee“ und erfasse das Setup für den Ampelvergleich. Ergänze nach der Auswertung das simulierte Nettoergebnis im selben Eintrag.</p>")}
       </details>`;
   }
 
@@ -1008,7 +1012,7 @@ function journalAnzeige() {
       ${t.conf.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${t.conf.map(c => `<span class="jchip">${esc(c)}</span>`).join("")}</div>` : ""}
       ${t.vor ? `<div style="font-size:14px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere"><span class="leise">Vor dem Trade:</span> ${esc(t.vor)}</div>` : ""}
       ${notiz ? `<div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;margin-top:4px"><span class="leise">Nach dem Trade:</span> ${esc(notiz)}</div>` : ""}
-      ${simulation ? `<div class="kurz" style="margin-top:8px;color:var(--akzent)">Simulation · ${esc(ergebnis)}${problem ? "" : " · Ampel vorher bekannt? "+esc(simulation.bekannt)+(t.status==="Idee" && simulation.grund!=="offen" ? " · Ausgelassen wegen "+esc(simulation.grund) : "")}</div>` : ""}
+      ${simulation ? `<div class="kurz" style="margin-top:8px;color:var(--akzent)">Simulation · ${esc(ergebnis)}${problem ? "" : " · "+esc(sim.arten[simulation.art])+" · Ampel vorher bekannt? "+esc(simulation.bekannt)+(t.status==="Idee" && simulation.grund!=="offen" ? " · Ausgelassen wegen "+esc(simulation.grund) : "")}</div>` : ""}
       ${t.bilder.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${t.bilder.map(b => `<a href="${esc(b.url)}" target="_blank" rel="noopener"><img src="${esc(b.url)}" alt="${esc(b.name)}" loading="lazy" class="jbild"></a>`).join("")}</div>` : ""}
       <div style="display:flex;gap:8px;margin-top:10px"><button data-jedit="${t.id}">Bearbeiten</button><a href="${esc(t.url)}" target="_blank" rel="noopener" style="align-self:center;font-size:13px;color:var(--akzent)">in Notion ↗</a></div></div>`;
   }
@@ -1160,7 +1164,7 @@ function journalAnzeige() {
   });
   el.addEventListener("change", e=>{
     const k=e.target.dataset.sim;
-    if(!S.form || !["stand","grund","bekannt"].includes(k)) return;
+    if(!S.form || !["stand","grund","bekannt","art"].includes(k)) return;
     const s=sim.lesen(S.form.werte.nach);
     if(!s || s.fehler) return;
     s[k]=e.target.value;
