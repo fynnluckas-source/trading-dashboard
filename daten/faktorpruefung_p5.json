@@ -1,0 +1,514 @@
+{
+  "wochen": 782,
+  "pausen": 2,
+  "waehrungswochen": 6256,
+  "a1": 0.0824,
+  "aktualisiert": 0.047,
+  "andere_koerbe": 52,
+  "zeilen": [
+    {
+      "art": "faktor",
+      "key": "carry",
+      "name": "Carry (Leitzins)",
+      "a": 0.0824,
+      "b": 0.0167,
+      "diff": 0.0656,
+      "spanne": [
+        -0.0458,
+        0.1758
+      ],
+      "teile": [
+        -0.0349,
+        0.1537
+      ],
+      "aktuell": 0.0458,
+      "korbwechsel": 625,
+      "ampelwechsel": 1216,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "zb",
+      "name": "Zentralbank-Bias",
+      "a": 0.0824,
+      "b": 0.0803,
+      "diff": 0.002,
+      "spanne": [
+        -0.0688,
+        0.0705
+      ],
+      "teile": [
+        -0.0638,
+        0.0597
+      ],
+      "aktuell": 0.0023,
+      "korbwechsel": 359,
+      "ampelwechsel": 550,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "zinsrichtung",
+      "name": "Zinsrichtung (2-Jahres-Rendite, 3 Monate)",
+      "a": 0.0824,
+      "b": 0.1443,
+      "diff": -0.062,
+      "spanne": [
+        -0.1712,
+        0.0485
+      ],
+      "teile": [
+        -0.1886,
+        0.0489
+      ],
+      "aktuell": -0.078,
+      "korbwechsel": 634,
+      "ampelwechsel": 1358,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "momentum",
+      "name": "Momentum 3 und 12 Monate",
+      "a": 0.0824,
+      "b": 0.0494,
+      "diff": 0.033,
+      "spanne": [
+        -0.0763,
+        0.1446
+      ],
+      "teile": [
+        0.0259,
+        0.0392
+      ],
+      "aktuell": -0.003,
+      "korbwechsel": 650,
+      "ampelwechsel": 1329,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "bewertung",
+      "name": "Bewertung (realer Kurs, 5 Jahre)",
+      "a": 0.0824,
+      "b": 0.0822,
+      "diff": 0.0002,
+      "spanne": [
+        -0.1124,
+        0.1151
+      ],
+      "teile": [
+        -0.0621,
+        0.0546
+      ],
+      "aktuell": 0.0089,
+      "korbwechsel": 642,
+      "ampelwechsel": 1279,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "inflation",
+      "name": "Inflation zum Ziel",
+      "a": 0.0824,
+      "b": 0.0176,
+      "diff": 0.0648,
+      "spanne": [
+        -0.0328,
+        0.1613
+      ],
+      "teile": [
+        0.0014,
+        0.1202
+      ],
+      "aktuell": 0.0257,
+      "korbwechsel": 627,
+      "ampelwechsel": 1354,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "arbeit",
+      "name": "Arbeitsmarkt (6 Monate)",
+      "a": 0.0824,
+      "b": 0.0749,
+      "diff": 0.0074,
+      "spanne": [
+        -0.0923,
+        0.1101
+      ],
+      "teile": [
+        -0.0165,
+        0.0284
+      ],
+      "aktuell": -0.0121,
+      "korbwechsel": 607,
+      "ampelwechsel": 1246,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "bip",
+      "name": "BIP (Trend und Richtung)",
+      "a": 0.0824,
+      "b": 0.0777,
+      "diff": 0.0047,
+      "spanne": [
+        -0.1139,
+        0.128
+      ],
+      "teile": [
+        -0.0078,
+        0.0156
+      ],
+      "aktuell": -0.0243,
+      "korbwechsel": 616,
+      "ampelwechsel": 1325,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "leistungsbilanz",
+      "name": "Leistungsbilanz",
+      "a": 0.0824,
+      "b": 0.095,
+      "diff": -0.0127,
+      "spanne": [
+        -0.1285,
+        0.1073
+      ],
+      "teile": [
+        -0.0386,
+        0.01
+      ],
+      "aktuell": -0.0277,
+      "korbwechsel": 602,
+      "ampelwechsel": 1231,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "cot",
+      "name": "COT Commercials",
+      "a": 0.0824,
+      "b": 0.0318,
+      "diff": 0.0506,
+      "spanne": [
+        -0.0551,
+        0.1561
+      ],
+      "teile": [
+        -0.0349,
+        0.1255
+      ],
+      "aktuell": 0.0307,
+      "korbwechsel": 597,
+      "ampelwechsel": 1145,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "faktor",
+      "key": "saison",
+      "name": "Saisonalität (Fynns Regel)",
+      "a": 0.0824,
+      "b": 0.0195,
+      "diff": 0.0629,
+      "spanne": [
+        -0.0223,
+        0.1488
+      ],
+      "teile": [
+        0.0296,
+        0.092
+      ],
+      "aktuell": 0.0418,
+      "korbwechsel": 540,
+      "ampelwechsel": 994,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "regel",
+      "key": "carry",
+      "name": "Carry (Leitzins)",
+      "a": 0.0824,
+      "b": 0.1461,
+      "diff": -0.0638,
+      "spanne": [
+        -0.3992,
+        0.2716
+      ],
+      "teile": [
+        -0.1038,
+        -0.0287
+      ],
+      "aktuell": -0.0991,
+      "korbwechsel": 781,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "regel",
+      "key": "momentum",
+      "name": "Momentum",
+      "a": 0.0824,
+      "b": -0.1321,
+      "diff": 0.2145,
+      "spanne": [
+        -0.1116,
+        0.5551
+      ],
+      "teile": [
+        0.1991,
+        0.228
+      ],
+      "aktuell": 0.1836,
+      "korbwechsel": 781,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "regel",
+      "key": "makro",
+      "name": "Makro",
+      "a": 0.0824,
+      "b": 0.0123,
+      "diff": 0.07,
+      "spanne": [
+        -0.1404,
+        0.2777
+      ],
+      "teile": [
+        -0.1271,
+        0.2426
+      ],
+      "aktuell": 0.0478,
+      "korbwechsel": 774,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "regel",
+      "key": "score",
+      "name": "Score Z3",
+      "a": 0.0824,
+      "b": 0.0791,
+      "diff": 0.0032,
+      "spanne": [
+        -0.0996,
+        0.1128
+      ],
+      "teile": [
+        0.0138,
+        -0.0061
+      ],
+      "aktuell": -0.0247,
+      "korbwechsel": 631,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "zusatz",
+      "key": "zb",
+      "name": "Zentralbank-Bias",
+      "a": -0.0888,
+      "b": 0.1322,
+      "diff": -0.221,
+      "spanne": [
+        -0.3712,
+        -0.0696
+      ],
+      "teile": [
+        -0.3009,
+        -0.1512
+      ],
+      "aktuell": -0.1965,
+      "korbwechsel": 529,
+      "ampelwechsel": null,
+      "p_holm": 0.0936,
+      "auffaellig": false
+    },
+    {
+      "art": "zusatz",
+      "key": "zinsrichtung",
+      "name": "Zinsrichtung (2-Jahres-Rendite, 3 Monate)",
+      "a": -0.0037,
+      "b": 0.1322,
+      "diff": -0.1359,
+      "spanne": [
+        -0.2999,
+        0.0285
+      ],
+      "teile": [
+        -0.1921,
+        -0.0868
+      ],
+      "aktuell": -0.1187,
+      "korbwechsel": 739,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "zusatz",
+      "key": "bewertung",
+      "name": "Bewertung (realer Kurs, 5 Jahre)",
+      "a": -0.0357,
+      "b": 0.1322,
+      "diff": -0.168,
+      "spanne": [
+        -0.3636,
+        0.0417
+      ],
+      "teile": [
+        -0.1597,
+        -0.1752
+      ],
+      "aktuell": -0.1403,
+      "korbwechsel": 758,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "zusatz",
+      "key": "inflation",
+      "name": "Inflation zum Ziel",
+      "a": 0.2223,
+      "b": 0.1322,
+      "diff": 0.0901,
+      "spanne": [
+        -0.055,
+        0.2364
+      ],
+      "teile": [
+        0.0431,
+        0.1312
+      ],
+      "aktuell": 0.0889,
+      "korbwechsel": 734,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "zusatz",
+      "key": "arbeit",
+      "name": "Arbeitsmarkt (6 Monate)",
+      "a": 0.0258,
+      "b": 0.1322,
+      "diff": -0.1064,
+      "spanne": [
+        -0.2874,
+        0.0777
+      ],
+      "teile": [
+        -0.0377,
+        -0.1666
+      ],
+      "aktuell": -0.0622,
+      "korbwechsel": 750,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "zusatz",
+      "key": "bip",
+      "name": "BIP (Trend und Richtung)",
+      "a": 0.0324,
+      "b": 0.1322,
+      "diff": -0.0999,
+      "spanne": [
+        -0.2819,
+        0.0983
+      ],
+      "teile": [
+        -0.0219,
+        -0.168
+      ],
+      "aktuell": -0.1156,
+      "korbwechsel": 738,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "zusatz",
+      "key": "leistungsbilanz",
+      "name": "Leistungsbilanz",
+      "a": -0.1165,
+      "b": 0.1322,
+      "diff": -0.2487,
+      "spanne": [
+        -0.4486,
+        -0.0475
+      ],
+      "teile": [
+        -0.1944,
+        -0.2962
+      ],
+      "aktuell": -0.2599,
+      "korbwechsel": 768,
+      "ampelwechsel": null,
+      "p_holm": 0.3335,
+      "auffaellig": false
+    },
+    {
+      "art": "zusatz",
+      "key": "cot",
+      "name": "COT Commercials",
+      "a": 0.0893,
+      "b": 0.1322,
+      "diff": -0.0429,
+      "spanne": [
+        -0.197,
+        0.105
+      ],
+      "teile": [
+        -0.1549,
+        0.0551
+      ],
+      "aktuell": -0.0291,
+      "korbwechsel": 723,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    },
+    {
+      "art": "zusatz",
+      "key": "saison",
+      "name": "Saisonalität (Fynns Regel)",
+      "a": 0.1218,
+      "b": 0.1322,
+      "diff": -0.0104,
+      "spanne": [
+        -0.1186,
+        0.0969
+      ],
+      "teile": [
+        0.0262,
+        -0.0425
+      ],
+      "aktuell": -0.0193,
+      "korbwechsel": 672,
+      "ampelwechsel": null,
+      "p_holm": 1.0,
+      "auffaellig": false
+    }
+  ]
+}

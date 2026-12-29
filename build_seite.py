@@ -121,6 +121,11 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     except Exception as e:
         print(f"::warning::T2-Kostenvergleich fehlt: {e}")
         kosten = None
+    try:
+        p5 = json.loads((HIER / "daten" / "faktorpruefung_p5.json").read_text("utf8"))
+    except (OSError, ValueError) as e:
+        print(f"::warning::Faktorprüfung fehlt: {e}")
+        p5 = None
     journal = {"url": config.JOURNAL_URL, "ampeln": {}, "fotos": {}}
     try:
         journal["ampeln"] = fundamental_seite.ampel_verlauf()      # nachgerechnet, nur für Wochen ohne Foto
@@ -153,7 +158,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
         "vorwaerts": vt,
-        "t2": t2, "kosten": kosten,
+        "t2": t2, "kosten": kosten, "p5": p5,
         "a3": a3,
         "kalender": kal,
         "ff": ff,

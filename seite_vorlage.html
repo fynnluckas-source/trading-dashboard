@@ -213,6 +213,11 @@
   .hg-n { font-weight: 600; } .hg-k { font-size: 13px; color: var(--leise); } .hg-k b { color: var(--gelb); font-weight: 500; display: block; }
   .hg > .u1, .hg > .karte { margin: 0 0 16px !important; }
   @media (max-width: 600px) { .hg > summary { grid-template-columns: minmax(0, 1fr) 14px; gap: 2px 10px; padding: 14px 2px; } .hg-k { grid-column: 1; grid-row: 2; } .hg > summary::after { grid-column: 2; grid-row: 1 / 3; } }
+
+.p5zeile { padding:8px 0; border-bottom:1px solid #29313b; }
+.p5zeile summary { cursor:pointer; font-variant-numeric:tabular-nums; }
+.p5zeile summary b { display:inline-block; white-space:nowrap; margin-left:6px; }
+.p5zeile p { margin:6px 0; }
 </style>
 </head>
 <body>
@@ -795,6 +800,7 @@ function t2Anzeige() {
     Im Schnitt brachten die Paare einer Woche <b>${z(h.mittel_brutto_pct)} % vor Kosten</b> und <b>${z(h.mittel_netto_pct)} % nach Kosten</b> (Spread und Swap). ${pz(h.treffer_wochen)} der Wochen lagen im Plus.
     ${h.p_einseitig >= 0.05 ? `Das kann gut Zufall sein (p = ${z(h.p_einseitig, 2).replace("+", "")}).` : ""} Bei doppelten Spreads und einem jährlichen Swap-Aufschlag von 1,5 % statt 0,5 % lag das Ergebnis bei ${z(hk.mittel_netto_pct)} %.</p>
     ${kostenAnzeige(DATA.kosten, z)}
+    ${faktorAnzeige(DATA.p5, z)}
     <p style="margin-top:8px">Die einfachen Varianten wählen ebenfalls 3 Paare, nur nach einer einzigen Größe: 3 stärkste gegen 3 schwächste Währungen, davon die 3 Paare mit dem größten Abstand. „Ampel minus Variante“ ist der Unterschied je Woche nach Kosten. ${(T.vergleich || []).some(v => v.ampel_besser) ? `Belegt besser ist die Ampel nur gegen: ${T.vergleich.filter(v => v.ampel_besser).map(v => v.name).join(", ")}.` : "Gegen keine Variante ist die Ampel belegt besser."}</p>
     ${tabelle}
     <p style="margin-top:8px">Juli 2009 bis Dezember 2010 war vorher nie geprüft worden: Dort lag die Ampel bei ${z(u.mittel_netto_pct)} % je Woche nach Kosten (${pz(u.treffer_wochen)} der Wochen im Plus). Das sind nur ${u.wochen} Wochen und eine einzige Marktphase nach der Finanzkrise, also ein Hinweis, kein Nachweis.</p>
@@ -804,6 +810,31 @@ function t2Anzeige() {
     ${a3Anzeige(DATA.a3, z, pz)}
     <p style="margin-top:8px" class="leise">Das sind Durchschnitte aus der Vergangenheit, keine Gewinnwahrscheinlichkeit. Regeln und alle Zahlen: <a href="https://github.com/fynnluckas-source/trading-dashboard/blob/main/PRUEFPROTOKOLL_T2.md" target="_blank" rel="noopener">PRUEFPROTOKOLL_T2.md</a>.</p>
   </div></details>`;
+}
+
+function faktorAnzeige(P, z) {
+  if (!P) return "<p>Einzelprüfung der Faktoren derzeit nicht verfügbar.</p>";
+  const pp = n => z(n,4);
+  const anzahl = P.zeilen.filter(e=>e.auffaellig).length;
+  function teil(art,titel,hinweis) {
+    const zeilen = P.zeilen.filter(e=>e.art===art).map(e=>{
+      const wechsel = e.ampelwechsel == null ? "" : ` Die Währungsampel wechselte in ${e.ampelwechsel} von ${P.waehrungswochen} Fällen.`;
+      return `<details class="p5zeile"><summary>${e.name} <b>${pp(e.diff)} Pp.</b></summary>
+        <p>Ø netto je Signalwoche in der angegebenen Reihenfolge: ${pp(e.a)} % gegenüber ${pp(e.b)} %.
+        Die Auswahl oder Richtung änderte sich in ${e.korbwechsel} von ${P.wochen} Wochen.${wechsel}</p>
+        <p>Unterschied 2011 bis 2017 ${pp(e.teile[0])} Pp. · 2018 bis 2025 ${pp(e.teile[1])} Pp. · Gesamter Zeitraum mit späterem Datenstand ${pp(e.aktuell)} Pp.</p>
+        <p class="leise">95-%-Spanne des Einzelvergleichs ${pp(e.spanne[0])} bis ${pp(e.spanne[1])} Pp. · p nach Holm ${e.p_holm.toFixed(4).replace(".",",")}</p></details>`;
+    }).join("");
+    return `<details style="margin-top:10px"><summary>${titel}</summary><p>${hinweis}</p>${zeilen}</details>`;
+  }
+  return `<details style="margin-top:10px"><summary>Was tragen die elf Faktoren bei?</summary>
+    <p><b>${anzahl ? anzahl+" auffällige Vergleiche" : "Kein eindeutiger Zusatznutzen belegt"}.</b> Alle ${P.zeilen.length} Vergleiche wurden gemeinsam auf Zufallstreffer geprüft. Häufige Wechsel der Paare allein sagen wenig über den Ertrag aus.</p>
+    <p>2011 bis 2025 · 4 Wochen Haltedauer · nach Modellkosten. Hier zählen auch ${P.pausen} Pausen von A1 mit 0 %. Deshalb liegt A1 bei ${pp(P.a1)} % im Schnitt über ${P.wochen} Signalwochen. Pp. bedeutet Prozentpunkte. Öffne eine Zeile für beide Zeitabschnitte.</p>
+    ${teil("faktor","1 · Was passiert ohne einen Faktor?","A1 minus A1 ohne den genannten Faktor. Ein Plus spricht im Rückblick für das Beibehalten.")}
+    ${teil("regel","2 · Vergleich mit einfachen Regeln","A1 minus Vergleichsregel. Ein Plus bedeutet, dass A1 besser abschnitt.")}
+    ${teil("zusatz","3 · Ergänzungen zu Carry und Momentum","Mit dem genannten Faktor minus Carry und Momentum allein. Ein Plus bedeutet, dass die Ergänzung im Rückblick half.")}
+    <p class="leise">Mit späterem Datenstand änderte sich die A1-Auswahl in ${P.andere_koerbe} Wochen und der Durchschnitt lag bei ${pp(P.aktualisiert)} %. Frühere Erstwerte sind nur teilweise bekannt. Die Einzelspannen berücksichtigen überlappende Wochen. Nur die p-Werte sind für alle Vergleiche korrigiert. Diese bereits untersuchten Jahre dienen der Einordnung. Die Ampeln bleiben unverändert.</p>
+  </details>`;
 }
 
 function kostenAnzeige(k, z) {
