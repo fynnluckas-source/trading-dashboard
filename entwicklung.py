@@ -6,6 +6,7 @@ import pandas as pd
 import ampel_foto as af
 import faktoren as fk
 import fundamental_seite as fs
+import wechselgrund as wg
 
 STIMME = {"long": 1, "short": -1, "neutral": 0, "fehlt": None}
 WOCHEN = (1, 2, 4)
@@ -101,7 +102,8 @@ def hinweise(belege, code, von, bis):
     return aus
 
 
-def vergleich(alt, neu, belege=None, neu_berechnet=None):
+def vergleich(alt, neu, belege=None, neu_berechnet=None, gruende=None):
+    """gruende: Funktion Faktor -> Text (P9). Ohne sie bleibt die einfache Einordnung."""
     if not alt or not neu or alt["netto"] is None or neu["netto"] is None:
         return None
     diff = neu["netto"] - alt["netto"]
@@ -116,6 +118,8 @@ def vergleich(alt, neu, belege=None, neu_berechnet=None):
         if "fehlt" in (x, y):
             grund = "Abdeckung geändert"
             deckung += (STIMME[y] or 0) - (STIMME[x] or 0)
+        elif gruende:
+            grund = gruende(k)
         elif any(a[j] != b[j] for j in (("roh_3m", "roh_12m") if k == "momentum" else ("roh",))):
             grund = "Faktorwert geändert"
         elif a["roh"] and b["roh"]:
@@ -138,7 +142,7 @@ def zahl(n):
     return f"{n:+d}" if n else "0"
 
 
-def anzeige(f, heute, vorher, code=None, belege=(), rueckrechnung=None):
+def anzeige(f, heute, vorher, code=None, belege=(), rueckrechnung=None, gruende=None):
     if not heute or heute["netto"] is None:
         return ""
     teile = []
@@ -146,7 +150,8 @@ def anzeige(f, heute, vorher, code=None, belege=(), rueckrechnung=None):
         datum = (f - pd.Timedelta(weeks=i)).strftime("%d.%m.%Y")
         label = "1 Woche" if i == 1 else f"{i} Wochen"
         info = hinweise(belege, code, f - pd.Timedelta(weeks=i), f)
-        v = vergleich(alt, heute, info, (rueckrechnung or {}).get(i))
+        v = vergleich(alt, heute, info, (rueckrechnung or {}).get(i),
+                      (gruende or {}).get(i))
         if not v:
             teile.append(f'<div class="ewleer">{label} · {datum} · kein Vergleich möglich</div>')
             continue
@@ -157,14 +162,35 @@ def anzeige(f, heute, vorher, code=None, belege=(), rueckrechnung=None):
             hinweis = f"<b>Nur durchgehend verfügbare Faktoren · Änderung {zahl(gemeinsam)}</b><br>"
         if f >= fk.LIVE_AB > f - pd.Timedelta(weeks=i):
             hinweis += "Die COT-Regel für den Datenzeitpunkt hat sich seitdem geändert.<br>"
-        liste = "<br>".join(map(escape, details)) or "Keine Stimme hat gewechselt."
+        teilig = [[escape(x) for x in s.split(" · ", 2)] for s in details]
+        liste = ("".join(f"<p><b>{s[0]}</b> {' '.join(s[1:2])}<br>{' '.join(s[2:])}</p>" for s in teilig)
+                 or "Keine Stimme hat gewechselt.")
         teile.append(f"""<details><summary>{label} · {basis} <b>({zahl(diff)})</b>
             <span>{datum} · {escape(alt['quelle'])}</span></summary>
             <div>{hinweis}{liste}</div></details>""")
     return f"""<div class="entwicklung"><b>Fundamentale Entwicklung · A1</b>
         <p>Long minus Short vom früheren Stand bis zum {f:%d.%m.%Y}. Klammern zeigen die Änderung in Stimmen. Öffne eine Zeile für die Wechsel.</p>
         {''.join(teile)}
-        <p>Nachgerechnete Werte können von der damaligen Anzeige abweichen. Meldungen und Revisionen betreffen die genannte Reihe im Zeitraum. Ob sie den Wechsel ausgelöst haben, bleibt offen. Auch rollierende Zeitfenster können Werte verändern.</p></div>"""
+        <p>Der Platz zählt unter den acht Währungen, 1 bis 3 ergibt Long, 6 bis 8 Short. Bei gleichen Werten zählt die Mitte der Spanne. Der Grund ist nachgerechnet: Reicht der eigene Wert allein, reichen die Werte der anderen, oder braucht es beides? Das erklärt nur die Rechnung. Warum sich ein Wert bewegt hat, bleibt offen. Nachgerechnete Werte können von der damaligen Anzeige abweichen.</p></div>"""
+
+
+def eingaenge(freitage):
+    """Letzter Eingangswert je Makroreihe an jedem Freitag nach den Fristen von A1, mit heutigem Datenstand."""
+    import wochenstand as ws
+    d = fk.bereite_vor()
+    return {(f, w, k): ws.reihenwert(d["mk"].get((w, ws.MAKRO[k])), f)
+            for f in freitage for w in fk.WAEHRUNGEN for k in wg.MAKRO}
+
+
+def begruende(code, alt, neu, f_alt, f_neu, eingang):
+    """alt, neu: Stände aller Währungen. Fehlt einer Währung das Faktorfoto, wird kein Grund berechnet."""
+    if any(not s or not s["faktoren"] for s in (*alt.values(), *neu.values())) or set(alt) != set(neu):
+        return None
+    def grund(k):
+        z = wg.zerlege(k, code, *({w: s["faktoren"][k] for w, s in t.items()} for t in (alt, neu)))
+        paar = (eingang.get((f_alt, code, k)), eingang.get((f_neu, code, k)))
+        return wg.text(k, code, z, paar if all(paar) else None)
+    return grund
 
 
 def fuer_seite(fund):
@@ -179,6 +205,12 @@ def fuer_seite(fund):
         print(f"::warning::Belege für die Entwicklung fehlen: {fehler}")
         belege = []
     rueck = {i: freitag(f - pd.Timedelta(weeks=i), fak, archiv, fotos, True) for i in WOCHEN}
+    tage = {i: f - pd.Timedelta(weeks=i) for i in (0, *WOCHEN)}
+    try:
+        eingang = eingaenge(tage.values())
+    except (OSError, KeyError, ValueError) as fehler:
+        print(f"::warning::Eingangswerte für die Wechselgründe fehlen: {fehler}")
+        eingang = {}
     for w in fund["waehrungen"]:
         code = w["waehrung"]
         heute = staende[0].get(code)
@@ -187,5 +219,7 @@ def fuer_seite(fund):
             vw = vorher[1]
             alt = fs.richtung(vw["netto"]) if vw and vw["netto"] is not None else None
             aus[code] = dict(html=anzeige(f, heute, vorher, code, belege,
-                                           {i: r.get(code) for i, r in rueck.items()}), vorwoche=alt)
+                                           {i: r.get(code) for i, r in rueck.items()},
+                                           {i: begruende(code, staende[i], staende[0], tage[i], f, eingang)
+                                            for i in WOCHEN}), vorwoche=alt)
     return aus

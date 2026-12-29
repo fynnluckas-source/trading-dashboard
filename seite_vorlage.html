@@ -234,7 +234,7 @@
     <button data-reiter="journal" role="tab">Journal</button>
   </nav>
 
-  <section data-panel="uebersicht"><div id="fundamental"></div><h2>Hintergrund</h2><div class="hgl">__UMFELD____ZINSBESCHLUESSE__<div id="nebenquellen"></div></div></section>
+  <section data-panel="uebersicht"><div id="fundamental"></div><h2>Hintergrund</h2><div class="hgl">__UMFELD____ZINSBESCHLUESSE__<div id="datenbasis"></div><div id="nebenquellen"></div></div></section>
   <section data-panel="paare" hidden><div id="paareListe"></div></section>
   <section data-panel="termine" hidden><div id="kalender"></div></section>
   <section data-panel="vorwaerts" hidden><div id="vorwaerts"></div></section>
@@ -521,6 +521,32 @@ function datenstand(w, F) {
     <div>Jeweils letzter Eingangswert, Berichts- oder Beobachtungstag und berechneter Faktorwert vor der Rangbildung. Bei Zinsen zählt der wirksame Satz. Zeiten in Deutschland.</div>
     <div>Bei bekannten Terminen zählt der Kalender der Quelle zum Zeitpunkt der Erfassung. Sonst gilt die Warnfrist als Richtwert für das Alter am Freitag. Beim Momentum endet das Fenster einen Monat früher. Bei der Saisonalität steht der jüngste Kurs der Datenreihe, die Auswertung nutzt abgeschlossene Jahre.</div>
     ${zeilen}</details>`;
+}
+
+function datenbasisAnzeige() {
+  // P9: alle Eingangswerte der bisherigen Ampel auf einen Blick. Details je Währung stehen in datenstand().
+  const F = DATA.fundamental, el = document.getElementById("datenbasis");
+  if (!F || !F.waehrungen.every(w => w.stand)) { el.innerHTML = ""; return; }
+  const alle = F.waehrungen.flatMap(w => Object.entries(w.stand).map(([k, o]) => ({w: w.waehrung, k, o})));
+  const offen = alle.filter(x => x.o.hinweis.length);
+  const kurz = k => F.faktoren[k].split(" (")[0];
+  const faktoren = Object.keys(F.faktoren).map(k => {
+    const werte = alle.filter(x => x.k === k);
+    const tage = werte.filter(x => x.o.datum).sort((a, b) => a.o.datum < b.o.datum ? -1 : 1);
+    const alt = tage[0], neu = tage[tage.length - 1], n = werte.filter(x => x.o.hinweis.length).length;
+    const quellen = [...new Set(werte.flatMap(x => x.o.quelle.split(" · ")[0].split(" / ")))].join(", ");
+    const spanne = !tage.length ? "Keine Werte" : alt.o.datum === neu.o.datum ? "Alle Währungen " + datumDE(neu.o.datum)
+      : "Neuester " + datumDE(neu.o.datum) + " (" + neu.w + ") · ältester " + datumDE(alt.o.datum) + " (" + alt.w + ")";
+    return `<div class="standrow"><div><b>${ptEsc(kurz(k))}</b><div>${ptEsc(quellen)}</div></div>
+      <div><strong>${tage.length} von ${werte.length}</strong>${n ? `<div class="standwarn">${n === 1 ? "1 Hinweis" : n + " Hinweise"}</div>` : ""}</div>
+      <div class="standzeit">${spanne}</div></div>`;
+  }).join("");
+  const liste = offen.map(x => `<div>${x.w} · ${ptEsc(kurz(x.k))} · ${ptEsc(x.o.hinweis.join(" · "))}</div>`).join("");
+  el.innerHTML = `<details class="hg"><summary><span class="hg-n">Datenbasis</span>
+    <span class="hg-k">${offen.length ? `<b>${offen.length} von ${alle.length} Werten mit Hinweis</b>` : `Alle ${alle.length} Werte ohne Hinweis`}</span></summary>
+    <div class="karte stand">${liste ? `<div style="margin-bottom:10px">${liste}</div>` : ""}
+    <div>Woher die Werte der bisherigen Ampel kommen und von wann sie sind. Das Datum ist der Stichtag der Zahl, veröffentlicht wird sie meist später. Einzelheiten stehen unter der jeweiligen Währung.</div>
+    ${faktoren}</div></details>`;
 }
 
 function fundamentalAnzeige() {
@@ -825,6 +851,8 @@ function t2Anzeige() {
     ${kostenAnzeige(DATA.kosten, z)}
     ${faktorAnzeige(DATA.p5, z)}
     ${dynamikAnzeige(DATA.p6, z)}
+    ${datenpruefungAnzeige(DATA.p9, z)}
+    ${lernmodellAnzeige(DATA.ml1, z)}
     <p style="margin-top:8px">Die einfachen Varianten wählen ebenfalls 3 Paare, nur nach einer einzigen Größe: 3 stärkste gegen 3 schwächste Währungen, davon die 3 Paare mit dem größten Abstand. „Ampel minus Variante“ ist der Unterschied je Woche nach Kosten. ${(T.vergleich || []).some(v => v.ampel_besser) ? `Belegt besser ist die Ampel nur gegen: ${T.vergleich.filter(v => v.ampel_besser).map(v => v.name).join(", ")}.` : "Gegen keine Variante ist die Ampel belegt besser."}</p>
     ${tabelle}
     <p style="margin-top:8px">Juli 2009 bis Dezember 2010 war vorher nie geprüft worden: Dort lag die Ampel bei ${z(u.mittel_netto_pct)} % je Woche nach Kosten (${pz(u.treffer_wochen)} der Wochen im Plus). Das sind nur ${u.wochen} Wochen und eine einzige Marktphase nach der Finanzkrise, also ein Hinweis, kein Nachweis.</p>
@@ -846,6 +874,29 @@ function dynamikAnzeige(D, z) {
     <p>Im Modell kaufen wir bei zwei Long-Ampeln die neu starke Währung gegen die bestehende. Bei zwei Short-Ampeln verkaufen wir die neu schwache. Angezeigt wird das mittlere Ergebnis je passender Signalwoche nach Modellkosten, immer mit vier Wochen Haltedauer.</p>
     ${zeilen}
     <p class="leise">Kein eindeutiger Vorteil der neuen Richtung. Alle drei Spannen enthalten null. Die Wochen unterscheiden sich je nach Rückschau. Die Paarliste bleibt unverändert.</p></details>`;
+}
+
+function datenpruefungAnzeige(P, z) {
+  if (!P) return "<p>Prüfung der Datenbasis derzeit nicht verfügbar.</p>";
+  const s = P.streng, g = P.gleichstand, n = P.zukunftstest.abweichungen.length;
+  const zahl = x => x.toLocaleString("de-DE");
+  return `<details style="margin-top:10px"><summary>Wie verlässlich sind die Daten für den Rückblick?</summary>
+    <p><b>Kein Blick in die Zukunft durch die Rechnung.</b> An ${P.zukunftstest.freitage} Freitagen haben wir alle später erschienenen Daten entfernt und neu gerechnet. ${n ? n + " Werte wichen ab." : `Alle ${zahl(P.zukunftstest.werte)} Faktorwerte blieben gleich.`}</p>
+    <p><b>Einige Meldetage waren zu früh angenommen.</b> Das betrifft die britische Arbeitslosenquote, das BIP Neuseelands und verspätete US-Berichte, zum Beispiel beim Behördenstillstand 2025. Mit strengeren Terminen ändert sich die Paarauswahl in ${s.koerbe} von ${s.wochen} Wochen. Das Ergebnis je Woche nach Kosten geht von ${z(s.t2.h2.mittel_netto_pct,3)} auf ${z(s.t2.geaendert.mittel_netto_pct,3)} %.</p>
+    <p><b>Gleiche Werte bekommen manchmal verschiedene Plätze.</b> Dann entscheidet ein winziger Rechenrest des Computers. Ohne ihn wäre die Auswahl in ${g.koerbe} von ${g.wochen} Wochen anders und das Ergebnis läge bei ${z(g.t2.geaendert.mittel_netto_pct,3)} %.</p>
+    <p class="leise">In allen Fällen ist kein Vorteil nachgewiesen. Viele Wirtschaftszahlen werden später korrigiert. Vor Dezember 2026 kennen wir nur die heutige Fassung, das kann den Rückblick besser aussehen lassen. Die Ampel und der laufende Test bleiben unverändert.</p></details>`;
+}
+
+function lernmodellAnzeige(M, z) {
+  if (!M) return "<p>Vergleich mit dem Lernmodell derzeit nicht verfügbar.</p>";
+  const h = M.haupt_ml1_minus_a1, belegt = M.bedingungen.hauptfrage_belegt;
+  const zeilen = Object.entries(M.regeln).sort((a, b) => b[1].mittel_netto_pct - a[1].mittel_netto_pct).map(([k, r]) =>
+    `<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--linie)"><span>${k === "ML1" || k === "A1" ? `<b>${r.name}</b>` : r.name}${r.pausen > 9 ? ` <span class="leise">(${r.pausen} Wochen Pause)</span>` : ""}</span><span>${z(r.mittel_netto_pct, 3)} %</span></div>`).join("");
+  return `<details style="margin-top:10px"><summary>Wäre ein lernendes Modell besser?</summary>
+    <p><b>${belegt ? "Vorsprung im Rückblick belegt." : "Nicht belegt."}</b> Das Lernmodell bekommt dieselben elf Faktoren wie die Ampel, darf aber selbst lernen, wie stark sie zählen. Für jedes Jahr von ${M.zeitraum[0].slice(0, 4)} bis ${M.zeitraum[1].slice(0, 4)} hat es nur aus Wochen gelernt, die vorher schon abgeschlossen waren.</p>
+    <p>Je Woche lag es im Schnitt ${z(Math.abs(h.mittel_netto_pct), 3).replace("+", "")} Prozentpunkte ${h.mittel_netto_pct < 0 ? "hinter" : "vor"} der Ampel A1. Die 95-%-Spanne reicht von ${z(h.spanne_pct[0])} bis ${z(h.spanne_pct[1])}.${belegt ? "" : " Der Unterschied kann also Zufall sein."}</p>
+    <div style="max-width:460px;margin:8px 0">${zeilen}</div>
+    <p class="leise">Durchschnitt je Woche nach Kosten, ${M.wochen} Wochen, Wochen ohne Paar zählen als 0. Der Zeitraum ist kürzer als im übrigen Rückblick, weil das Modell erst Lernzeit braucht. Aus der Reihenfolge folgt keine Empfehlung. ${M.vorwaertstest_vorschlagen ? "" : "Das Modell wird nicht weiter verfolgt, die Ampel bleibt unverändert."}</p></details>`;
 }
 
 function faktorAnzeige(P, z) {
@@ -1381,7 +1432,7 @@ function aufbau() {
     const b = e.target.closest("button[data-reiter]");
     if (b) reiterZeigen(b.dataset.reiter, false);
   });
-  hinweise(); kalenderAnzeige(); fundamentalAnzeige(); vorwaertsAnzeige(); journalAnzeige();
+  hinweise(); datenbasisAnzeige(); kalenderAnzeige(); fundamentalAnzeige(); vorwaertsAnzeige(); journalAnzeige();
   reiterZeigen(location.hash.slice(1) || "uebersicht", false);
 }
 aufbau();

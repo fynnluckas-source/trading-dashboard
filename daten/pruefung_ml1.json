@@ -1,0 +1,271 @@
+{
+ "regel": "ML1-v1",
+ "protokoll": "PRUEFPROTOKOLL_ML1.md",
+ "protokoll_sha256": "af0dc20c43b58ceba5a01ad09f2ba518b942574fb9ebec5ffeada5f96620a2cd",
+ "zeitraum": [
+  "2014-01-03",
+  "2025-12-26"
+ ],
+ "wochen": 626,
+ "lernwochen": {
+  "2014": 231,
+  "2015": 283,
+  "2016": 335,
+  "2017": 387,
+  "2018": 439,
+  "2019": 492,
+  "2020": 544,
+  "2021": 596,
+  "2022": 648,
+  "2023": 700,
+  "2024": 752,
+  "2025": 805
+ },
+ "regeln": {
+  "ML1": {
+   "name": "Lernmodell ML1",
+   "pausen": 0,
+   "mittel_brutto_pct": 0.2578,
+   "mittel_netto_pct": 0.196,
+   "wochen_im_plus": 0.511
+  },
+  "A1": {
+   "name": "Ampel A1",
+   "pausen": 3,
+   "mittel_brutto_pct": 0.2308,
+   "mittel_netto_pct": 0.1668,
+   "wochen_im_plus": 0.521
+  },
+  "A2": {
+   "name": "Ampel A2",
+   "pausen": 2,
+   "mittel_brutto_pct": 0.2938,
+   "mittel_netto_pct": 0.2299,
+   "wochen_im_plus": 0.524
+  },
+  "A3": {
+   "name": "Ampel A3",
+   "pausen": 256,
+   "mittel_brutto_pct": 0.0797,
+   "mittel_netto_pct": 0.0417,
+   "wochen_im_plus": 0.291
+  },
+  "carry": {
+   "name": "Carry (Leitzins)",
+   "pausen": 0,
+   "mittel_brutto_pct": 0.1978,
+   "mittel_netto_pct": 0.1288,
+   "wochen_im_plus": 0.562
+  },
+  "momentum": {
+   "name": "Momentum",
+   "pausen": 0,
+   "mittel_brutto_pct": -0.0711,
+   "mittel_netto_pct": -0.135,
+   "wochen_im_plus": 0.468
+  },
+  "makro": {
+   "name": "Makro",
+   "pausen": 0,
+   "mittel_brutto_pct": 0.0634,
+   "mittel_netto_pct": -0.0009,
+   "wochen_im_plus": 0.498
+  },
+  "score": {
+   "name": "Score Z3",
+   "pausen": 0,
+   "mittel_brutto_pct": 0.1846,
+   "mittel_netto_pct": 0.1213,
+   "wochen_im_plus": 0.534
+  },
+  "ridge": {
+   "name": "Lineares Modell (Ridge)",
+   "pausen": 0,
+   "mittel_brutto_pct": 0.1886,
+   "mittel_netto_pct": 0.1258,
+   "wochen_im_plus": 0.559
+  }
+ },
+ "haupt_ml1_minus_a1": {
+  "mittel_netto_pct": 0.0293,
+  "spanne_pct": [
+   -0.2816,
+   0.3317
+  ],
+  "untergrenze_pct": -0.2314,
+  "p_einseitig": 0.427
+ },
+ "neben_ml1_minus": {
+  "null": {
+   "mittel_netto_pct": 0.196,
+   "spanne_pct": [
+    -0.0523,
+    0.4565
+   ],
+   "untergrenze_pct": -0.0135,
+   "p_einseitig": 0.0621,
+   "p_holm": 0.4347
+  },
+  "A2": {
+   "mittel_netto_pct": -0.0339,
+   "spanne_pct": [
+    -0.345,
+    0.2614
+   ],
+   "untergrenze_pct": -0.2921,
+   "p_einseitig": 0.5939,
+   "p_holm": 1.0
+  },
+  "A3": {
+   "mittel_netto_pct": 0.1544,
+   "spanne_pct": [
+    -0.1181,
+    0.4386
+   ],
+   "untergrenze_pct": -0.0756,
+   "p_einseitig": 0.1384,
+   "p_holm": 0.7062
+  },
+  "carry": {
+   "mittel_netto_pct": 0.0672,
+   "spanne_pct": [
+    -0.2043,
+    0.3454
+   ],
+   "untergrenze_pct": -0.1618,
+   "p_einseitig": 0.3204,
+   "p_holm": 1.0
+  },
+  "momentum": {
+   "mittel_netto_pct": 0.331,
+   "spanne_pct": [
+    -0.002,
+    0.6667
+   ],
+   "untergrenze_pct": 0.049,
+   "p_einseitig": 0.0258,
+   "p_holm": 0.2064
+  },
+  "makro": {
+   "mittel_netto_pct": 0.1969,
+   "spanne_pct": [
+    -0.134,
+    0.5082
+   ],
+   "untergrenze_pct": -0.0817,
+   "p_einseitig": 0.1177,
+   "p_holm": 0.7062
+  },
+  "score": {
+   "mittel_netto_pct": 0.0747,
+   "spanne_pct": [
+    -0.2418,
+    0.3865
+   ],
+   "untergrenze_pct": -0.1946,
+   "p_einseitig": 0.3238,
+   "p_holm": 1.0
+  },
+  "ridge": {
+   "mittel_netto_pct": 0.0702,
+   "spanne_pct": [
+    -0.1308,
+    0.2731
+   ],
+   "untergrenze_pct": -0.1007,
+   "p_einseitig": 0.2536,
+   "p_holm": 1.0
+  }
+ },
+ "teile": {
+  "2014-2019": {
+   "ML1": 0.1787,
+   "A1": 0.1888
+  },
+  "2020-2025": {
+   "ML1": 0.2133,
+   "A1": 0.1448
+  }
+ },
+ "hohe_kosten": {
+  "ML1": 0.0954,
+  "A1": 0.0641
+ },
+ "jahre": {
+  "2014": {
+   "ML1": 0.511,
+   "A1": -0.067
+  },
+  "2015": {
+   "ML1": -0.151,
+   "A1": 0.322
+  },
+  "2016": {
+   "ML1": 0.656,
+   "A1": 0.77
+  },
+  "2017": {
+   "ML1": 0.295,
+   "A1": 0.174
+  },
+  "2018": {
+   "ML1": 0.035,
+   "A1": -0.182
+  },
+  "2019": {
+   "ML1": -0.283,
+   "A1": 0.105
+  },
+  "2020": {
+   "ML1": 0.803,
+   "A1": 1.04
+  },
+  "2021": {
+   "ML1": -0.166,
+   "A1": 0.017
+  },
+  "2022": {
+   "ML1": 0.036,
+   "A1": 0.486
+  },
+  "2023": {
+   "ML1": -0.155,
+   "A1": -0.228
+  },
+  "2024": {
+   "ML1": 0.476,
+   "A1": 0.03
+  },
+  "2025": {
+   "ML1": 0.294,
+   "A1": -0.474
+  }
+ },
+ "gleiche_paare_wie_a1": 0,
+ "faktornutzung": {
+  "carry": 0.272,
+  "zb": 0.029,
+  "zinsrichtung": 0.065,
+  "momentum": 0.108,
+  "bewertung": 0.044,
+  "inflation": 0.143,
+  "arbeit": 0.146,
+  "bip": 0.054,
+  "leistungsbilanz": 0.06,
+  "cot": 0.073,
+  "saison": 0.005
+ },
+ "zufallsprobe": {
+  "laeufe": 20,
+  "mittel_netto_pct": 0.0663,
+  "kleinster": -0.0516,
+  "groesster": 0.2442,
+  "in_ordnung": false
+ },
+ "bedingungen": {
+  "hauptfrage_belegt": false,
+  "hohe_kosten_im_plus": true,
+  "beide_teile_besser": false
+ },
+ "vorwaertstest_vorschlagen": false
+}

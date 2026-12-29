@@ -133,6 +133,19 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         print(f"::warning::Dynamikprüfung fehlt: {e}")
         p6 = None
     try:
+        p9 = json.loads((HIER / "daten" / "datenbasis_p9.json").read_text("utf8"))
+    except (OSError, ValueError) as e:
+        print(f"::warning::Prüfung der Datenbasis fehlt: {e}")
+        p9 = None
+    try:
+        ml1, probe = (json.loads((HIER / "daten" / n).read_text("utf8")) for n in ("pruefung_ml1.json", "gegenpruefung_ml1.json"))
+        if not (probe["volle_zufallsprobe"]["in_ordnung"] and probe["zeittest"]["geaenderte_prognosen"] == 0
+                and probe["zweiter_rechenweg"]["abweichende_wochen"] == 0):
+            raise ValueError("Nachprüfung nicht bestanden")
+    except (OSError, ValueError, KeyError) as e:
+        print(f"::warning::Vergleich mit dem Lernmodell fehlt: {e}")
+        ml1 = None
+    try:
         streuung = None if stand_fehler else paarauswahl.fuer_seite(fund, vergleich, korrelation, heute)
     except Exception as e:
         print(f"::warning::Zusatzliste fehlt: {e}")
@@ -169,7 +182,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
         "vorwaerts": vt,
-        "t2": t2, "kosten": kosten, "p5": p5, "p6": p6,
+        "t2": t2, "kosten": kosten, "p5": p5, "p6": p6, "p9": p9, "ml1": ml1,
         "a3": a3,
         "kalender": kal,
         "ff": ff,

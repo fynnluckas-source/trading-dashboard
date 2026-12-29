@@ -1,0 +1,23 @@
+{
+ "volle_zufallsprobe": {
+  "laeufe": 20,
+  "mittel_netto_pct": -0.0576,
+  "kleinster": -0.3466,
+  "groesster": 0.3094,
+  "in_ordnung": true
+ },
+ "zeittest": {
+  "testjahre": 12,
+  "geaenderte_prognosen": 0
+ },
+ "nur_durchschnitt_je_waehrung": {
+  "mittel_netto_pct": 0.0605
+ },
+ "zweiter_rechenweg": {
+  "wochen": 626,
+  "abweichende_wochen": 0,
+  "groesster_abstand": 7.904787935331115e-14,
+  "mittel_netto_pct": 0.196
+ },
+ "gespeicherter_wert_getroffen": true
+}

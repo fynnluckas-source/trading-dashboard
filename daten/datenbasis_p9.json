@@ -1,0 +1,121 @@
+{
+ "zukunftstest": {
+  "freitage": 98,
+  "werte": 8624,
+  "abweichungen": []
+ },
+ "streng": {
+  "raenge": {
+   "arbeit": 1084,
+   "bip": 417,
+   "cot": 191
+  },
+  "raenge_von": 6256,
+  "wochen_mit_anderem_rang": 428,
+  "ampeln": 168,
+  "koerbe": 125,
+  "wochen": 782,
+  "t2": {
+   "h2": {
+    "wochen": 780,
+    "mittel_netto_pct": 0.0826,
+    "spanne_pct": [
+     -0.1413,
+     0.3098
+    ],
+    "p_einseitig": 0.2369
+   },
+   "geaendert": {
+    "wochen": 779,
+    "mittel_netto_pct": 0.0794,
+    "spanne_pct": [
+     -0.1389,
+     0.3043
+    ],
+    "p_einseitig": 0.2401
+   }
+  }
+ },
+ "gleichstand": {
+  "raenge": {
+   "zinsrichtung": 84,
+   "inflation": 18,
+   "arbeit": 800
+  },
+  "raenge_von": 6256,
+  "wochen_mit_anderem_rang": 366,
+  "ampeln": 50,
+  "koerbe": 49,
+  "wochen": 782,
+  "t2": {
+   "h2": {
+    "wochen": 780,
+    "mittel_netto_pct": 0.0826,
+    "spanne_pct": [
+     -0.1413,
+     0.3098
+    ],
+    "p_einseitig": 0.2369
+   },
+   "geaendert": {
+    "wochen": 780,
+    "mittel_netto_pct": 0.0652,
+    "spanne_pct": [
+     -0.1592,
+     0.2959
+    ],
+    "p_einseitig": 0.2883
+   }
+  }
+ },
+ "abdeckung": {
+  "carry": 1.0,
+  "zb": 1.0,
+  "zinsrichtung": 0.9973,
+  "momentum": 1.0,
+  "bewertung": 1.0,
+  "inflation": 1.0,
+  "arbeit": 1.0,
+  "bip": 1.0,
+  "leistungsbilanz": 0.9728,
+  "cot": 1.0,
+  "saison": 1.0
+ },
+ "alter": {
+  "zinsrichtung": {
+   "mittel": 11,
+   "hoechstens": 105,
+   "waehrung": "AUD"
+  },
+  "inflation": {
+   "mittel": 49,
+   "hoechstens": 128,
+   "waehrung": "AUD"
+  },
+  "arbeit": {
+   "mittel": 70,
+   "hoechstens": 168,
+   "waehrung": "CHF"
+  },
+  "bip": {
+   "mittel": 112,
+   "hoechstens": 158,
+   "waehrung": "USD"
+  },
+  "leistungsbilanz": {
+   "mittel": 142,
+   "hoechstens": 188,
+   "waehrung": "USD"
+  },
+  "bewertung": {
+   "mittel": 50,
+   "hoechstens": 65,
+   "waehrung": "USD"
+  },
+  "cot": {
+   "mittel": 10,
+   "hoechstens": 11,
+   "waehrung": "USD"
+  }
+ }
+}
