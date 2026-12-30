@@ -1128,6 +1128,18 @@ function journalAnzeige() {
     const tabelle=zeilen=>`<div class="scroll"><table class="vt"><thead><tr><th>Setups</th><th>Anzahl</th><th>Summe R</th><th>Ø R</th><th>Treffer</th><th>Ø Gewinn</th><th>Ø Verlust</th><th>Profitfaktor</th></tr></thead><tbody>${zeilen}</tbody></table></div>`;
     const teile=k=>tabelle([...new Set(fertig.map(x=>x[k]))].sort().map(v=>block(v,fertig.filter(x=>x[k]===v))).join(""));
     const alle=sim.wochen(gemeinsam,()=>true);
+    const v=sim.vergleich(gemeinsam), g=v.gesamt;
+    const bilanz=(titel,gruppen)=>`<details><summary>${titel}</summary>
+      ${gruppen.map(x=>`<p><b>${esc(x.name)}</b> · ${x.wochen} Signalwochen · ${x.behalten} von ${x.n} klar bestätigt<br>
+        Technik ${fmt(x.basis)} R · mit Filter ${fmt(x.klar)} R · Differenz <b>${fmt(x.delta)} R</b></p>`).join("")}</details>`;
+    const effekt=alle.n ? `<details><summary>Was hat der klare Ampelfilter verändert? · ${fmt(g.delta)} R</summary>
+      <p>Von ${g.n} Setups wären ${g.behalten} geblieben. Der Filter hätte ${fmt(g.vermieden,false)} R an Verlusten vermieden und ${fmt(g.entgangen,false)} R an Gewinnen ausgelassen.</p>
+      <p>Verglichen werden die simulierten Nettoergebnisse derselben Setups. Nur „Klar mit“ zählt. Alle übrigen zählen mit 0 R. Positive Differenz bedeutet mehr R mit Filter.</p>
+      ${bilanz("Nach Confluence",v.conf)}
+      <p>Ein Setup kann mehrere Confluences enthalten. Addiere die Gruppen daher nicht. Einzelne Merkmale lassen sich damit nicht als Ursache belegen.</p>
+      ${bilanz("Nach Stabilität vor der Entscheidung",v.stabil)}
+      <p>Grundlage ist das damalige A1-Foto. Bei einem Teiltest fehlen Faktoren. Kleine Gruppen können stark schwanken.</p></details>`
+      : "<p>Der Vergleich nach Confluences und Stabilität erscheint mit der ersten vollständig auswertbaren Signalwoche.</p>";
     const variante=(titel,filter)=>{
       const s=sim.wochen(gemeinsam,filter);
       return `<div><span>${titel}</span><b>${fmt(s.summe)} R</b><span>${gemeinsam.filter(filter).length} Setups · Ø ${fmt(s.mittel)} R/Woche<br>Rückgang ${fmt(s.rueckgang,false)} R</span></div>`;
@@ -1146,6 +1158,7 @@ function journalAnzeige() {
         ${variante("Hauptvergleich · Klar bestätigt",x=>x.gruppe==="mit")}
         ${variante("Zusatz · Klar oder eher bestätigt",x=>["mit","eher-mit"].includes(x.gruppe))}
       </div>`:"<p>Noch keine vollständig vergleichbare Woche.</p>"}
+      ${effekt}
       <p>Bei klarer Bestätigung stützen beide Währungen deine Richtung. Bei „eher“ ist eine neutral. Vom Filter ausgeschlossene Setups zählen mit 0 R. Wochen mit offenen oder unklaren Fällen und fehlenden Fotos bleiben draußen (${sperre.size}). Rückgang misst den größten Verlust vom bisherigen Hoch der aufsummierten Wochenwerte. Die Summen sind keine Kontorendite.</p>
       <b>Regelkonform abgeschlossen · Ampel vorher unbekannt (Antwort „Nein“) · ${fertig.filter(x=>x.status==="Idee").length} Ideen und ${fertig.filter(x=>x.status==="Genommen").length} genommene Trades</b>
       ${tabelle(block("Technik allein",fertig)+gruppen.map(([k,name])=>block(name,fertig.filter(x=>x.gruppe===k))).join(""))}

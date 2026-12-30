@@ -32,7 +32,7 @@ function journalVergleich(J, abgleich, entscheidung, freitag) {
     const p = (t.pair||"").toUpperCase().replace(/\s/g,"").split("/");
     const fx = ["EUR","USD","CAD","NZD","GBP","AUD","CHF","JPY"];
     if (p.length!==2 || p[0]===p[1] || !p.every(x=>fx.includes(x))) return "Währungspaar prüfen";
-    if (!t.conf?.length) return "Confluences fehlen";
+    if (!Array.isArray(t.conf) || !t.conf.length || !t.conf.every(c=>typeof c==="string" && c.trim())) return "Confluences fehlen";
     if (!(Number(t.risk)>0 && Number.isFinite(Number(t.risk)))) return "Positives Anfangsrisiko fehlt";
     if (entscheidung(t)==null) return "Entscheidungszeit prüfen";
     if (s.stand==="fertig" && !Number.isFinite(nummer(s.r))) return "Nettoergebnis in R fehlt";
@@ -69,7 +69,11 @@ function journalVergleich(J, abgleich, entscheidung, freitag) {
       const umfeld=phase && Date.parse(phase.erfasst)<zeit && phase.status==="bestätigt" ? phase.risiko : "Offen";
       const key=[pair,t.ls,zeit].join("|");
       schluessel.set(key,(schluessel.get(key)||0)+1);
-      alle.push({key,pair,gruppe,umfeld,f,r:nummer(s.r),status:t.status});
+      const st=a?.stabil;
+      const stabil=(!Array.isArray(st) || st.length!==2 || !st.every(x=>["stabil","knapp","Teiltest"].includes(x)))
+        ? "Stabilität unbekannt" : st.includes("Teiltest") ? "Teiltest"
+        : st.includes("knapp") ? "Mindestens eine knapp" : "Beide stabil";
+      alle.push({key,pair,gruppe,umfeld,f,stabil,conf:t.conf,r:nummer(s.r),status:t.status});
     }
     const fertig=alle.filter(x=>{
       if(schluessel.get(x.key)===1) return true;
@@ -100,5 +104,34 @@ function journalVergleich(J, abgleich, entscheidung, freitag) {
     });
     return {...statistik(reihe),rueckgang:reihe.length ? tief : null};
   }
-  return {arten,lesen,text,leer,pruefe,analyse,statistik,wochen};
+  // Ausschließlich die bereits freigegebenen gemeinsamen Wochen aus analyse().
+  function vergleich(gemeinsam) {
+    const conf = new Map(), stabil = new Map();
+    function add(map, name, x) {
+      const key = name.toLocaleLowerCase("de");
+      if (!map.has(key)) map.set(key, {name, liste:[]});
+      map.get(key).liste.push(x);
+    }
+    for (const x of gemeinsam) {
+      const seen = new Set();
+      for (const c of x.conf) {
+        const name = c.trim().replace(/\s+/g," "), key = name.toLocaleLowerCase("de");
+        if (name && !seen.has(key)) add(conf,name,x);
+        seen.add(key);
+      }
+      add(stabil,x.stabil,x);
+    }
+    function bilanz(liste) {
+      const basis = wochen(liste,()=>true), klar = wochen(liste,x=>x.gruppe==="mit");
+      const ohne = liste.filter(x=>x.gruppe!=="mit");
+      const sum = a=>a.reduce((total,x)=>total+x.r,0);
+      return {n:liste.length, wochen:basis.n, behalten:liste.length-ohne.length,
+              basis:basis.summe, klar:klar.summe, delta:basis.n ? klar.summe-basis.summe : null,
+              vermieden:Math.abs(sum(ohne.filter(x=>x.r<0))), entgangen:sum(ohne.filter(x=>x.r>0))};
+    }
+    const zeilen = map=>Array.from(map.values(),g=>({name:g.name,...bilanz(g.liste)}))
+      .sort((a,b)=>a.name.localeCompare(b.name,"de"));
+    return {gesamt:bilanz(gemeinsam), conf:zeilen(conf), stabil:zeilen(stabil)};
+  }
+  return {vergleich,arten,lesen,text,leer,pruefe,analyse,statistik,wochen};
 }
