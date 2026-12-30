@@ -549,6 +549,26 @@ function datenbasisAnzeige() {
     ${faktoren}</div></details>`;
 }
 
+function rundungsHinweis(F, R, code = "") {
+  const AW = {long: "Long", short: "Short", neutral: "Neutral"};
+  if (!R) return code ? "" : '<div class="leise kurz">A1-Rundungsprüfung derzeit nicht verfügbar.</div>';
+  const zeilen = Object.entries(R.details).filter(([w]) => !code || w === code).map(([w, liste]) => {
+    const alt = F.waehrungen.find(x => x.waehrung === w).ampel, neu = R.ampeln[w];
+    const text = liste.map(x => ptEsc(F.faktoren[x.faktor].split(" (")[0]) + " gleichauf mit " + x.mit.join(", ") +
+      (x.vorher === x.nachher ? " (nur Rang geändert)" : " (" + AW[x.vorher] + " → " + AW[x.nachher] + ")"));
+    return `<div><b>${w}</b> · ${text.join(" · ")} · Ampel ${alt === neu ? "bleibt " + AW[alt] : AW[alt] + " → " + AW[neu]}</div>`;
+  }).join("");
+  if (code) return zeilen ? `<div class="karte kurz">Bei Rundung auf 8 Nachkommastellen${zeilen}</div>` : "";
+  const liste = ps => ps.filter(p => paarGedeckt(F,p)).map(p => p.paar + " " + p.text).join(" · ") || "Keine Paare";
+  const a = liste(F.top_paare), b = liste(R.top_paare);
+  const kippt = F.waehrungen.some(w => w.ampel !== R.ampeln[w.waehrung]);
+  const titel = a !== b ? "Paarliste ändert sich" : "Paarliste bleibt gleich";
+  return `<details class="stand kurz"><summary class="${kippt || a !== b ? "standwarn" : "leise"}">A1-Rundungsprüfung · ${kippt ? "Ampel ändert sich" : "Ampeln bleiben gleich"} · ${titel}</summary>
+    <p>Wir runden auf acht Nachkommastellen. Gleiche Werte teilen sich dann einen Platz. Wir prüfen die Rohwerte außer Momentum. Die angezeigte A1 bleibt unverändert.</p>
+    ${zeilen || "Keine Rangänderung."}
+    ${a === b ? "" : `<p>Aktuell · ${a}<br>Mit Rundung · ${b}</p>`}</details>`;
+}
+
 function fundamentalAnzeige() {
   const F = ansichtFund(), el = document.getElementById("fundamental");
   const d = s => { const [j, m, t] = s.split("-"); return `${t}.${m}.${j}`; };
@@ -577,7 +597,7 @@ function fundamentalAnzeige() {
       <div><div class="balken"><div style="width:${w.pct_long}%;background:var(--gruen)"></div><div style="width:${w.pct_neutral}%;background:var(--leise);opacity:.35"></div><div style="width:${w.pct_short}%;background:var(--rot)"></div></div>
         <div class="wz-pct"><b class="l">${w.pct_long} %</b> long · <b class="n">${w.pct_neutral} %</b> neutral · <b class="s">${w.pct_short} %</b> short</div></div>
       <div class="wz-ampel">${w.faktoren ? ampel(w.ampel) : "Keine Daten"}${w.stabilitaet && w.faktoren ? `<div class="st-test ${w.stabilitaet.urteil || ""}">${w.stabilitaet.urteil || "Teiltest"} · ${w.stabilitaet.gleich}/${w.faktoren}</div>` : ""}${vorwoche && vorwoche !== w.ampel ? `<div class="wz-vw">Vorwoche <b class="${vorwoche}">${AW[vorwoche] || vorwoche}</b></div>` : ""}</div></button>
-    <div class="wdetail" data-wd="${w.waehrung}" hidden>${stabilDetails(w, F)}${wochenvergleich ? "" : ew?.html || '<div class="kurz">A1-Verlauf derzeit nicht verfügbar.</div>'}<div class="wfak">
+    <div class="wdetail" data-wd="${w.waehrung}" hidden>${stabilDetails(w, F)}${wochenvergleich ? "" : rundungsHinweis(F, DATA.rundung, w.waehrung)}${wochenvergleich ? "" : ew?.html || '<div class="kurz">A1-Verlauf derzeit nicht verfügbar.</div>'}<div class="wfak">
       <div><h4 style="color:var(--gruen)">Long · ${w.long}</h4>${liste(w.faktoren_long)}</div>
       <div><h4 class="leise">Neutral · ${w.neutral}</h4>${neutral}</div>
       <div><h4 style="color:var(--rot)">Short · ${w.short}</h4>${liste(w.faktoren_short)}</div></div>
@@ -594,6 +614,7 @@ function fundamentalAnzeige() {
     <div class="leise kurz" style="margin-top:10px">Stabil bedeutet, dass die Ampel in allen Einzeltests gleich bleibt. Bei „knapp“ kann ein Faktor die Richtung ändern. 6/11 heißt, dass 6 von 11 Tests gleich ausgehen. Das misst keine Gewinnchance. Tippe auf die Währung für die Details.</div>
     ${info(`Anteil der verfügbaren Faktoren, bei denen die Währung zu den 3 stärksten (long) oder 3 schwächsten (short) gehört. Ampel Long oder Short ab 2 Faktoren Mehrheit. Die Prozente zählen Faktoren, sie sind keine Gewinnwahrscheinlichkeit. ${P ? `Im Test ${P.von} bis ${P.bis} hatte die Auswahl ${P.bestanden ? "einen belegten Vorsprung" : "keinen belegten Vorsprung"}.` : ""} Nutze sie zum Sortieren, das letzte Wort hat deine Technik.`)}
     <h2>Stärkste Paare der Woche</h2>
+    ${wochenvergleich ? "" : rundungsHinweis(F, DATA.rundung)}
     ${klumpen(F)}
     ${gleichlauf(F)}
     ${karten ? ptWahl() + ptReichweite() : ""}

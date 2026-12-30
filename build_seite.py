@@ -27,6 +27,7 @@ import ff_kalender
 import erwartungen
 import zinsbeschluesse
 import fundamental_seite
+import rundung
 import kalender
 import entwicklung
 import marktumfeld_seite
@@ -94,6 +95,12 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     except Exception as e:
         print(f"::warning::Gleichlauf der Paare konnte nicht berechnet werden: {e}")
         korrelation = None
+    diagnose = None
+    if fund and "Faktorberechnung" not in ausfaelle:
+        try:
+            diagnose = rundung.aktuell(fund)
+        except Exception as e:
+            print(f"::warning::A1-Rundungsprüfung nicht verfügbar: {e}")
     vergleich = None
     stand_fehler = fund is None or "Faktorberechnung" in ausfaelle
     if not stand_fehler:
@@ -177,7 +184,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     daten = {
         "entwicklung": verlauf,
         "erwartung": erwartung, "abstaende": abstaende,
-        "fundamental": fund,
+        "fundamental": fund, "rundung": diagnose,
         "korrelation": korrelation, "streuung": streuung,
         "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
