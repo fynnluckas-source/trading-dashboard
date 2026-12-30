@@ -29,6 +29,7 @@ import zinsbeschluesse
 import fundamental_seite
 import rundung
 import meldetermine
+import pausenvergleich
 import kalender
 import entwicklung
 import marktumfeld_seite
@@ -191,7 +192,13 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
             verlauf = entwicklung.fuer_seite(fund)
         except Exception as e:
             print(f"::warning::Entwicklung fehlt ({type(e).__name__})")
+    try:
+        pausen = pausenvergleich.laden(p9, ml1)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        print(f"::warning::Pausenvergleich fehlt: {e}")
+        pausen = None
     daten = {
+        "pausen": pausen,
         "ftmo": ftmo_kosten.laden(jetzt) if mit_ftmo else None,
         "entwicklung": verlauf,
         "erwartung": erwartung, "abstaende": abstaende,

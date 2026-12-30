@@ -1,0 +1,55 @@
+{
+  "lang": {
+    "h2": {
+      "wochen": 782,
+      "aktiv": 780,
+      "pausen": 2,
+      "mit": 0.0824,
+      "ohne": 0.0826
+    },
+    "streng": {
+      "wochen": 782,
+      "aktiv": 779,
+      "pausen": 3,
+      "mit": 0.0791,
+      "ohne": 0.0794
+    },
+    "rundung": {
+      "wochen": 782,
+      "aktiv": 780,
+      "pausen": 2,
+      "mit": 0.0651,
+      "ohne": 0.0652
+    }
+  },
+  "kurz": {
+    "h2": {
+      "wochen": 626,
+      "aktiv": 624,
+      "pausen": 2,
+      "mit": 0.1784,
+      "ohne": 0.179
+    },
+    "streng": {
+      "wochen": 626,
+      "aktiv": 623,
+      "pausen": 3,
+      "mit": 0.1668,
+      "ohne": 0.1676
+    },
+    "rundung": {
+      "wochen": 626,
+      "aktiv": 624,
+      "pausen": 2,
+      "mit": 0.1694,
+      "ohne": 0.1699
+    },
+    "ml1": {
+      "wochen": 626,
+      "aktiv": 626,
+      "pausen": 0,
+      "mit": 0.196,
+      "ohne": 0.196
+    }
+  }
+}
