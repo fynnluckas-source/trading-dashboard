@@ -131,6 +131,26 @@ def suche(w,now,fetch):
   try:return source,finde(w,fetch(source),source)
   except Exception:
    if i==len(jahre)-1:raise
+def parlament(raw, now):
+ """Parlamentsbericht nur mit eindeutigem MPC-Satz und passendem Publikationstag."""
+ datum = re.findall(r'Published\s*<time\s+datetime="(\d{4}-\d\d-\d\d)"',raw,re.I)
+ muster = (r"On (\d{1,2} [A-Za-z]+), the Bank of England['’]s Monetary Policy Committee "
+           r"\(MPC\) announced it had (?:left interest rates unchanged at|"
+           r"(?:cut|raised|increased|reduced) interest rates (?:by [\d.]+ percentage points? )?to) "
+           r"(\d+(?:\.\d+)?)%")
+ treffer = re.findall(muster,klar(raw),re.I)
+ if len(datum)!=1 or len(treffer)!=1:
+  raise ValueError("Britischer Parlamentsbericht nicht eindeutig")
+ d=pd.Timestamp(datum[0])
+ ort=now.tz_convert("Europe/London").date()
+ wert=float(treffer[0][1])
+ if pd.Timestamp(treffer[0][0]+" "+datum[0][:4])!=d or not 0 <= (ort-d.date()).days <= 90 or not 0 <= wert <= 25:
+  raise ValueError("Datum oder Bank Rate unplausibel")
+ if any(datum[0]<t<=str(ort) for t in z.kalender.TERMINE["6B"]):
+  raise ValueError("Parlamentsbericht vor neuerer Sitzung")
+ return dict(waehrung="GBP",bezeichnung="Bank Rate",quelle=z.PARLAMENT,zeitzone=ZONEN["GBP"],
+             bekanntgabe_utc=None,bekanntgabe_tag=datum[0],wirksam_ab=None,wert=wert)
+
 def atomic(path,data):
  temp=path.with_suffix(".tmp");temp.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8");temp.replace(path)
 def aktualisieren(jetzt=None,fetch=hole,pfad=z.PFAD,statuspfad=STATUS):
@@ -139,7 +159,18 @@ def aktualisieren(jetzt=None,fetch=hole,pfad=z.PFAD,statuspfad=STATUS):
  for w in z.fx.WAEHRUNGEN:
   source=INDEX[w].format(year=now.year);out=dict(waehrung=w,versuch_utc=stamp,ok=False,quelle=source)
   try:
-   source,u=suche(w,now,fetch);out["quelle"]=source;r=parse(w,fetch(u),u)
+   try:
+    source,u=suche(w,now,fetch);out["quelle"]=source;r=parse(w,fetch(u),u)
+   except Exception as direkt:
+    if w!="GBP":raise
+    out["direkt_fehler"]=str(direkt)[:160]
+    u=z.PARLAMENT
+    out["quelle"]=u
+    r=parlament(fetch(u),now)
+    for x in register:
+     if x["waehrung"]=="GBP" and x["bekanntgabe_tag"]==r["bekanntgabe_tag"]:
+      if x["wert"]!=r["wert"]:raise ValueError("Bank Rate widerspricht dem Archiv")
+      if x["quelle"]!=u:raise ValueError("Originalbeschluss bleibt vorrangig")
    if r["bekanntgabe_tag"]>str(now.tz_convert(ZONEN[w]).date()):raise ValueError("Zukuenftiger Beschluss")
    old=[x for x in register if x["waehrung"]==w]
    if old and r["bekanntgabe_tag"]<max(x["bekanntgabe_tag"] for x in old):raise ValueError("Index hinter Archiv")
@@ -171,6 +202,7 @@ def status_html(jetzt):
  for r in rows:
   stale=(z.utc(jetzt)-z.utc(r["versuch_utc"])).total_seconds()>36*3600
   text="Abruf OK" if r["ok"] else "Abruf offen: "+r.get("fehler","unbekannt")
+  if r.get("direkt_fehler"):text+=" · Zweitquelle Unterhaus · BoE direkt nicht erreichbar oder nicht auswertbar"
   if r.get("wirksam_fehler"):text+="; Wirksamkeit offen: "+r["wirksam_fehler"]
   if stale:text+="; Abrufstatus aelter als 36 Stunden"
   pieces.append("<li>"+escape(r["waehrung"]+": "+text+" ("+r["versuch_utc"]+")")+"</li>")

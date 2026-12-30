@@ -13,6 +13,7 @@ from marktumfeld_seite import klappe
 PFAD = Path(__file__).parent / "daten" / "zinsbeschluesse.json"
 MARKT = dict(zip(fx.WAEHRUNGEN, ["DX", "6E", "6B", "6J", "6S", "6A", "6N", "6C"]))
 HOSTS = {"EUR":"www.ecb.europa.eu","JPY":"www.boj.or.jp","USD":"www.federalreserve.gov","GBP":"www.bankofengland.co.uk","CHF":"www.snb.ch","AUD":"www.rba.gov.au","NZD":"www.rbnz.govt.nz","CAD":"www.bankofcanada.ca"}
+PARLAMENT = "https://commonslibrary.parliament.uk/research-briefings/sn02802/"
 MAX_PRUEFALTER = 7
 
 
@@ -34,7 +35,7 @@ def lies(pfad=PFAD):
         if w not in HOSTS or not np.isfinite(r["wert"]) or not -3 <= r["wert"] <= 25:
             raise ValueError("Währung oder Zinssatz ungültig")
         u = urlparse(r["quelle"])
-        if u.scheme != "https" or u.hostname != HOSTS[w]:
+        if (u.scheme != "https" or u.hostname != HOSTS[w]) and not (w == "GBP" and r["quelle"] == PARLAMENT):
             raise ValueError("Keine freigegebene amtliche Quelle")
         zone = ZoneInfo(r["zeitzone"])
         a, b = pd.Timestamp(r["bekanntgabe_tag"]), pd.Timestamp(r["wirksam_ab"]) if r["wirksam_ab"] else pd.NaT
@@ -155,6 +156,8 @@ def render(jetzt, daten=None, register=None):
             continue
         hinweise = " · ".join(w["hinweise"])
         pruefung = utc(r["geprueft_utc"]).tz_convert("Europe/Berlin").strftime("%d.%m.%Y %H:%M")
+        zweit = r["quelle"] == PARLAMENT
+        link = "Britisches Unterhaus · Zweitquelle" if zweit else "Amtlicher Beschluss"
         bekannt = datum(r["bekanntgabe_tag"])
         if r.get("bekanntgabe_utc"):
             bekannt = utc(r["bekanntgabe_utc"]).tz_convert("Europe/Berlin").strftime("%d.%m.%Y %H:%M") + " Uhr deutscher Zeit"
@@ -164,9 +167,9 @@ def render(jetzt, daten=None, register=None):
             f'<div><b>{escape(w["waehrung"])} · {escape(r["bezeichnung"])}</b>'
             f'<div>Datenreihe: {wert(w["datenwert"])} · Beobachtung {datum(w["datentag"])}</div>'
             f'<div>Beschlossen: <b>{(wert(r["untergrenze"]) + " bis ") if "untergrenze" in r else ""}{wert(r["wert"])}</b> · wirksam ab <b>{datum(r["wirksam_ab"])}</b> ({escape(r["zeitzone"])})</div>'
-            f'<div class="leise kurz">Bekanntgabe {bekannt} · Amtlich geprüft {pruefung} Uhr deutscher Zeit</div></div>'
+            f'<div class="leise kurz">Bekanntgabe {bekannt} · Quelle geprüft {pruefung} Uhr deutscher Zeit</div></div>'
             f'<div><b>{namen[w["status"]]}</b><div class="standwarn">{escape(hinweise)}</div>'
-            f'<a href="{escape(r["quelle"], quote=True)}" target="_blank" rel="noopener noreferrer">Amtlicher Beschluss ↗</a></div></div>')
+            f'<a href="{escape(r["quelle"], quote=True)}" target="_blank" rel="noopener noreferrer">{link} ↗</a></div></div>')
     unvoll = f'<p class="leise kurz">Noch keine amtliche Beschlussprüfung hinterlegt: {", ".join(fehlt)}. Das bedeutet nicht, dass dort nichts beschlossen wurde.</p>' if fehlt else ""
     if not zeilen:
         zeilen.append("<p>Für diesen Stand ist noch kein geprüfter Beschluss erfasst.</p>")

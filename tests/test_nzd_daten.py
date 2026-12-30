@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 import nzd_daten as n
 
 
@@ -46,9 +46,8 @@ def test_verkuerzte_antwort_wird_abgelehnt():
 def test_ausfall_einer_reihe_erhaelt_archiv_und_andere_werden_aktualisiert(tmp_path):
     p, s = tmp_path / "archiv.csv", tmp_path / "status.csv"
     n.atomar(parsed(), p)
-    responses = [RuntimeError("503"), Mock(text=csv("10J"), raise_for_status=lambda: None),
-                 Mock(text=csv("OCR"), raise_for_status=lambda: None)]
-    with patch.object(n.quellen_http, "holen", side_effect=responses):
+    responses = [RuntimeError("503"), parsed("10J"), parsed("OCR")]
+    with patch.object(n, "b2_tabelle", return_value=[]), patch.object(n, "b2_reihe", side_effect=responses):
         d = n.aktualisieren(p, s, "2026-12-20T13:00:00Z")
     assert set(d.reihe) == {"2J", "10J", "OCR"}
     assert d[d.reihe == "2J"].iloc[-1].erfasst_utc == "2026-12-20T12:00:00Z"

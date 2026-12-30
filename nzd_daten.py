@@ -1,7 +1,7 @@
 """NZD-Forschungsdaten. Kein Eingang in A1/W1 oder bestehende Prüfungen.
 
 Quelle: Reserve Bank of New Zealand (Quelle und Copyright-Inhaber), B2,
-bezogen über NZ Economic Data. Siehe NZD_PRUEFPLAN.md.
+ab 2018 direkt aus der Tagesdatei, ältere Daten aus dem NZ-Economic-Data-Archiv. Siehe NZD_PRUEFPLAN.md.
 Beobachtung, geschätzte Verfügbarkeit und tatsächlicher Abruf bleiben getrennt.
 """
 import io
@@ -16,7 +16,8 @@ DATEN = Path(__file__).parent / "daten"
 PFAD = DATEN / "nzd_forschung.csv"
 STATUS = DATEN / "nzd_quellenstatus.csv"
 REIHEN = {"2J": "INM.DG102.NZZCF", "10J": "INM.DG110.NZZCF", "OCR": "INM.DP1.N"}
-URL = "https://www.nzecon.co.nz/api/v1/series/{serie}/observations?units=lin&format=csv"
+B2 = "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/b/b2/hb2-daily-close.xlsx"
+DIREKT = "RBNZ B2 · Tagesdatei"
 QUELLE = "RBNZ B2 via NZ Economic Data"
 SPALTEN = ["reihe", "datum", "wert", "verfuegbar_geschaetzt", "erfasst_utc", "quelle"]
 LETZTE_FEHLER = []
@@ -88,6 +89,45 @@ def atomar(d, pfad):
     os.replace(tmp, pfad)
 
 
+def b2_tabelle():
+    """Ein gemeinsamer Abruf der Tagesdatei ab 2018 für alle drei Reihen."""
+    import openpyxl
+    from urllib.parse import urlsplit
+    r = quellen_http.holen(B2, timeout=45, headers={
+        "User-Agent": "RBNZ-Automated-Agent/Privat/TradingDashboard"})
+    r.raise_for_status()
+    if urlsplit(r.url).hostname != "www.rbnz.govt.nz" or len(r.content) > 8_000_000:
+        raise ValueError("Unerwartete RBNZ-Antwort")
+    buch = openpyxl.load_workbook(io.BytesIO(r.content), read_only=True, data_only=True)
+    try:
+        blatt = buch["Data"]
+        blatt.reset_dimensions()  # In B2 ist der verwendete Bereich mit A1 angegeben.
+        return list(blatt.values)
+    finally:
+        buch.close()
+
+
+def b2_reihe(zeilen, reihe, zeit):
+    from datetime import datetime
+    serie = REIHEN[reihe]
+    if zeilen[4][0] != "Series Id" or zeilen[4].count(serie) != 1:
+        raise ValueError("B2-Reihenkennung fehlt oder doppelt")
+    i = zeilen[4].index(serie)
+    if zeilen[3][i] != "%pa":
+        raise ValueError("B2-Einheit geändert")
+    daten = []
+    for row in zeilen[5:]:
+        if not any(x is not None for x in row):
+            continue
+        if not isinstance(row[0], datetime) or row[0].year < 2018:
+            raise ValueError("Unerwarteter B2-Stichtag")
+        daten.append((row[0].date(), row[i] if i < len(row) else None))
+    text = pd.DataFrame(daten, columns=["date", serie]).to_csv(index=False)
+    neu = parse(text, reihe, zeit)
+    neu["quelle"] = DIREKT
+    return neu
+
+
 def aktualisieren(pfad=None, status_pfad=None, zeit=None):
     pfad = PFAD if pfad is None else Path(pfad)
     status_pfad = STATUS if status_pfad is None else Path(status_pfad)
@@ -96,13 +136,21 @@ def aktualisieren(pfad=None, status_pfad=None, zeit=None):
     archiv = lies(pfad)
     LETZTE_FEHLER.clear()
     meldungen = []
-    for reihe, serie in REIHEN.items():
+    try:
+        tabelle = b2_tabelle()
+        problem = None
+    except Exception as exc:
+        problem = f"{type(exc).__name__}: {exc}"
+    for reihe in REIHEN:
         fehler = ""
         try:
-            r = quellen_http.holen(URL.format(serie=serie), timeout=45,
-                                   headers={"User-Agent": "Trading-Dashboard-NZD/1.0"})
-            r.raise_for_status()
-            neu = parse(r.text, reihe, zeit)
+            if problem:
+                raise ValueError(problem)
+            neu = b2_reihe(tabelle, reihe, zeit)
+            # Nur die Jahre vor Beginn der Tagesdatei aus dem Archiv übernehmen.
+            davor = archiv[(archiv.reihe == reihe) & (archiv.datum < "2018-01-01")]
+            if len(davor):
+                neu = pd.concat([stand(davor), neu], ignore_index=True)
             archiv = ergaenze(archiv, neu)
         except Exception as exc:
             fehler = f"{type(exc).__name__}: {exc}"
@@ -142,7 +190,7 @@ def quellenstand(tag=None, pfad=None, status_pfad=None):
         alter = (tag - letzte.datum).days
         werktage = len(pd.bdate_range(letzte.datum + pd.Timedelta(days=1), tag))
         status = "ROT" if alter < 0 or werktage > 10 else "GELB" if werktage > 5 or not ok or not frisch_geprueft else "OK"
-        text = f"Forschung, nicht in der Ampel: {letzte.wert:.2f} % vom {letzte.datum.date()}; Reserve Bank of New Zealand (Quelle/Copyright), via NZ Economic Data"
+        text = f"Forschung, nicht in der Ampel: {letzte.wert:.2f} % vom {letzte.datum.date()}; Reserve Bank of New Zealand (Quelle/Copyright), {letzte.quelle}"
         if not ok:
             text += "; letzter Abruf fehlgeschlagen, Archiv erhalten"
         elif not frisch_geprueft:
