@@ -73,3 +73,37 @@ def test_uebersicht_und_pruefhinweis():
     a, leer, text, fehlt = json.loads(r.stdout)
     assert "2 von 4 Werten mit Hinweis" in a and "NZD · Carry · Älter als erwartet" in a and "1 von 2" in a and leer == ""
     assert "125 von 782" in text and "49 von 782" in text and "undefined" not in a + text and "nicht verfügbar" in fehlt
+
+    assert "USD · 2026-09-30" in a and "Alle Währungen" not in a
+    assert "98 Freitage" in text and "geschätzt" in text and "8.624" in text
+    assert "Keine Abweichung in der Stichprobe" in text
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node fehlt")
+def test_teildaten_und_abweichungen():
+    html = (HIER / "seite_vorlage.html").read_text(encoding="utf-8")
+    fn = "\n".join(re.search(r"function " + n + r"\(.*?\n\}", html, re.S).group()
+                   for n in ("datenbasisAnzeige", "datenpruefungAnzeige"))
+    js = fn + "\nconst P=" + p9.PFAD.read_text("utf8") + r"""
+const assert=require("node:assert/strict");
+const el={},document={getElementById:()=>el},ptEsc=String,datumDE=String;
+const stand={bip:{datum:"2026-09-30",quelle:"Quelle",hinweis:[]}};
+const w=[{waehrung:"USD",stand},{waehrung:"CAD",stand},{waehrung:"JPY"}];
+const DATA={fundamental:{faktoren:{bip:"BIP"},waehrungen:w}};
+function render(){datenbasisAnzeige();return el.innerHTML}
+assert.match(render(),/CAD, USD · 2026-09-30/);
+assert.match(render(),/2 von 3/);
+assert.match(render(),/JPY · BIP · Datenstand fehlt/);
+w[2].stand=stand;
+assert.match(render(),/Gemeinsamer Stichtag/);
+w[2].stand={bip:{datum:"2026-06-30"}};
+assert.match(render(),/Neuester 2026-09-30 \(CAD, USD\) · ältester 2026-06-30 \(JPY\)/);
+w.forEach(x=>x.stand={});
+assert.match(render(),/Keine Werte/);
+assert.match(render(),/0 von 3/);
+P.zukunftstest.abweichungen=[{}];
+const text=datenpruefungAnzeige(P,String);
+assert.match(text,/Abweichungen gefunden/);
+assert.doesNotMatch(text,/Keine Abweichung|blieben gleich/);
+"""
+    subprocess.run(["node","-"],input=js,encoding="utf8",check=True)

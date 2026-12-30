@@ -550,17 +550,25 @@ function datenstand(w, F) {
 function datenbasisAnzeige() {
   // P9: alle Eingangswerte der bisherigen Ampel auf einen Blick. Details je Währung stehen in datenstand().
   const F = DATA.fundamental, el = document.getElementById("datenbasis");
-  if (!F || !F.waehrungen.every(w => w.stand)) { el.innerHTML = ""; return; }
-  const alle = F.waehrungen.flatMap(w => Object.entries(w.stand).map(([k, o]) => ({w: w.waehrung, k, o})));
+  if (!F?.waehrungen?.some(w => w.stand)) { el.innerHTML = ""; return; }
+  const alle = F.waehrungen.flatMap(w => Object.keys(F.faktoren).map(k => {
+    const o = w.stand?.[k];
+    const hinweis = o?.hinweis || [];
+    return {w:w.waehrung, k, o:{datum:o?.datum, quelle:o?.quelle || "",
+      hinweis:!o?.datum && !hinweis.length ? ["Datenstand fehlt"] : hinweis}};
+  }));
   const offen = alle.filter(x => x.o.hinweis.length);
   const kurz = k => F.faktoren[k].split(" (")[0];
   const faktoren = Object.keys(F.faktoren).map(k => {
     const werte = alle.filter(x => x.k === k);
     const tage = werte.filter(x => x.o.datum).sort((a, b) => a.o.datum < b.o.datum ? -1 : 1);
     const alt = tage[0], neu = tage[tage.length - 1], n = werte.filter(x => x.o.hinweis.length).length;
-    const quellen = [...new Set(werte.flatMap(x => x.o.quelle.split(" · ")[0].split(" / ")))].join(", ");
-    const spanne = !tage.length ? "Keine Werte" : alt.o.datum === neu.o.datum ? "Alle Währungen " + datumDE(neu.o.datum)
-      : "Neuester " + datumDE(neu.o.datum) + " (" + neu.w + ") · ältester " + datumDE(alt.o.datum) + " (" + alt.w + ")";
+    const quellen = [...new Set(tage.flatMap(x => x.o.quelle.split(" · ")[0].split(" / ")).filter(Boolean))].join(", ");
+    const codes = liste => liste.map(x => ptEsc(x.w)).sort().join(", ");
+    const spanne = !tage.length ? "Keine Werte"
+      : alt.o.datum === neu.o.datum ? (tage.length === werte.length ? "Gemeinsamer Stichtag" : codes(tage)) + " · " + datumDE(neu.o.datum)
+      : "Neuester " + datumDE(neu.o.datum) + " (" + codes(tage.filter(x=>x.o.datum===neu.o.datum)) +
+        ") · ältester " + datumDE(alt.o.datum) + " (" + codes(tage.filter(x=>x.o.datum===alt.o.datum)) + ")";
     return `<div class="standrow"><div><b>${ptEsc(kurz(k))}</b><div>${ptEsc(quellen)}</div></div>
       <div><strong>${tage.length} von ${werte.length}</strong>${n ? `<div class="standwarn">${n === 1 ? "1 Hinweis" : n + " Hinweise"}</div>` : ""}</div>
       <div class="standzeit">${spanne}</div></div>`;
@@ -968,7 +976,8 @@ function datenpruefungAnzeige(P, z) {
   const s = P.streng, g = P.gleichstand, n = P.zukunftstest.abweichungen.length;
   const zahl = x => x.toLocaleString("de-DE");
   return `<details style="margin-top:10px"><summary>Wie verlässlich sind die Daten für den Rückblick?</summary>
-    <p><b>Kein Blick in die Zukunft durch die Rechnung.</b> An ${P.zukunftstest.freitage} Freitagen haben wir alle später erschienenen Daten entfernt und neu gerechnet. ${n ? n + " Werte wichen ab." : `Alle ${zahl(P.zukunftstest.werte)} Faktorwerte blieben gleich.`}</p>
+    <p><b>Zeittest · ${n ? "Abweichungen gefunden" : "Keine Abweichung in der Stichprobe"}</b></p>
+    <p>Für ${P.zukunftstest.freitage} Freitage haben wir die Rechnung ohne Daten wiederholt, die laut den hinterlegten Zeitstempeln erst später verfügbar waren. ${n ? (n === 1 ? "Ein Unterschied" : zahl(n) + " Unterschiede") + " bei den Rohwerten und Rängen." : `Alle ${zahl(P.zukunftstest.werte)} geprüften Faktorwerte blieben gleich.`} Einige Termine sind geschätzt. Die Prüfung kann daher nicht bestätigen, welche Zahlen damals tatsächlich vorlagen.</p>
     <p><b>Einige Meldetage waren zu früh angenommen.</b> Das betrifft die britische Arbeitslosenquote, das BIP Neuseelands und verspätete US-Berichte, zum Beispiel beim Behördenstillstand 2025. Mit strengeren Terminen ändert sich die Paarauswahl in ${s.koerbe} von ${s.wochen} Wochen. Das Ergebnis je Signalwoche ohne Pausen nach Kosten geht von ${z(s.t2.h2.mittel_netto_pct,3)} auf ${z(s.t2.geaendert.mittel_netto_pct,3)} %.</p>
     <p><b>Gleiche Werte bekommen manchmal verschiedene Plätze.</b> Dann entscheidet ein winziger Rechenrest des Computers. Ohne ihn wäre die Auswahl in ${g.koerbe} von ${g.wochen} Wochen anders und das Ergebnis läge bei ${z(g.t2.geaendert.mittel_netto_pct,3)} %.</p>
     <p class="leise">In allen Fällen ist kein Vorteil nachgewiesen. Viele Wirtschaftszahlen werden später korrigiert. Vor Dezember 2026 kennen wir nur die heutige Fassung, das kann den Rückblick besser aussehen lassen. Die Ampel und der laufende Test bleiben unverändert.</p></details>`;
