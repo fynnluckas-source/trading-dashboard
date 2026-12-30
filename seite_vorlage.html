@@ -218,6 +218,16 @@
 .p5zeile summary { cursor:pointer; font-variant-numeric:tabular-nums; }
 .p5zeile summary b { display:inline-block; white-space:nowrap; margin-left:6px; }
 .p5zeile p { margin:6px 0; }
+  #ftmo {background:var(--karte);border:1px solid var(--linie2);border-radius:12px;padding:14px;margin:12px 0;font-size:14px;line-height:1.55}
+  #ftmo summary {cursor:pointer;font-weight:600}
+  #ftmo fieldset:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:10px;border:none;padding:0;margin:16px 0}
+  #ftmo input,#ftmo select {display:block;width:100%;box-sizing:border-box;font-size:16px;color:var(--text);background:var(--karte2);padding:10px 6px;border:1px solid var(--linie2);border-radius:7px}
+  #ftmo output {display:block;overflow-x:auto;margin-top:12px}
+  #ftmo table {width:100%;min-width:0;table-layout:fixed;overflow-wrap:anywhere;margin:12px 0}
+  #ftmo th,#ftmo td {text-align:right;padding:6px 3px;white-space:normal;border-bottom:1px solid var(--linie2)}
+  #ftmo th:first-child,#ftmo td:first-child {text-align:left}
+  #ftmo small,#ftmo p {color:#b4bdcb}
+  #ftmo a {color:#86c9ff}
 </style>
 </head>
 <body>
@@ -235,7 +245,20 @@
   </nav>
 
   <section data-panel="uebersicht"><div id="fundamental"></div><h2>Hintergrund</h2><div class="hgl">__UMFELD____ZINSBESCHLUESSE__<div id="datenbasis"></div><div id="nebenquellen"></div></div></section>
-  <section data-panel="paare" hidden><div id="paareListe"></div></section>
+  <section data-panel="paare" hidden><details id="ftmo">
+    <summary>FTMO · Kosten für 1 bis 4 Wochen</summary>
+    <fieldset>
+      <label>Paar<select></select></label>
+      <label>Richtung<select><option value="long">Long</option><option value="short">Short</option></select></label>
+      <label>Lot<input inputmode="decimal" value="1" autocomplete="off"></label>
+      <label>Anzeige<select><option>EUR</option><option>USD</option></select></label>
+      <label>Spread in Pips<input inputmode="decimal" placeholder="Optional" autocomplete="off"></label>
+    </fieldset>
+    <output aria-live="polite"></output>
+    <p>Schätzung bei gleichbleibendem Volumen, Kurs und Swap. Je voller Woche rechnen wir mit sieben Tagessätzen inklusive dreifachem Mittwoch. Feiertage und Tarifänderungen können die tatsächliche Buchung verändern.</p>
+    <p>2,50 USD je Lot und Seite. Für den variablen Spread kannst du den Durchschnitt aus Einstieg und Ausstieg in Pips einsetzen. Ohne Eingabe bleibt er offen. Keine Slippage berücksichtigt.</p>
+    <a href="https://ftmo.com/en/symbols/" target="_blank" rel="noopener noreferrer">Konditionen bei FTMO prüfen</a>
+  </details><div id="paareListe"></div></section>
   <section data-panel="termine" hidden><div id="kalender"></div></section>
   <section data-panel="vorwaerts" hidden><div id="vorwaerts"></div></section>
   <section data-panel="journal" hidden><div id="journal"></div></section>
@@ -243,6 +266,7 @@
 
 <script>
 const DATA = __DATEN__;
+/*__FTMO__*/
 // Erklärtexte eingeklappt hinter einem kleinen i (Look seit 12.12.2026). Ein Tipp darauf zeigt sie.
 const info = (text, titel = "So ist das zu lesen") => `<details class="info"><summary>${titel}</summary><div>${text}</div></details>`;
 

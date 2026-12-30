@@ -34,6 +34,7 @@ import marktumfeld_seite
 import pruefung_t2
 import pruefung_a3
 import kosten_t2
+import ftmo_kosten
 import vorwaerts_ampel
 import wochenstand
 
@@ -66,6 +67,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     stand = legacy["datum"].max()
     alter = (pd.Timestamp(datetime.now(timezone.utc).date()) - stand).days
 
+    mit_ftmo = speichern or quellen is None
     if quellen is None:
         try:
             quellen = check_quellen.alle()
@@ -182,6 +184,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         except Exception as e:
             print(f"::warning::Entwicklung fehlt ({type(e).__name__})")
     daten = {
+        "ftmo": ftmo_kosten.laden(jetzt) if mit_ftmo else None,
         "entwicklung": verlauf,
         "erwartung": erwartung, "abstaende": abstaende,
         "fundamental": fund, "rundung": diagnose,
@@ -207,6 +210,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
     except Exception as e:
         print(f"::warning::Journal ohne Marktphasen ({type(e).__name__})")
     html = html.replace("/*__JOURNAL_VERGLEICH__*/", (HIER / "journal_vergleich.js").read_text(encoding="utf-8"))
+    html = html.replace("/*__FTMO__*/", (HIER / "ftmo_kosten.js").read_text(encoding="utf-8"))
     html = html.replace("__DATEN__", json.dumps(daten, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
     DOCS.mkdir(exist_ok=True)
     ziel = DOCS / "index.html"
