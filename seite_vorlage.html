@@ -573,6 +573,28 @@ function datenbasisAnzeige() {
     ${faktoren}</div></details>`;
 }
 
+function meldeHinweis(F, M) {
+  if (!M) return '<div class="leise kurz">Prüfung der Meldetermine derzeit nicht verfügbar.</div>';
+  const namen = {arbeitslos:"Arbeitsmarkt", bip:"BIP", inflation:"Inflation"};
+  const datum = s => s ? s.split("-").reverse().join(".") : "offen";
+  const liste = ps => ps.filter(p => paarGedeckt(F,p)).map(p => p.paar + " " + p.text).join(" · ") || "Keine Paare";
+  const alt = liste(F.top_paare), neu = liste(M.top_paare);
+  const aenderungen = F.waehrungen.filter(w=>w.ampel !== M.ampeln[w.waehrung])
+    .map(w=>w.waehrung+" "+w.ampel+" → "+M.ampeln[w.waehrung]);
+  const rang = Object.entries(M.details).map(([w,ks])=>w+" · "+ks.map(k=>ptEsc(F.faktoren[k])).join(", "));
+  const zeilen = M.fristen.map(x=>`<p><b>${ptEsc(x.w)} · ${ptEsc(namen[x.k] || x.k)}</b> · Periode bis ${datum(x.periode)}<br>
+    A1 ab ${datum(x.a1)} · Veröffentlichung laut Archiv ${datum(x.meldung)} · strenge Prüfung ab ${datum(x.streng)}
+    ${x.periode_neu !== x.periode ? "<br>Stattdessen verfügbar bis "+datum(x.periode_neu) : ""}</p>`).join("");
+  return `<details class="stand kurz"><summary class="${aenderungen.length || alt !== neu ? "standwarn" : "leise"}">Meldetermine · ${aenderungen.length ? "Ampel ändert sich" : "Ampeln bleiben gleich"} · ${alt !== neu ? "Paarliste ändert sich" : "Paarliste bleibt gleich"}</summary>
+    <p>Gegenprobe für den ${datum(F.freitag)}. Die Hauptampel A1 bleibt unverändert. Wir berücksichtigen spätere Meldungen, bekannte COT-Verzögerungen und protokollierte Korrekturen. Für den britischen Arbeitsmarkt und das neuseeländische BIP warten wir mindestens 85 Tage.</p>
+    ${alt===neu ? "" : `<p>A1 · ${alt}<br>Streng · ${neu}</p>`}
+    ${aenderungen.length ? "<p>"+aenderungen.join(" · ")+"</p>" : ""}
+    <p>${rang.length ? "Andere Faktorränge<br>"+rang.join("<br>") : "Keine geänderten Faktorränge."}</p>
+    <details><summary>Welche Termine liegen vor?</summary>
+    <p>Auswahl der jüngsten A1-Perioden mit archiviertem Termin oder 85-Tage-Regel. Ein Meldetag belegt keine bestimmte Datenversion. Die strenge Frist ist eine Annahme. Bei fehlenden Einträgen bleibt die Prüfung unvollständig.</p>
+    ${zeilen || "Keine passenden Termine."}</details></details>`;
+}
+
 function rundungsHinweis(F, R, code = "") {
   const AW = {long: "Long", short: "Short", neutral: "Neutral"};
   if (!R) return code ? "" : '<div class="leise kurz">A1-Rundungsprüfung derzeit nicht verfügbar.</div>';
@@ -638,6 +660,7 @@ function fundamentalAnzeige() {
     <div class="leise kurz" style="margin-top:10px">Stabil bedeutet, dass die Ampel in allen Einzeltests gleich bleibt. Bei „knapp“ kann ein Faktor die Richtung ändern. 6/11 heißt, dass 6 von 11 Tests gleich ausgehen. Das misst keine Gewinnchance. Tippe auf die Währung für die Details.</div>
     ${info(`Anteil der verfügbaren Faktoren, bei denen die Währung zu den 3 stärksten (long) oder 3 schwächsten (short) gehört. Ampel Long oder Short ab 2 Faktoren Mehrheit. Die Prozente zählen Faktoren, sie sind keine Gewinnwahrscheinlichkeit. ${P ? `Im Test ${P.von} bis ${P.bis} hatte die Auswahl ${P.bestanden ? "einen belegten Vorsprung" : "keinen belegten Vorsprung"}.` : ""} Nutze sie zum Sortieren, das letzte Wort hat deine Technik.`)}
     <h2>Stärkste Paare der Woche</h2>
+    ${wochenvergleich ? "" : meldeHinweis(F, DATA.meldeprobe)}
     ${wochenvergleich ? "" : rundungsHinweis(F, DATA.rundung)}
     ${klumpen(F)}
     ${gleichlauf(F)}

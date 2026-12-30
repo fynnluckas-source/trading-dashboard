@@ -28,6 +28,7 @@ import erwartungen
 import zinsbeschluesse
 import fundamental_seite
 import rundung
+import meldetermine
 import kalender
 import entwicklung
 import marktumfeld_seite
@@ -103,6 +104,13 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
             diagnose = rundung.aktuell(fund)
         except Exception as e:
             print(f"::warning::A1-Rundungsprüfung nicht verfügbar: {e}")
+    meldeprobe = None
+    # Rundungsprüfung bestätigt die Übereinstimmung von Quelldaten und gespeicherter A1.
+    if diagnose is not None:
+        try:
+            meldeprobe = meldetermine.aktuell(fund)
+        except Exception as e:
+            print(f"::warning::Prüfung der Meldetermine fehlt: {e}")
     vergleich = None
     stand_fehler = fund is None or "Faktorberechnung" in ausfaelle
     if not stand_fehler:
@@ -187,7 +195,7 @@ def baue(quellen=None, ff_status=None, ausfaelle=(), *, speichern=False):
         "ftmo": ftmo_kosten.laden(jetzt) if mit_ftmo else None,
         "entwicklung": verlauf,
         "erwartung": erwartung, "abstaende": abstaende,
-        "fundamental": fund, "rundung": diagnose,
+        "fundamental": fund, "rundung": diagnose, "meldeprobe": meldeprobe,
         "korrelation": korrelation, "streuung": streuung,
         "vergleich": vergleich, "stand_fehler": stand_fehler, "ausfaelle": ausfaelle,
         "journal": journal,
