@@ -15,3 +15,8 @@ signal_freitag,erfasst_am,regel,art,signal,paar,richtung,einstieg_soll,einstieg_
 2026-12-25,2026-12-26,A1-v1,waehrung,JPY long,USD/JPY,short,2026-12-28,2026-12-28,162.573757,,,,,,,,,,,,,2026-12-26T06:17Z
 2026-12-25,2026-12-26,A1-v1,waehrung,CAD long,USD/CAD,short,2026-12-28,2026-12-28,1.434954,,,,,,,,,,,,,2026-12-26T06:17Z
 2026-12-25,2026-12-26,A1-v1,waehrung,AUD short,AUD/USD,short,2026-12-28,2026-12-28,0.650085,,,,,,,,,,,,,2026-12-26T06:17Z
+2027-01-01,2027-01-02,A1-v1,paar,AUD/CAD short,AUD/CAD,short,2027-01-04,,,,,,,,,,,,,,,2027-01-02T06:17Z
+2027-01-01,2027-01-02,A1-v1,paar,CAD/CHF long,CAD/CHF,long,2027-01-04,,,,,,,,,,,,,,,2027-01-02T06:17Z
+2027-01-01,2027-01-02,A1-v1,waehrung,CAD long,USD/CAD,short,2027-01-04,,,,,,,,,,,,,,,2027-01-02T06:17Z
+2027-01-01,2027-01-02,A1-v1,waehrung,CHF short,USD/CHF,long,2027-01-04,,,,,,,,,,,,,,,2027-01-02T06:17Z
+2027-01-01,2027-01-02,A1-v1,waehrung,AUD short,AUD/USD,short,2027-01-04,,,,,,,,,,,,,,,2027-01-02T06:17Z
